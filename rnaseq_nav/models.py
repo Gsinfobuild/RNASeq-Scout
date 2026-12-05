@@ -184,6 +184,15 @@ class StudyExperiment:
     organism: str = ""
 
     sample_name: str = ""
+    library_source: str = ""
+    library_selection: str = ""
+    construction_protocol: str = ""
+    platform: str = ""
+    instrument: str = ""
+    layout: str = ""
+    sample_attributes: List[SampleAttribute] = field(default_factory=list)
+    retrieval_status: str = "Retrieved"
+    retrieval_error: str = ""
 
 
 # ==========================================================

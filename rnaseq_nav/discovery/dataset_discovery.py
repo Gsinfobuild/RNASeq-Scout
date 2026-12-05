@@ -31,6 +31,7 @@ Existing parameters must never be removed.
 from __future__ import annotations
 
 from typing import Optional
+import xml.etree.ElementTree as ET
 
 from rnaseq_nav.clients.ncbi import NCBIClient
 from rnaseq_nav.clients.geo import GEOClient
@@ -104,10 +105,15 @@ class DatasetDiscovery:
 
         record = summary[0]
 
-        return self.parser.parse(
-            record["ExpXml"],
-            record["Runs"],
-        )
+        runs = record["Runs"]
+        accession = accession.strip().upper()
+        if accession.startswith(("SRR", "ERR", "DRR")):
+            root = ET.fromstring(f"<ROOT>{runs}</ROOT>")
+            matching = [node for node in root.findall("Run") if node.get("acc") == accession]
+            if not matching:
+                raise ValueError(f"The response did not contain requested run {accession}")
+            runs = ET.tostring(matching[0], encoding="unicode")
+        return self.parser.parse(record["ExpXml"], runs)
 
     # ---------------------------------------------------------
     # Study-level retrieval
@@ -119,6 +125,7 @@ class DatasetDiscovery:
         self,
         accession: str,
         max_samples: int = 100,
+        resolve_sra: bool = False,
     ):
         """
         Retrieve a GEO Series and its explicitly listed GSM samples.
@@ -147,21 +154,38 @@ class DatasetDiscovery:
             series_text
         )
 
-        sample_accessions = self.geo_parser.sample_accessions(
-            series_text
-        )[:max_samples]
+        all_sample_accessions = self.geo_parser.sample_accessions(series_text)
+        sample_accessions = all_sample_accessions[:max_samples]
+        failures = []
 
         study_experiments = []
+        link_failures = []
 
         for sample_accession in sample_accessions:
-            sample_text = self.geo_client.fetch(
-                sample_accession
-            )
+            try:
+                sample_text = self.geo_client.fetch(sample_accession)
+                metadata = self.geo_parser.parse(sample_text)
+            except Exception as exc:
+                failures.append({"accession": sample_accession, "error": str(exc)})
+                continue
 
-            metadata = self.geo_parser.parse(
-                sample_text
-            )
-
+            runs = []
+            if resolve_sra and metadata.experiment.accession:
+                try:
+                    summaries = self.client.fetch(metadata.experiment.accession)
+                    linked_records = self.parser.parse_study_experiments(summaries)
+                    exact = [item for item in linked_records if item.experiment_accession == metadata.experiment.accession]
+                    if not exact:
+                        raise ValueError("SRA response did not match the GEO experiment link")
+                    runs = list(dict.fromkeys(run for item in exact for run in item.run_accessions))
+                    linked_metadata = self.parser.parse(summaries[0]["ExpXml"], summaries[0]["Runs"])
+                    for field_name in ("layout", "platform", "instrument", "library_source", "library_selection", "construction_protocol"):
+                        if not getattr(metadata.experiment, field_name):
+                            setattr(metadata.experiment, field_name, getattr(linked_metadata.experiment, field_name))
+                except Exception as exc:
+                    link_failures.append({"accession": metadata.experiment.accession, "error": str(exc)})
+            elif resolve_sra:
+                link_failures.append({"accession": sample_accession, "error": "No SRA link supplied"})
             study_experiments.append(
                 StudyExperiment(
                     sample_accession=metadata.sample.accession,
@@ -171,6 +195,14 @@ class DatasetDiscovery:
                     library_strategy=metadata.experiment.library_strategy,
                     organism=metadata.sample.organism,
                     sample_name=metadata.sample.name,
+                    run_accessions=runs,
+                    library_source=metadata.experiment.library_source,
+                    library_selection=metadata.experiment.library_selection,
+                    construction_protocol=metadata.experiment.construction_protocol,
+                    platform=metadata.experiment.platform,
+                    instrument=metadata.experiment.instrument,
+                    layout=metadata.experiment.layout,
+                    sample_attributes=metadata.sample.attributes,
                 )
             )
 
@@ -179,6 +211,11 @@ class DatasetDiscovery:
         return {
             "metadata": series_metadata,
             "sample_accessions": sample_accessions,
+            "total_samples_listed": len(all_sample_accessions),
+            "truncated": len(all_sample_accessions) > max_samples,
+            "retrieval_failures": failures,
+            "link_failures": link_failures,
+            "sra_resolution_attempted": resolve_sra,
             "study_experiments": study_experiments,
         }
 
@@ -255,6 +292,38 @@ class DatasetDiscovery:
             raise ValueError(
                 "A starting accession is required."
             )
+
+        if accession.startswith("GSE"):
+            context = self.fetch_geo_study(accession, max_samples=max_records)
+            records, errors, seen = [], list(context.get("retrieval_failures", [])), set()
+            for sample in context["study_experiments"]:
+                linked = sample.experiment_accession
+                if not linked:
+                    errors.append({"accession": sample.sample_accession,
+                                   "error": "No SRA experiment link in GEO sample"})
+                    continue
+                if linked in seen:
+                    continue
+                seen.add(linked)
+                try:
+                    fetched = self.parser.parse_study_experiments(self.client.fetch(linked))
+                    if not fetched:
+                        raise ValueError("SRA returned no experiment records")
+                    records.extend(fetched)
+                except Exception as exc:
+                    errors.append({"accession": linked, "error": str(exc)})
+            runs = {run for record in records for run in record.run_accessions}
+            return {
+                "starting_accession": accession, "study_accession": accession,
+                "experiments": records, "experiment_count": len(records),
+                "run_count": len(runs) if records else None,
+                "truncated": context.get("truncated", False), "max_records": max_records,
+                "study_records_retrieved": len(records),
+                "study_retrieval_limit": max_records,
+                "study_retrieval_cap_reached": context.get("truncated", False),
+                "retrieval_scope": "geo_sample_links", "retrieval_errors": errors,
+                "complete_link_coverage_verified": False,
+            }
 
         metadata = self.fetch(accession)
         study = getattr(metadata, "study", None)

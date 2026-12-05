@@ -341,6 +341,13 @@ def generate_study_experimental_landscape(
         if _geo_context:
             context = _geo_context
 
+        attrs = getattr(record, "sample_attributes", []) or []
+        explicit_context = [f"{a.name}: {a.value}" for a in attrs
+                            if a.name.lower().replace("_", " ") in {"condition", "group", "genotype", "treatment"} and a.value]
+        if explicit_context:
+            context = "; ".join(dict.fromkeys(explicit_context))
+        if str(getattr(record, "library_source", "")).upper().replace(" ", "_") == "TRANSCRIPTOMIC_SINGLE_CELL":
+            assay_family = "Single-cell RNA-seq"
         assay_family_counts[assay_family] += 1
         context_counts[context] += 1
 

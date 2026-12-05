@@ -61,9 +61,9 @@ def test_source_enrichment(monkeypatch):
     )
 
 
-def test_run_accession_does_not_query_pubmed(monkeypatch):
+def test_run_accession_reports_failed_publication_lookup(monkeypatch):
     def fail(*args, **kwargs):
-        raise AssertionError("PubMed must not be queried")
+        raise ConnectionError("offline")
 
     monkeypatch.setattr(
         "rnaseq_nav.evidence.source_enrichment.requests.get",
@@ -72,5 +72,7 @@ def test_run_accession_does_not_query_pubmed(monkeypatch):
 
     result = enrich_source_evidence("SRR17730393")
 
-    assert result.retrieval_status == "Repository evidence only"
+    assert "warnings" in result.retrieval_status
+    assert result.searched_accessions == ["SRR17730393"]
+    assert result.warnings
     assert result.items[0].source_name == "NCBI SRA"

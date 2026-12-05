@@ -80,7 +80,8 @@ class ExperimentAtGlance:
     unique_sample_count: int = 0
     unique_biosample_count: int = 0
     experiment_count: int = 0
-    run_count: int = 0
+    run_count: Optional[int] = 0
+    retrieval_warnings: list[str] = field(default_factory=list)
 
     study_experiments: list[StudyExperiment] = field(default_factory=list)
 
@@ -139,6 +140,8 @@ class InspectionResult:
     # ------------------------------------------------------
 
     source_aware_evidence: Optional[object] = None
+    sample_design_evidence: list[dict] = field(default_factory=list)
+    retrieval_warnings: list[str] = field(default_factory=list)
 
     # ------------------------------------------------------
     # Layer 1 — Metadata Intelligence

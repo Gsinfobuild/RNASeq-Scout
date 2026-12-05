@@ -1,3 +1,22 @@
+## GEO/SRA retrieval and publication evidence
+Date: 2026-12-05
+
+- Retrieve complete GEO records, preserve sample protocols and attributes, follow linked SRA experiments, and report partial retrieval failures.
+- Select the requested SRA run, distinguish repository sample IDs from BioSample IDs, and label spot counts correctly.
+- Recognize single-cell/nucleus and mixed-assay evidence; use modality-appropriate compatibility, readiness and workflow descriptions.
+- Search publications through known experiment, study and BioProject accessions, with PMC full-text search when PubMed accession searches return no records.
+- Keep accession-verified study Methods evidence separate from sample assignments. Flag differing instrument claims without overwriting repository metadata.
+- Explain that a metagenomic record's organism may describe its host or sample context. Do not infer a specific marker from AMPLICON alone.
+- Preserve PubMed records when PMC retrieval fails and avoid guessing PMID-to-PMC links from response order.
+- Include publication provenance and discrepancies in JSON, the interface and PDF exports. PDF generation no longer renders duplicate interface sections.
+- Display the metadata update date in the interface.
+
+Validation: 288 selected regression tests passed, including PDF text verification. A live SRR17732121 inspection retrieved PMC8992542 through PRJNA799167, preserved the repository MiniSeq value, flagged study-level MiSeq evidence, and retained the non-bulk-RNA-seq classification. Earlier live checks covered GSE282820 and ERX15114252. These are software regression and retrieval checks, not an independent accuracy benchmark. Benchmark reference labels and reported scores were not changed.
+
+Limits: publication lookup is bounded to five candidate records; full text must be accessible and mention a related accession. Methods extraction is deliberately narrow. A study-level publication does not establish the group or biological independence of an individual run.
+
+---
+
 ## Experimental-Design Confidence and Evidence Separation
 Date: 2026-10-20
 

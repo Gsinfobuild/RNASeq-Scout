@@ -16,6 +16,7 @@ This layer is intentionally conservative:
 import re
 from dataclasses import dataclass, field
 from typing import List
+from types import SimpleNamespace
 
 
 CELL_RESOLVED_MODALITIES = {"Single-cell RNA-seq", "Single-nucleus RNA-seq"}
@@ -244,6 +245,30 @@ def generate_modality_insight(metadata) -> ModalityInsight:
             f"Library selection identified: {selection}."
         )
 
+    # A series can contain different assays under the same broad RNA-Seq strategy.
+    records = getattr(metadata, "study_experiments", []) or []
+    if records:
+        assignments = set()
+        for record in records:
+            experiment = SimpleNamespace(
+                title=getattr(record, "experiment_title", ""),
+                construction_protocol=getattr(record, "construction_protocol", ""),
+                library_strategy=_clean(getattr(record, "library_strategy", "")).upper().replace("-", "_"),
+                library_source=_clean(getattr(record, "library_source", "")).upper().replace(" ", "_"),
+                library_selection=_clean(getattr(record, "library_selection", "")).upper(),
+            )
+            child = generate_modality_insight(SimpleNamespace(experiment=experiment))
+            assignments.add(child.modality)
+        if len(assignments) > 1:
+            result.modality = "Mixed or unresolved study assays"
+            result.workflow_family = "Unknown"
+            result.rna_seq_compatible = None
+            result.compatibility_status = "Uncertain"
+            result.classification_confidence = "Low"
+            result.rationale = "The retrieved samples do not share one established assay: " + ", ".join(sorted(assignments)) + ". Inspect samples separately before choosing a workflow."
+            result.warnings.append(result.rationale)
+            return result
+
     # --------------------------------------------------------
     # Explicit RNA-seq
     # --------------------------------------------------------
@@ -254,7 +279,9 @@ def generate_modality_insight(metadata) -> ModalityInsight:
         cellular = r"(?:scRNA[- ]?seq|single[- ]cell RNA[- ]seq)"
         for pattern, modality in ((nuclear, "Single-nucleus RNA-seq"), (cellular, "Single-cell RNA-seq")):
             # Require a positive assay label or a statement about preparation of this library.
-            title_match = re.search(r"(?:^|:\s*)" + pattern + r"\b", title, re.I)
+            title_match = re.search(
+                r"(?:^|:\s*|[\[(]\s*)" + pattern + r"\b", title, re.I
+            )
             protocol_match = re.search(
                 r"(?:^|[.;]\s+)" + pattern + r"\s+(?:libraries\s+were\s+(?:prepared|generated|constructed)|\(10x)|"
                 r"\b(?:was|were) used for " + pattern + r"\b", protocol, re.I
@@ -263,11 +290,30 @@ def generate_modality_insight(metadata) -> ModalityInsight:
                 result.modality = modality
                 result.workflow_family = "specialized_rna"
                 result.compatibility_status = "Specialized workflow"
-                result.classification_confidence = "High"
+                result.classification_confidence = "High" if protocol_match or source in {"TRANSCRIPTOMIC_SINGLE_CELL", "TRANSCRIPTOMIC SINGLE CELL"} else "Moderate"
+                if re.search(r"\bbulk\b", title, re.I):
+                    result.modality = "Conflicting sequencing evidence"
+                    result.workflow_family = "Unknown"
+                    result.rna_seq_compatible = None
+                    result.compatibility_status = "Uncertain"
+                    result.classification_confidence = "Low"
+                    result.rationale = "The title contains both bulk and cell-resolved assay labels; verify the library protocol."
+                    result.warnings.append(result.rationale)
+                    return result
                 source_label = "experiment title" if title_match else "library construction protocol"
                 result.rationale = f"The {source_label} identifies {modality}."
                 result.observed_evidence.append(result.rationale)
                 return result
+
+        if source in {"TRANSCRIPTOMIC_SINGLE_CELL", "TRANSCRIPTOMIC SINGLE CELL"}:
+            result.modality = "Single-cell RNA-seq"
+            result.workflow_family = "specialized_rna"
+            result.rna_seq_compatible = False
+            result.compatibility_status = "Specialized workflow"
+            result.classification_confidence = "High"
+            result.rationale = "The submitted library source explicitly identifies single-cell transcriptomic sequencing."
+            result.observed_evidence.append(result.rationale)
+            return result
 
         if (re.search(r"\bDNA extraction\b", protocol, re.I)
                 and re.search(r"\b(?:ASV feature table|amplicon sequence variants?)\b", protocol, re.I)

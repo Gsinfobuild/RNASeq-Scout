@@ -30,7 +30,7 @@ def main():
         digest.update(path.read_bytes().replace(b"\r\n",b"\n")+b"\0")
     rows=[]
     with patch.object(navigator.discovery.client,"fetch",side_effect=records.__getitem__), patch.object(
-        source_enrichment,"enrich_source_evidence",side_effect=evidence.__getitem__
+        source_enrichment,"enrich_source_evidence",side_effect=lambda accession, **kwargs: evidence[accession]
     ):
         for accession in records:
             result=navigator.inspect(accession)

@@ -225,9 +225,10 @@ class GEOParser:
         platform_ids = fields.get("Sample_platform_id", [])
 
         if platform_ids:
-            metadata.experiment.platform = "; ".join(
-                dict.fromkeys(platform_ids)
-            )
+            for platform_id in dict.fromkeys(platform_ids):
+                self._add_attribute(metadata, "geo_platform_accession", platform_id)
+        if "illumina" in metadata.experiment.instrument.lower():
+            metadata.experiment.platform = "ILLUMINA"
 
         # ==========================================================
         # Relationships
@@ -254,6 +255,17 @@ class GEOParser:
                 fields,
                 "Sample_series_id",
             )
+
+        relations = fields.get("Series_relation", []) + fields.get("Sample_relation", [])
+        for relation in relations:
+            match = re.search(r"\bPRJ(?:NA|EB|DB)\d+\b", relation, re.I)
+            if match:
+                metadata.project.accession = match.group().upper()
+        metadata.experiment.construction_protocol = "\n".join(
+            fields.get("Sample_extract_protocol_ch1", [])
+            + fields.get("Sample_library_construction_protocol", [])
+        )
+        metadata.sample.description = "\n".join(fields.get("Sample_description", []))
 
         # ==========================================================
         # Preserve deposited sample evidence
@@ -305,6 +317,7 @@ class GEOParser:
             "Sample_growth_protocol_ch1",
             "Sample_extract_protocol_ch1",
             "Sample_data_processing",
+            "Sample_supplementary_file",
         )
 
         for field in protocol_fields:

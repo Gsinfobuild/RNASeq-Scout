@@ -30,7 +30,7 @@ def test_non_rna_seq_design_is_not_applicable():
         modality(False)
     )
 
-    assert result["status"] == "Not applicable"
+    assert result["status"] == "Not assessed for bulk RNA-seq"
     assert result["show_design_warnings"] is False
     assert result["show_missing_information"] is False
 

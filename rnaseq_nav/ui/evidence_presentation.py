@@ -33,7 +33,7 @@ def experimental_design_display(modality_insight):
 
     if compatible is False:
         return {
-            "status": "Not applicable",
+            "status": "Not assessed for bulk RNA-seq",
             "interpretation": (
                 "Experimental-design fields used for conventional "
                 "RNA-seq analysis are not assessed for this "
@@ -80,6 +80,11 @@ def analysis_plan_display(
         ) or ""
     ).strip()
 
+    if getattr(modality_insight, "modality", "") in {"Single-cell RNA-seq", "Single-nucleus RNA-seq"}:
+        return {
+            "label": "Planning status", "value": "Specialized workflow required",
+            "explanation": "Confirm library chemistry, barcode/UMI structure and biological sample identities before choosing a single-cell workflow.",
+        }
     if (
         compatible is False
         or "not applicable" in workflow.lower()

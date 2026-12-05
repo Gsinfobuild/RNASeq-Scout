@@ -75,7 +75,7 @@ def test_srr_keeps_existing_ncbi_sra_route():
         return_value=[
             {
                 "ExpXml": "<EXPERIMENT/>",
-                "Runs": "<RUN_SET/>",
+                "Runs": '<Run acc="SRR17730393" />',
             }
         ]
     )
@@ -91,7 +91,7 @@ def test_srr_keeps_existing_ncbi_sra_route():
     )
     discovery.parser.parse.assert_called_once_with(
         "<EXPERIMENT/>",
-        "<RUN_SET/>",
+        '<Run acc="SRR17730393" />',
     )
     discovery.geo_client.fetch.assert_not_called()
 

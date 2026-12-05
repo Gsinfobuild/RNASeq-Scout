@@ -18,6 +18,7 @@ Biological interpretation is performed elsewhere.
 from __future__ import annotations
 
 from urllib.parse import urlencode
+import re
 
 import requests
 
@@ -48,7 +49,7 @@ class GEOClient:
         params = {
             "acc": accession.strip().upper(),
             "targ": "self",
-            "view": "brief",
+            "view": "full",
             "form": "text",
         }
 
@@ -109,6 +110,8 @@ class GEOClient:
                 f"Failed to retrieve GEO accession '{accession}': {exc}"
             ) from exc
 
+        # GEO SOFT is UTF-8; requests otherwise often assumes Latin-1.
+        response.encoding = "utf-8"
         text = response.text.strip()
 
         if not text:
@@ -116,4 +119,8 @@ class GEOClient:
                 f"GEO returned an empty response for '{accession}'."
             )
 
+        record_kind = "Series" if accession.startswith("GSE") else "Sample"
+        identities = re.findall(rf"^!{record_kind}_geo_accession\s*=\s*(\S+)", text, re.M)
+        if accession not in identities:
+            raise RuntimeError(f"GEO response did not identify requested accession '{accession}'; the record may be unavailable or the response incomplete.")
         return text

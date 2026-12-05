@@ -8,7 +8,7 @@ def test_geo_client_builds_series_url():
 
     assert "acc=GSE135553" in url
     assert "targ=self" in url
-    assert "view=brief" in url
+    assert "view=full" in url
     assert "form=text" in url
 
 
@@ -37,7 +37,7 @@ def test_geo_client_returns_response_text(monkeypatch):
     client = GEOClient(email="test@example.org")
 
     class FakeResponse:
-        text = "!Sample_title = Example sample\n"
+        text = "!Sample_geo_accession = GSM123456\n!Sample_title = Example sample\n"
 
         def raise_for_status(self):
             return None
@@ -52,7 +52,7 @@ def test_geo_client_returns_response_text(monkeypatch):
 
     result = client.fetch("GSM123456")
 
-    assert result == "!Sample_title = Example sample"
+    assert result == "!Sample_geo_accession = GSM123456\n!Sample_title = Example sample"
 
 
 def test_geo_client_wraps_request_errors(monkeypatch):

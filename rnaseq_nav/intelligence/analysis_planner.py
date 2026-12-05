@@ -506,8 +506,8 @@ def _build_incompatible_plan(
         )
 
     plan.recommendations.append(
-        "Do not apply a conventional RNA-seq workflow "
-        "until modality compatibility has been established."
+        "Exclude this accession from conventional bulk RNA-seq expression analysis. "
+        "For another analysis, verify the assay protocol and available files."
     )
 
     modality_warnings = getattr(
@@ -672,7 +672,11 @@ def generate_analysis_plan(
         return AnalysisPlan(
             workflow=f"{modality} analysis",
             rationale=modality_insight.rationale,
-            recommendations=["Verify the library chemistry and barcode structure before selecting preprocessing and counting tools."],
+            recommendations=[
+                "Verify the library chemistry, barcode and UMI structure before selecting preprocessing and counting tools.",
+                "Check whether raw reads or processed cell-by-gene matrices are available.",
+                "Confirm independent biological sample identities and group assignments before planning differential expression; cells are not biological replicates.",
+            ],
         )
 
     if compatibility is False:

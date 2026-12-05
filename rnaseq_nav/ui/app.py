@@ -1748,6 +1748,9 @@ def render_inspection_summary(result):
         )
     )
 
+    if experimental_design_display(modality_insight)["show_design_warnings"] is False:
+        design_confidence = "Not assessed for bulk RNA-seq"
+
     suitability = clean_ui_value(
         get_value(
             suitability_insight,
@@ -1774,7 +1777,7 @@ def render_inspection_summary(result):
 
     summary_items = [
         ("Modality", modality),
-        ("RNA-seq compatible", compatibility),
+        ("Conventional bulk RNA-seq compatible", compatibility),
         ("Experimental design", design_confidence),
         ("Dataset suitability", suitability),
         ("Reanalysis readiness", readiness),
@@ -1799,686 +1802,8 @@ def render_inspection_summary(result):
 # PDF Export
 # ==========================================================
 
-def build_pdf(
-    result,
-    accession,
-):
-    """
-    Build a PDF inspection report.
-
-    Returns
-    -------
-    bytes
-        PDF document bytes.
-    """
-
-    try:
-
-        from reportlab.lib import colors
-
-        from reportlab.lib.enums import TA_CENTER
-
-        from reportlab.lib.pagesizes import A4
-
-        from reportlab.lib.styles import (
-            getSampleStyleSheet,
-            ParagraphStyle,
-        )
-
-        from reportlab.lib.units import mm
-
-        from reportlab.platypus import (
-            SimpleDocTemplate,
-            Paragraph,
-            Spacer,
-            Table,
-            TableStyle,
-            PageBreak,
-        )
-
-    except ImportError as exc:
-
-        raise RuntimeError(
-            "PDF export requires reportlab. "
-            "Install it with: pip install reportlab"
-        ) from exc
-
-
-    # ======================================================
-    # Extract objects
-    # ======================================================
-
-    report = getattr(
-        result,
-        "report",
-        None,
-    )
-
-    metadata = getattr(
-        result,
-        "metadata",
-        None,
-    )
-
-    validation = getattr(
-        result,
-        "validation",
-        None,
-    )
-
-    normalization = getattr(
-        result,
-        "normalization",
-        None,
-    )
-
-
-    # ======================================================
-    # Dataset identity
-    # ======================================================
-
-    run = get_value(
-        report,
-        "run",
-        None,
-    )
-
-    if run is None:
-        run = get_value(
-            report,
-            "experiment",
-            accession,
-        )
-
-    run = clean_ui_value(run)
-
-    study = clean_ui_value(
-        get_value(
-            report,
-            "study",
-        )
-    )
-
-    experiment = clean_ui_value(
-        get_value(
-            report,
-            "experiment",
-        )
-    )
-
-    organism = clean_ui_value(
-        get_value(
-            report,
-            "organism",
-        )
-    )
-
-    project = clean_ui_value(
-        get_value(
-            report,
-            "project",
-        )
-    )
-
-
-    # ======================================================
-    # BioSample
-    # ======================================================
-
-    sample = "—"
-
-    if metadata is not None:
-
-        sample_object = get_value(
-            metadata,
-            "sample",
-            None,
-        )
-
-        sample = get_value(
-            sample_object,
-            "accession",
-        )
-
-    sample = clean_ui_value(sample)
-
-
-    # ======================================================
-    # Experiment information
-    # ======================================================
-
-    title = clean_ui_value(
-        get_value(
-            report,
-            "title",
-        )
-    )
-
-    strategy = clean_ui_value(
-        get_value(
-            report,
-            "strategy",
-        )
-    )
-
-    layout = clean_ui_value(
-        get_value(
-            report,
-            "layout",
-        )
-    )
-
-    sequencing_description = clean_ui_value(
-        get_value(
-            report,
-            "sequencing",
-        )
-    )
-
-
-    # ======================================================
-    # Sequencing
-    # ======================================================
-
-    platform = clean_ui_value(
-        get_value(
-            report,
-            "platform",
-        )
-    )
-
-    instrument = clean_ui_value(
-        get_value(
-            report,
-            "instrument",
-        )
-    )
-
-
-    # ======================================================
-    # Statistics
-    # ======================================================
-
-    total_spots = get_value(
-        report,
-        "total_spots",
-        None,
-    )
-
-    total_bases = get_value(
-        report,
-        "total_bases",
-        None,
-    )
-
-
-    # ======================================================
-    # Public status
-    # ======================================================
-
-    public = "—"
-
-    # GEO Series records represent public study-level records.
-    # They should not be forced through SRA run-level public status.
-    if str(get_value(metadata, "study", None)).strip():
-        study_object = get_value(
-            metadata,
-            "study",
-            None,
-        )
-
-        study_accession = get_value(
-            study_object,
-            "accession",
-            "",
-        )
-
-        if str(study_accession).upper().startswith("GSE"):
-            public = "Yes (GEO)"
-
-    if metadata is not None and public == "—":
-
-        run_object = get_value(
-            metadata,
-            "run",
-            None,
-        )
-
-        public_value = get_value(
-            run_object,
-            "public",
-            None,
-        )
-
-        if public_value is not None:
-
-            if isinstance(
-                public_value,
-                bool,
-            ):
-
-                public = (
-                    "Yes"
-                    if public_value
-                    else "No"
-                )
-
-            else:
-
-                public = str(
-                    public_value
-                )
-
-    public = clean_ui_value(public)
-
-
-    # ======================================================
-    # Quality
-    # ======================================================
-
-    validation_score = clean_ui_value(
-        get_value(
-            report,
-            "validation_score",
-            None,
-        )
-    )
-
-    normalization_changes = clean_ui_value(
-        get_value(
-            report,
-            "normalization_changes",
-            None,
-        )
-    )
-
-
-    # ======================================================
-    # Report text
-    # ======================================================
-
-    summary = clean_ui_value(
-        get_value(
-            report,
-            "summary",
-            "",
-        )
-    )
-
-    sequencing = clean_ui_value(
-        get_value(
-            report,
-            "sequencing",
-            "",
-        )
-    )
-
-    strengths = get_value(
-        report,
-        "strengths",
-        [],
-    )
-
-    limitations = get_value(
-        report,
-        "limitations",
-        [],
-    )
-
-    if strengths is None:
-        strengths = []
-
-    if limitations is None:
-        limitations = []
-
-
-    # ======================================================
-    # PDF document
-    # ======================================================
-
-    buffer = BytesIO()
-
-    document = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        rightMargin=16 * mm,
-        leftMargin=16 * mm,
-        topMargin=16 * mm,
-        bottomMargin=16 * mm,
-        title=(
-            f"{accession} - "
-            "RNASeq Scout Report"
-        ),
-        author="RNASeq Scout",
-    )
-
-
-    # ======================================================
-    # PDF styles
-    # ======================================================
-
-    styles = getSampleStyleSheet()
-
-    title_style = ParagraphStyle(
-        "RNASeqReportTitle",
-        parent=styles["Title"],
-        fontSize=20,
-        leading=24,
-        alignment=TA_CENTER,
-        spaceAfter=8,
-    )
-
-    section_style = ParagraphStyle(
-        "RNASeqReportSection",
-        parent=styles["Heading2"],
-        fontSize=14,
-        leading=18,
-        spaceBefore=10,
-        spaceAfter=6,
-    )
-
-    body_style = ParagraphStyle(
-        "RNASeqReportBody",
-        parent=styles["BodyText"],
-        fontSize=9,
-        leading=12,
-    )
-
-    heading_style = ParagraphStyle(
-        "RNASeqReportHeading",
-        parent=styles["Heading3"],
-        fontSize=11,
-        leading=14,
-        spaceBefore=5,
-        spaceAfter=4,
-    )
-
-
-    # ======================================================
-    # Story
-    # ======================================================
-
-    story = []
-
-
-    # ======================================================
-    # PDF title
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "RNASeq Scout",
-            title_style,
-        )
-    )
-
-    story.append(
-        Paragraph(
-            (
-                "Dataset inspection report: "
-                f"{escape(str(accession))}"
-            ),
-            body_style,
-        )
-    )
-
-    story.append(
-        Spacer(
-            1,
-            8,
-        )
-    )
-
-
-    # ======================================================
-    # PDF table helper
-    # ======================================================
-
-    def add_table(rows):
-
-        table_rows = []
-
-        for label, value in rows:
-
-            label_text = clean_ui_value(
-                label
-            )
-
-            value_text = clean_ui_value(
-                value
-            )
-
-            table_rows.append(
-                [
-                    Paragraph(
-                        f"<b>{escape(label_text)}</b>",
-                        body_style,
-                    ),
-                    Paragraph(
-                        escape(value_text).replace(
-                            "\n",
-                            "<br/>",
-                        ),
-                        body_style,
-                    ),
-                ]
-            )
-
-        table = Table(
-            table_rows,
-            colWidths=[
-                52 * mm,
-                122 * mm,
-            ],
-        )
-
-        table.setStyle(
-            TableStyle(
-                [
-                    (
-                        "GRID",
-                        (0, 0),
-                        (-1, -1),
-                        0.4,
-                        colors.grey,
-                    ),
-                    (
-                        "VALIGN",
-                        (0, 0),
-                        (-1, -1),
-                        "TOP",
-                    ),
-                    (
-                        "LEFTPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        6,
-                    ),
-                    (
-                        "RIGHTPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        6,
-                    ),
-                    (
-                        "TOPPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        5,
-                    ),
-                    (
-                        "BOTTOMPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        5,
-                    ),
-                ]
-            )
-        )
-
-        story.append(table)
-
-        story.append(
-            Spacer(
-                1,
-                8,
-            )
-        )
-
-
-    # ======================================================
-    # Dataset Overview
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Dataset Overview",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            ("Run", run),
-            ("Study", study),
-            ("Experiment", experiment),
-            ("Organism", organism),
-        ]
-    )
-
-
-    # ======================================================
-    # Dataset Identity
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Dataset Identity",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            (
-                "Input / Run accession",
-                run,
-            ),
-            (
-                "Study accession",
-                study,
-            ),
-            (
-                "Experiment accession",
-                experiment,
-            ),
-            (
-                "BioProject",
-                project,
-            ),
-            (
-                "BioSample",
-                sample,
-            ),
-            (
-                "Organism",
-                organism,
-            ),
-        ]
-    )
-
-
-    # ======================================================
-    # Experiment Information
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Experiment Information",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            (
-                "Experiment title",
-                title,
-            ),
-            (
-                "Library strategy",
-                strategy,
-            ),
-            (
-                "Layout",
-                layout,
-            ),
-            (
-                "Sequencing description",
-                sequencing_description,
-            ),
-        ]
-    )
-
-
-    # ======================================================
-    # Sequencing Information
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Sequencing Information",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            (
-                "Platform",
-                platform,
-            ),
-            (
-                "Instrument",
-                instrument,
-            ),
-            (
-                "Layout",
-                layout,
-            ),
-        ]
-    )
-
-
-    # ======================================================
-    # Dataset Statistics
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Dataset Statistics",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            (
-                "Reads / Spots",
-                format_number(total_spots),
-            ),
-            (
-                "Bases",
-                format_number(total_bases),
-            ),
-            (
-                "Public",
-                public,
-            ),
-        ]
-    )
-
-
+def render_intelligence_details(result):
+    """Render detailed evidence in the page, independently of PDF generation."""
     # ======================================================
     # Metadata Intelligence
     # ======================================================
@@ -2611,7 +1936,7 @@ def build_pdf(
                 compatibility_label = "Uncertain"
 
             st.metric(
-                "RNA-seq compatible",
+                "Conventional bulk RNA-seq compatible",
                 compatibility_label,
             )
 
@@ -2820,8 +2145,8 @@ def build_pdf(
             )
         else:
             design_subtitle = (
-                "Experimental structure interpreted from the "
-                "available metadata."
+                "Conventional bulk RNA-seq design was not assessed for this assay."
+                if design_not_applicable else "Experimental structure interpreted from the available metadata."
             )
 
         render_section_title(
@@ -2987,6 +2312,8 @@ def build_pdf(
             "",
         )
 
+        if design_not_applicable:
+            design_description = design_display["interpretation"]
         if design_description:
 
             st.subheader(
@@ -3099,7 +2426,8 @@ def build_pdf(
 
         st.caption(
             "Evidence strength reflects how much metadata supports "
-            "the RNA-seq suitability assessment. It is not a "
+            "suitability of conventional bulk RNA-seq use. A zero does not mean "
+            "there is no evidence: explicit non-RNA assays can strongly support exclusion. It is not a "
             "percentage and should not be compared directly with "
             "the metadata validation score."
         )
@@ -3855,6 +3183,742 @@ def build_pdf(
                     )
 
 
+
+
+def build_pdf(
+    result,
+    accession,
+):
+    """
+    Build a PDF inspection report.
+
+    Returns
+    -------
+    bytes
+        PDF document bytes.
+    """
+
+    try:
+
+        from reportlab.lib import colors
+
+        from reportlab.lib.enums import TA_CENTER
+
+        from reportlab.lib.pagesizes import A4
+
+        from reportlab.lib.styles import (
+            getSampleStyleSheet,
+            ParagraphStyle,
+        )
+
+        from reportlab.lib.units import mm
+
+        from reportlab.platypus import (
+            SimpleDocTemplate,
+            Paragraph,
+            Spacer,
+            Table,
+            TableStyle,
+            PageBreak,
+        )
+
+    except ImportError as exc:
+
+        raise RuntimeError(
+            "PDF export requires reportlab. "
+            "Install it with: pip install reportlab"
+        ) from exc
+
+
+    # ======================================================
+    # Extract objects
+    # ======================================================
+
+    report = getattr(
+        result,
+        "report",
+        None,
+    )
+
+    metadata = getattr(
+        result,
+        "metadata",
+        None,
+    )
+
+    validation = getattr(
+        result,
+        "validation",
+        None,
+    )
+
+    normalization = getattr(
+        result,
+        "normalization",
+        None,
+    )
+
+
+    # ======================================================
+    # Dataset identity
+    # ======================================================
+
+    run = get_value(
+        report,
+        "run",
+        None,
+    )
+
+    if run is None:
+        run = get_value(
+            report,
+            "experiment",
+            accession,
+        )
+
+    run = clean_ui_value(run)
+
+    study = clean_ui_value(
+        get_value(
+            report,
+            "study",
+        )
+    )
+
+    experiment = clean_ui_value(
+        get_value(
+            report,
+            "experiment",
+        )
+    )
+
+    organism = clean_ui_value(
+        get_value(
+            report,
+            "organism",
+        )
+    )
+
+    project = clean_ui_value(
+        get_value(
+            report,
+            "project",
+        )
+    )
+
+
+    # ======================================================
+    # BioSample
+    # ======================================================
+
+    sample = "—"
+
+    if metadata is not None:
+
+        sample_object = get_value(
+            metadata,
+            "sample",
+            None,
+        )
+
+        sample = get_value(
+            sample_object,
+            "accession",
+        )
+
+    sample = clean_ui_value(sample)
+
+
+    # ======================================================
+    # Experiment information
+    # ======================================================
+
+    title = clean_ui_value(
+        get_value(
+            report,
+            "title",
+        )
+    )
+
+    strategy = clean_ui_value(
+        get_value(
+            report,
+            "strategy",
+        )
+    )
+
+    layout = clean_ui_value(
+        get_value(
+            report,
+            "layout",
+        )
+    )
+
+    sequencing_description = clean_ui_value(
+        get_value(
+            report,
+            "sequencing",
+        )
+    )
+
+
+    # ======================================================
+    # Sequencing
+    # ======================================================
+
+    platform = clean_ui_value(
+        get_value(
+            report,
+            "platform",
+        )
+    )
+
+    instrument = clean_ui_value(
+        get_value(
+            report,
+            "instrument",
+        )
+    )
+
+
+    # ======================================================
+    # Statistics
+    # ======================================================
+
+    total_spots = get_value(
+        report,
+        "total_spots",
+        None,
+    )
+
+    total_bases = get_value(
+        report,
+        "total_bases",
+        None,
+    )
+
+
+    # ======================================================
+    # Public status
+    # ======================================================
+
+    public = "—"
+
+    # GEO Series records represent public study-level records.
+    # They should not be forced through SRA run-level public status.
+    if str(get_value(metadata, "study", None)).strip():
+        study_object = get_value(
+            metadata,
+            "study",
+            None,
+        )
+
+        study_accession = get_value(
+            study_object,
+            "accession",
+            "",
+        )
+
+        if str(study_accession).upper().startswith("GSE"):
+            public = "Yes (GEO)"
+
+    if metadata is not None and public == "—":
+
+        run_object = get_value(
+            metadata,
+            "run",
+            None,
+        )
+
+        public_value = get_value(
+            run_object,
+            "public",
+            None,
+        )
+
+        if public_value is not None:
+
+            if isinstance(
+                public_value,
+                bool,
+            ):
+
+                public = (
+                    "Yes"
+                    if public_value
+                    else "No"
+                )
+
+            else:
+
+                public = str(
+                    public_value
+                )
+
+    public = clean_ui_value(public)
+
+
+    # ======================================================
+    # Quality
+    # ======================================================
+
+    validation_score = clean_ui_value(
+        get_value(
+            report,
+            "validation_score",
+            None,
+        )
+    )
+
+    normalization_changes = clean_ui_value(
+        get_value(
+            report,
+            "normalization_changes",
+            None,
+        )
+    )
+
+
+    # ======================================================
+    # Report text
+    # ======================================================
+
+    summary = clean_ui_value(
+        get_value(
+            report,
+            "summary",
+            "",
+        )
+    )
+
+    sequencing = clean_ui_value(
+        get_value(
+            report,
+            "sequencing",
+            "",
+        )
+    )
+
+    strengths = get_value(
+        report,
+        "strengths",
+        [],
+    )
+
+    limitations = get_value(
+        report,
+        "limitations",
+        [],
+    )
+
+    if strengths is None:
+        strengths = []
+
+    if limitations is None:
+        limitations = []
+
+
+    # ======================================================
+    # PDF document
+    # ======================================================
+
+    buffer = BytesIO()
+
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=16 * mm,
+        leftMargin=16 * mm,
+        topMargin=16 * mm,
+        bottomMargin=16 * mm,
+        title=(
+            f"{accession} - "
+            "RNASeq Scout Report"
+        ),
+        author="RNASeq Scout",
+    )
+
+
+    # ======================================================
+    # PDF styles
+    # ======================================================
+
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "RNASeqReportTitle",
+        parent=styles["Title"],
+        fontSize=20,
+        leading=24,
+        alignment=TA_CENTER,
+        spaceAfter=8,
+    )
+
+    section_style = ParagraphStyle(
+        "RNASeqReportSection",
+        parent=styles["Heading2"],
+        fontSize=14,
+        leading=18,
+        spaceBefore=10,
+        spaceAfter=6,
+    )
+
+    body_style = ParagraphStyle(
+        "RNASeqReportBody",
+        parent=styles["BodyText"],
+        fontSize=9,
+        leading=12,
+    )
+
+    heading_style = ParagraphStyle(
+        "RNASeqReportHeading",
+        parent=styles["Heading3"],
+        fontSize=11,
+        leading=14,
+        spaceBefore=5,
+        spaceAfter=4,
+    )
+
+
+    # ======================================================
+    # Story
+    # ======================================================
+
+    story = []
+
+
+    # ======================================================
+    # PDF title
+    # ======================================================
+
+    story.append(
+        Paragraph(
+            "RNASeq Scout",
+            title_style,
+        )
+    )
+
+    story.append(
+        Paragraph(
+            (
+                "Dataset inspection report: "
+                f"{escape(str(accession))}"
+            ),
+            body_style,
+        )
+    )
+
+    story.append(
+        Spacer(
+            1,
+            8,
+        )
+    )
+
+
+    # ======================================================
+    # PDF table helper
+    # ======================================================
+
+    def add_table(rows):
+
+        table_rows = []
+
+        for label, value in rows:
+
+            label_text = clean_ui_value(
+                label
+            )
+
+            value_text = clean_ui_value(
+                value
+            )
+
+            table_rows.append(
+                [
+                    Paragraph(
+                        f"<b>{escape(label_text)}</b>",
+                        body_style,
+                    ),
+                    Paragraph(
+                        escape(value_text).replace(
+                            "\n",
+                            "<br/>",
+                        ),
+                        body_style,
+                    ),
+                ]
+            )
+
+        table = Table(
+            table_rows,
+            colWidths=[
+                52 * mm,
+                122 * mm,
+            ],
+        )
+
+        table.setStyle(
+            TableStyle(
+                [
+                    (
+                        "GRID",
+                        (0, 0),
+                        (-1, -1),
+                        0.4,
+                        colors.grey,
+                    ),
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "TOP",
+                    ),
+                    (
+                        "LEFTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                    (
+                        "RIGHTPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                    (
+                        "TOPPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        5,
+                    ),
+                    (
+                        "BOTTOMPADDING",
+                        (0, 0),
+                        (-1, -1),
+                        5,
+                    ),
+                ]
+            )
+        )
+
+        story.append(table)
+
+        story.append(
+            Spacer(
+                1,
+                8,
+            )
+        )
+
+
+    # ======================================================
+    # Dataset Overview
+    # ======================================================
+
+    story.append(
+        Paragraph(
+            "Dataset Overview",
+            section_style,
+        )
+    )
+
+    add_table(
+        [
+            ("Run", run),
+            ("Study", study),
+            ("Experiment", experiment),
+            ("Organism", organism),
+        ]
+    )
+
+
+    # ======================================================
+    # Dataset Identity
+    # ======================================================
+
+    story.append(
+        Paragraph(
+            "Dataset Identity",
+            section_style,
+        )
+    )
+
+    add_table(
+        [
+            (
+                "Input / Run accession",
+                run,
+            ),
+            (
+                "Study accession",
+                study,
+            ),
+            (
+                "Experiment accession",
+                experiment,
+            ),
+            (
+                "BioProject",
+                project,
+            ),
+            (
+                "Repository sample accession",
+                sample,
+            ),
+            (
+                "Organism",
+                organism,
+            ),
+        ]
+    )
+
+
+    # ======================================================
+    # Experiment Information
+    # ======================================================
+
+    story.append(
+        Paragraph(
+            "Experiment Information",
+            section_style,
+        )
+    )
+
+    add_table(
+        [
+            (
+                "Experiment title",
+                title,
+            ),
+            (
+                "Library strategy",
+                strategy,
+            ),
+            (
+                "Layout",
+                layout,
+            ),
+            (
+                "Sequencing description",
+                sequencing_description,
+            ),
+        ]
+    )
+
+
+    # ======================================================
+    # Sequencing Information
+    # ======================================================
+
+    story.append(
+        Paragraph(
+            "Sequencing Information",
+            section_style,
+        )
+    )
+
+    add_table(
+        [
+            (
+                "Platform",
+                platform,
+            ),
+            (
+                "Instrument",
+                instrument,
+            ),
+            (
+                "Layout",
+                layout,
+            ),
+        ]
+    )
+
+
+    # ======================================================
+    # Dataset Statistics
+    # ======================================================
+
+    story.append(
+        Paragraph(
+            "Dataset Statistics",
+            section_style,
+        )
+    )
+
+    add_table(
+        [
+            (
+                "Reported spots",
+                format_number(total_spots),
+            ),
+            (
+                "Bases",
+                format_number(total_bases),
+            ),
+            (
+                "Public",
+                public,
+            ),
+        ]
+    )
+
+
+    # Export evidence without rendering Streamlit widgets as a side effect.
+    def add_evidence_section(title, values):
+        if not values:
+            return
+        story.append(Paragraph(escape(title), section_style))
+        for label, value in values:
+            if value in (None, "", [], {}):
+                continue
+            if isinstance(value, (dict, list)):
+                value = json.dumps(value, ensure_ascii=False, default=str)
+            story.append(Paragraph(
+                "<b>" + escape(str(label)) + ":</b> " + escape(str(value)), body_style))
+        story.append(Spacer(1, 8))
+
+    modality = get_value(result, "modality_insight", None)
+    compatible = get_value(modality, "rna_seq_compatible", None)
+    add_evidence_section("Sequencing modality", [
+        ("Modality", get_value(modality, "modality", "")),
+        ("Conventional bulk RNA-seq compatible", "Yes" if compatible is True else "No" if compatible is False else "Uncertain"),
+        ("Rationale", get_value(modality, "rationale", "")),
+        ("Warnings", get_value(modality, "warnings", [])),
+    ])
+    for field, title in (("metadata_insight", "Metadata interpretation"),
+                         ("design_insight", "Experimental design"),
+                         ("suitability_insight", "Dataset suitability"),
+                         ("reanalysis_readiness", "Reanalysis readiness"),
+                         ("analysis_plan", "Analysis plan")):
+        if compatible is False and field in ("design_insight", "reanalysis_readiness"):
+            add_evidence_section(title, [("Bulk RNA-seq assessment", "Not assessed for bulk RNA-seq")])
+            continue
+        data = object_to_dict(get_value(result, field, None))
+        if isinstance(data, dict):
+            add_evidence_section(title, [(key.replace("_", " ").capitalize(), value)
+                                        for key, value in data.items()])
+
+    sources = get_value(result, "source_aware_evidence", None)
+    if sources:
+        add_evidence_section("Publication evidence", [
+            ("Retrieval status", get_value(sources, "retrieval_status", "")),
+            ("Searched accessions", get_value(sources, "searched_accessions", [])),
+            ("Source discrepancies", get_value(sources, "source_conflicts", [])),
+            ("Retrieval warnings", get_value(sources, "warnings", [])),
+        ])
+        for item in get_value(sources, "items", []):
+            details = get_value(item, "details", {})
+            evidence = get_value(details, "methods_evidence", [])
+            add_evidence_section(str(get_value(item, "identifier", "Source")), [
+                ("Title", get_value(item, "title", "")),
+                ("Source URL", get_value(item, "url", "")),
+                ("Link basis", get_value(details, "link_basis", "Repository record")),
+                ("Scope", get_value(details, "scope", "")),
+                ("Methods observations", [entry.get("observations", []) for entry in evidence]),
+            ])
+
     # ======================================================
     # Metadata Quality
     # ======================================================
@@ -4148,6 +4212,8 @@ render_html(
     </div>
     """
 )
+
+st.caption("RNASeq Scout 0.1.0 · Metadata and publication update: 2026-12-05")
 
 # Public usage counters, shown directly beneath the hero.
 try:
@@ -4818,6 +4884,17 @@ if inspect_clicked:
     # ======================================================
 
     render_inspection_summary(result)
+    for retrieval_warning in get_value(result, "retrieval_warnings", []) or []:
+        st.warning(str(retrieval_warning))
+    sample_evidence_rows = get_value(result, "sample_design_evidence", []) or []
+    if sample_evidence_rows:
+        with st.expander("Sample-by-sample design evidence", expanded=True):
+            st.caption("Reported attributes and sample-level interpretations. These rows do not establish independent replication or a statistical contrast.")
+            st.dataframe([{key: value for key, value in row.items() if key != "source_fields"}
+                          for row in sample_evidence_rows], use_container_width=True)
+            import json as sample_evidence_json
+            st.download_button("Download sample evidence", sample_evidence_json.dumps(sample_evidence_rows, indent=2),
+                               file_name="sample_design_evidence.json", mime="application/json")
 
 
     # ======================================================
@@ -4856,7 +4933,7 @@ if inspect_clicked:
             st.caption(
                 f"Starting accession: {linked['starting_accession']} · "
                 f"Parent study: {linked['study_accession']} · "
-                f"Retrieval scope: parent study"
+                f"Retrieval scope: {linked.get('retrieval_scope', 'parent_study')}"
             )
 
             metric_cols = st.columns(2)
@@ -4866,9 +4943,14 @@ if inspect_clicked:
             )
             metric_cols[1].metric(
                 "Unique runs retrieved",
-                linked["run_count"],
+                linked["run_count"] if linked["run_count"] is not None else "Unknown",
+
             )
 
+            if linked.get("retrieval_errors"):
+                st.warning("Some GEO-to-SRA links could not be retrieved. Counts describe retrieved records only.")
+                with st.expander("Link retrieval details"):
+                    st.json(linked["retrieval_errors"])
             rows = []
             for record in linked["experiments"]:
                 runs = getattr(record, "run_accessions", []) or []
@@ -4918,7 +5000,7 @@ if inspect_clicked:
                 )
 
             st.caption(
-                "These are records retrieved through the parent-study query. "
+                "Counts cover only the retrieved subset, not the complete study or independent biological replicates. "
                 "Complete coverage of all links shown by NCBI has not been verified."
             )
 
@@ -5096,8 +5178,13 @@ if inspect_clicked:
         )
 
         render_field(
-            "BioSample",
+            "Repository sample accession",
             sample,
+            accession=True,
+        )
+        render_field(
+            "BioSample accession",
+            get_value(get_value(metadata, "sample", None), "biosample", ""),
             accession=True,
         )
 
@@ -5306,7 +5393,7 @@ if inspect_clicked:
     with col1:
 
         st.metric(
-            "Reads / Spots",
+            "Reported spots",
             format_number(total_spots),
         )
 
@@ -5431,10 +5518,12 @@ if inspect_clicked:
             st.metric(
                 "SRA runs",
                 clean_ui_value(
-                    run_count
+                    run_count if run_count is not None else "Unknown — not fully retrieved"
                 ),
             )
 
+        for retrieval_warning in get_value(experiment_at_glance, "retrieval_warnings", []) or []:
+            st.warning(str(retrieval_warning))
         if study_description:
 
             with st.expander(
@@ -5803,6 +5892,9 @@ if inspect_clicked:
     # Dataset Report
     # ======================================================
 
+    with st.expander("Detailed interpretation and workflow", expanded=False):
+        render_intelligence_details(result)
+
     # ======================================================
     # Source-Aware Evidence
     # ======================================================
@@ -5862,6 +5954,12 @@ if inspect_clicked:
             "items",
             [],
         )
+
+        searched = get_value(source_aware_evidence, "searched_accessions", [])
+        if searched:
+            st.caption("Publication searches: " + ", ".join(searched))
+        for conflict in get_value(source_aware_evidence, "source_conflicts", []):
+            st.warning(conflict)
 
         for item in items:
             source_type = get_value(
@@ -5930,6 +6028,18 @@ if inspect_clicked:
                     "authors",
                     [],
                 )
+
+                st.write("Evidence link: " + str(get_value(details, "link_basis", "Repository record")))
+                scope = get_value(details, "scope", "")
+                if scope:
+                    st.info(scope)
+                linked = get_value(details, "linked_accessions", [])
+                if linked:
+                    st.write("Accessions verified in article text: " + ", ".join(linked))
+                for evidence in get_value(details, "methods_evidence", []):
+                    st.write("; ".join(evidence.get("observations", [])))
+                    st.caption("Source section: " + evidence.get("section", "Methods"))
+                    st.text(evidence.get("excerpt", ""))
 
                 if journal:
                     st.write(
@@ -6096,7 +6206,7 @@ if inspect_clicked:
 
     if total_spots is not None:
         technical_characteristics.append(
-            f"Reported reads / spots: {format_number(total_spots)}"
+            f"Reported spots: {format_number(total_spots)}"
         )
 
     public = get_value(

@@ -116,7 +116,7 @@ def _add_study_evidence(
                 observed_evidence,
                 (
                     "Study-level metadata expose "
-                    f"{sample_count} unique SRA sample identifier(s)."
+                    f"{sample_count} unique sample identifier(s)."
                 ),
             )
 
@@ -165,6 +165,7 @@ def _add_study_evidence(
                 ),
             )
 
+        contexts = [context for context in contexts if context not in {"Unspecified", "Unknown", ""}]
         if contexts:
             _append_unique(
                 observed_evidence,
@@ -213,6 +214,7 @@ def _add_study_evidence(
             ),
         )
 
+        contexts = [context for context in contexts if context not in {"Unspecified", "Unknown", ""}]
         if contexts:
             _append_unique(
                 not_established,
@@ -456,7 +458,10 @@ def _add_design_evidence(
 
             replicate_lower = value.lower()
 
-            if value and "could not be established" not in replicate_lower:
+            if value and "explicitly identified" in replicate_lower and not _is_established(value):
+                _append_unique(observed_evidence, "Reported replicate label: " + value.split(";")[0] + ".")
+                _append_unique(not_established, "Biological versus technical replicate status could not be established.")
+            elif _is_established(value):
 
                 _append_unique(
                     observed_evidence,

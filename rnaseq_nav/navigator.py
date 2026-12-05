@@ -73,6 +73,7 @@ from rnaseq_nav.intelligence.study_landscape import (
     generate_study_experimental_landscape,
 )
 
+from rnaseq_nav.intelligence.sample_evidence import build_sample_design_evidence
 from rnaseq_nav.intelligence.modality_intelligence import (
     generate_modality_insight,
 )
@@ -304,10 +305,17 @@ class RNASeqNavigator:
             and str(item.library_strategy).strip()
         }
 
-        if len(strategies) == 1:
+        if (len(strategies) == 1 and all(item.library_strategy for item in study_experiments)
+                and not geo_context.get("retrieval_failures") and not geo_context.get("truncated")):
             metadata.experiment.library_strategy = (
                 next(iter(strategies))
             )
+
+        if not geo_context.get("retrieval_failures") and not geo_context.get("truncated"):
+            for field_name in ("library_source", "library_selection", "platform", "instrument", "layout", "construction_protocol"):
+                values = [str(getattr(item, field_name, "") or "").strip() for item in study_experiments]
+                if values and all(values) and len(set(values)) == 1:
+                    setattr(metadata.experiment, field_name, values[0])
 
         # ----------------------------------------------------------
         # Organism
@@ -342,6 +350,7 @@ class RNASeqNavigator:
     def _build_experiment_at_a_glance(
         self,
         accession: str,
+        geo_context=None,
     ):
         """
         Build a study-level ExperimentAtGlance summary.
@@ -356,7 +365,7 @@ class RNASeqNavigator:
         # --------------------------------------------------
 
         if accession.startswith("GSE"):
-            context = self.discovery.fetch_geo_study(accession)
+            context = geo_context if geo_context is not None else self.discovery.fetch_geo_study(accession)
 
             study_experiments = context["study_experiments"]
             metadata = context["metadata"]
@@ -386,8 +395,12 @@ class RNASeqNavigator:
                 unique_sample_count=len(unique_samples),
                 unique_biosample_count=len(unique_biosamples),
                 experiment_count=len(study_experiments),
-                run_count=len(run_accessions),
+                run_count=len(run_accessions) if run_accessions else None,
                 study_experiments=study_experiments,
+                retrieval_warnings=[str(item) for item in context.get("retrieval_failures", []) + context.get("link_failures", [])]
+                    + (["GEO sample retrieval was truncated."] if context.get("truncated") else [])
+                    + ([] if context.get("sra_resolution_attempted") and not context.get("link_failures") else
+                       ["Run links have not been fully retrieved; an empty count does not establish absence."]),
             )
 
         # --------------------------------------------------
@@ -512,7 +525,7 @@ class RNASeqNavigator:
 
             if accession.upper().startswith("GSE"):
                 geo_context = self.discovery.fetch_geo_study(
-                    accession
+                    accession, resolve_sra=True
                 )
 
                 metadata = self._merge_geo_study_evidence(
@@ -537,11 +550,14 @@ class RNASeqNavigator:
             # experimental groups, treatments, controls,
             # replicates, or statistical contrasts.
 
-            if enrich_biosample:
-                metadata = enrich_sample_from_biosample(
-                    metadata,
-                    self.discovery.client,
-                )
+            retrieval_warnings = []
+            if enrich_biosample and getattr(metadata.sample, "biosample", ""):
+                try:
+                    metadata = enrich_sample_from_biosample(metadata, self.discovery.client)
+                except Exception as exc:
+                    retrieval_warnings.append(f"BioSample enrichment failed; retained repository metadata: {type(exc).__name__}: {exc}")
+            elif enrich_biosample and geo_context is None:
+                retrieval_warnings.append("No BioSample identifier was supplied; sample enrichment could not be attempted.")
 
             # ------------------------------------------------
             # Step 2
@@ -584,9 +600,8 @@ class RNASeqNavigator:
             # experimental context.
 
             experiment_at_glance = (
-                self._build_experiment_at_a_glance(
-                    accession,
-                )
+                self._build_experiment_at_a_glance(accession, geo_context=geo_context)
+                if geo_context is not None else self._build_experiment_at_a_glance(accession)
             )
 
             # ------------------------------------------------
@@ -656,7 +671,7 @@ class RNASeqNavigator:
             )
 
             source_aware_evidence = enrich_source_evidence(
-                accession
+                accession, metadata=normalized_metadata
             )
 
             # ------------------------------------------------
@@ -806,6 +821,11 @@ class RNASeqNavigator:
                 ),
 
                 source_aware_evidence=source_aware_evidence,
+                retrieval_warnings=retrieval_warnings,
+                sample_design_evidence=build_sample_design_evidence(
+                    getattr(experiment_at_glance, "study_experiments", []) or [],
+                    study_biosample_evidence,
+                ),
 
                 metadata_insight=metadata_insight,
 

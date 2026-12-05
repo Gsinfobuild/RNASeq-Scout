@@ -70,7 +70,7 @@ class DatasetInterpreter:
         strategy_map = {
 
             "RNA_SEQ":
-                "Bulk RNA sequencing",
+                "RNA sequencing",
 
             "MRNA_SEQ":
                 "Messenger RNA sequencing",
@@ -108,6 +108,11 @@ class DatasetInterpreter:
             strategy,
 
         )
+
+        if modality_insight is not None:
+            classified = getattr(modality_insight, "modality", "")
+            if classified and classified != "Unknown":
+                description.experiment = classified
 
         # -------------------------------------------------
         # Layout explanation
@@ -247,15 +252,10 @@ class DatasetInterpreter:
 
         experiment_text = description.experiment.strip()
 
-        if experiment_text:
-
-            description.title = (
-                f"{experiment_text} dataset"
-            )
-
-        elif experiment_title:
-
+        if experiment_title:
             description.title = experiment_title
+        elif experiment_text:
+            description.title = f"{experiment_text} dataset"
 
         else:
 
@@ -285,7 +285,16 @@ class DatasetInterpreter:
 
         summary_parts = []
 
-        if experiment_text and organism_text:
+        if "METAGENOM" in str(metadata.experiment.library_source).upper():
+            summary_parts.append(
+                f"This dataset contains {experiment_text.lower() or 'sequencing'} data "
+                f"with a submitted library source of {metadata.experiment.library_source}. "
+                f"The repository organism is {organism_text or 'not reported'}; this may "
+                "describe the host or sample context rather than the sequenced organisms. "
+                "The marker or target must be checked in the protocol or linked publication."
+            )
+
+        elif experiment_text and organism_text:
             summary_parts.append(
                 f"This dataset contains "
                 f"{experiment_text.lower()} data generated from "
