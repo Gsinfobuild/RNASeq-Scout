@@ -152,7 +152,7 @@ def test_amplicon_paired_end_does_not_receive_rna_seq_strengths():
     assert "Improved alignment accuracy" not in description.strengths
 
 
-def test_rna_seq_paired_end_retains_rna_seq_strengths():
+def test_rna_seq_paired_end_does_not_claim_performance_gain():
     from rnaseq_nav.intelligence.interpreter import DatasetInterpreter
 
     metadata = make_metadata(
@@ -168,8 +168,12 @@ def test_rna_seq_paired_end_retains_rna_seq_strengths():
         modality_insight=modality,
     )
 
-    assert "Improved alignment accuracy" in description.strengths
-    assert "Better transcript quantification" in description.strengths
+    assert "Improved alignment accuracy" not in description.strengths
+    assert "Better transcript quantification" not in description.strengths
+    assert any(
+        "Paired-end layout alone does not establish" in item
+        for item in description.limitations
+    )
     assert "paired-end reads" in description.summary
     assert "paired libraries" not in description.summary
 

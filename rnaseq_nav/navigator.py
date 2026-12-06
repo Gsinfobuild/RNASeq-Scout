@@ -335,15 +335,20 @@ class RNASeqNavigator:
             and str(item.organism).strip()
         }
 
-        if len(organisms) == 1:
+        study_complete = (
+            not geo_context.get("retrieval_failures")
+            and not geo_context.get("truncated")
+            and len(study_experiments) == geo_context.get(
+                "total_samples_listed", len(study_experiments)
+            )
+            and all(str(getattr(item, "organism", "") or "").strip()
+                    for item in study_experiments)
+        )
+        if study_complete and len(organisms) == 1:
             metadata.sample.organism = next(iter(organisms))
 
-        elif len(organisms) > 1:
-            # RNASEQ_SCOUT_GEO_MULTI_ORGANISM_REFINEMENT
-            # Preserve all explicitly observed study organisms.
-            metadata.sample.organism = "; ".join(
-                sorted(organisms)
-            )
+        elif study_complete and len(organisms) > 1:
+            metadata.sample.organism = "; ".join(sorted(organisms))
 
         return metadata
 
@@ -441,7 +446,13 @@ class RNASeqNavigator:
             unique_sample_count=len(unique_samples),
             unique_biosample_count=len(unique_biosamples),
             experiment_count=len(study_experiments),
+            total_experiment_count=context.get("total_experiment_count"),
+            experiments_truncated=context.get("experiments_truncated", False),
             run_count=len(run_accessions),
+            retrieval_warnings=(
+                [f"Retrieved {len(study_experiments)} of {context.get('total_experiment_count')} SRA experiments; study counts and summaries may be incomplete."]
+                if context.get("experiments_truncated") else []
+            ),
             study_experiments=study_experiments,
         )
 

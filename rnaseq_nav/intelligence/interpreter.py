@@ -141,13 +141,10 @@ class DatasetInterpreter:
                 )
 
             if rna_seq_compatible is True:
-
-                description.strengths.append(
-                    "Improved alignment accuracy"
-                )
-
-                description.strengths.append(
-                    "Better transcript quantification"
+                description.limitations.append(
+                    "Paired-end layout alone does not establish better mapping "
+                    "or transcript quantification; results depend on read quality, "
+                    "library preparation, reference and analysis choices."
                 )
 
         elif metadata.experiment.layout == "SINGLE":
@@ -158,9 +155,7 @@ class DatasetInterpreter:
             )
 
             description.limitations.append(
-
-                "Lower alignment information than paired-end data"
-
+                "Single-end reads do not include paired-mate placement information."
             )
 
         else:
@@ -339,15 +334,10 @@ class DatasetInterpreter:
         # Generic strengths
         # -------------------------------------------------
 
-        if (
-            metadata.run.total_spots is not None
-            and metadata.run.total_spots > 10000000
-        ):
-
-            description.strengths.append(
-
-                "High sequencing depth"
-
+        if metadata.run.total_spots is not None and metadata.run.total_spots > 10000000:
+            description.limitations.append(
+                f"This run reports {metadata.run.total_spots:,} spots; depth adequacy "
+                "has not been assessed against the assay and sample requirements."
             )
 
         if (

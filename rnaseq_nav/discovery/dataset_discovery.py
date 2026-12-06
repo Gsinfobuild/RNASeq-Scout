@@ -161,6 +161,7 @@ class DatasetDiscovery:
         study_experiments = []
         link_failures = []
 
+        geo_records = []
         for sample_accession in sample_accessions:
             try:
                 sample_text = self.geo_client.fetch(sample_accession)
@@ -168,24 +169,59 @@ class DatasetDiscovery:
             except Exception as exc:
                 failures.append({"accession": sample_accession, "error": str(exc)})
                 continue
+            geo_records.append(metadata)
 
-            runs = []
-            if resolve_sra and metadata.experiment.accession:
+        linked_accessions = list(dict.fromkeys(
+            metadata.experiment.accession.strip().upper()
+            for metadata in geo_records
+            if metadata.experiment.accession
+        ))
+        batch_records = {}
+        if resolve_sra and linked_accessions:
+            fetch_many = getattr(self.client, "fetch_many", None)
+            if callable(fetch_many):
                 try:
-                    summaries = self.client.fetch(metadata.experiment.accession)
+                    batch_records = fetch_many(linked_accessions)
+                except Exception:
+                    # Per-accession fallback below preserves partial success.
+                    batch_records = {}
+
+        for metadata in geo_records:
+            runs = []
+            experiment_accession = metadata.experiment.accession.strip().upper()
+            if resolve_sra and experiment_accession:
+                summaries = batch_records.get(experiment_accession, [])
+                try:
+                    if not summaries:
+                        summaries = self.client.fetch(experiment_accession)
                     linked_records = self.parser.parse_study_experiments(summaries)
-                    exact = [item for item in linked_records if item.experiment_accession == metadata.experiment.accession]
+                    exact = [item for item in linked_records
+                             if item.experiment_accession.strip().upper() == experiment_accession]
                     if not exact:
                         raise ValueError("SRA response did not match the GEO experiment link")
                     runs = list(dict.fromkeys(run for item in exact for run in item.run_accessions))
-                    linked_metadata = self.parser.parse(summaries[0]["ExpXml"], summaries[0]["Runs"])
-                    for field_name in ("layout", "platform", "instrument", "library_source", "library_selection", "construction_protocol"):
+                    matching_summary = None
+                    for summary in summaries:
+                        candidate = self.parser.parse_study_experiments([summary])
+                        if any(item.experiment_accession.strip().upper() == experiment_accession
+                               for item in candidate):
+                            matching_summary = summary[0] if isinstance(summary, (list, tuple)) else summary
+                            break
+                    if matching_summary is None:
+                        raise ValueError("Matching SRA experiment metadata was not returned")
+                    linked_metadata = self.parser.parse(
+                        matching_summary["ExpXml"], matching_summary.get("Runs", "")
+                    )
+                    for field_name in ("layout", "platform", "instrument", "library_source",
+                                       "library_selection", "construction_protocol"):
                         if not getattr(metadata.experiment, field_name):
-                            setattr(metadata.experiment, field_name, getattr(linked_metadata.experiment, field_name))
+                            setattr(metadata.experiment, field_name,
+                                    getattr(linked_metadata.experiment, field_name))
                 except Exception as exc:
-                    link_failures.append({"accession": metadata.experiment.accession, "error": str(exc)})
+                    link_failures.append({"accession": experiment_accession, "error": str(exc)})
             elif resolve_sra:
-                link_failures.append({"accession": sample_accession, "error": "No SRA link supplied"})
+                link_failures.append({"accession": metadata.sample.accession,
+                                      "error": "No SRA link supplied"})
             study_experiments.append(
                 StudyExperiment(
                     sample_accession=metadata.sample.accession,
@@ -223,6 +259,7 @@ class DatasetDiscovery:
         self,
         accession: str,
         max_results: int = 1000,
+        include_count: bool = False,
     ):
         """
         Retrieve all experiment records belonging to a study.
@@ -243,14 +280,21 @@ class DatasetDiscovery:
                 "max_results must be greater than zero."
             )
 
-        summaries = self.client.fetch_study(
-            accession,
-            max_results=max_results,
-        )
+        if include_count:
+            summaries = self.client.fetch_study(
+                accession, max_results=max_results, include_count=True
+            )
+        else:
+            summaries = self.client.fetch_study(
+                accession, max_results=max_results
+            )
 
-        return self.parser.parse_study_experiments(
-            summaries
-        )
+        total_count = None
+        if include_count:
+            summaries, total_count = summaries
+
+        records = self.parser.parse_study_experiments(summaries)
+        return (records, total_count) if include_count else records
 
     # ---------------------------------------------------------
     # PUBLIC API (STABLE)
@@ -403,7 +447,9 @@ class DatasetDiscovery:
             title/description.
         """
 
-        study_experiments = self.fetch_study(accession)
+        study_experiments, total_experiment_count = self.fetch_study(
+            accession, include_count=True
+        )
 
         project_accession = ""
 
@@ -438,6 +484,11 @@ class DatasetDiscovery:
 
         return {
             "study_experiments": study_experiments,
+            "total_experiment_count": total_experiment_count,
+            "experiments_truncated": (
+                total_experiment_count is not None
+                and len(study_experiments) < total_experiment_count
+            ),
             "project_accession": project_accession,
             "project_title": project_title,
             "project_description": project_description,

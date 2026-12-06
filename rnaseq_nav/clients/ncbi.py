@@ -137,6 +137,61 @@ class NCBIClient:
                 f"{type(error).__name__}: {error}"
             ) from error
 
+    def fetch_many(self, accessions: list[str], batch_size: int = 200) -> dict:
+        """Fetch SRA experiment records for several accessions in batches.
+
+        Results are keyed only by exact experiment accessions parsed from
+        ExpXml. A search hit that merely mentions an accession is discarded.
+        """
+        requested = list(dict.fromkeys(
+            str(value).strip().upper() for value in accessions if str(value).strip()
+        ))
+        if not requested:
+            return {}
+        if batch_size <= 0:
+            raise ValueError("batch_size must be greater than zero.")
+
+        from rnaseq_nav.parsers.sra_parser import SRAParser
+
+        try:
+            found = {accession: [] for accession in requested}
+            parser = SRAParser()
+            # Bound the search expression size for Entrez request URLs.
+            for query_offset in range(0, len(requested), 25):
+                query_accessions = requested[query_offset:query_offset + 25]
+                term = " OR ".join(f"{value}[All Fields]" for value in query_accessions)
+                handle = Entrez.esearch(
+                    db="sra", term=term, retmax=max(100, len(query_accessions) * 5), retmode="xml"
+                )
+                try:
+                    result = Entrez.read(handle)
+                finally:
+                    handle.close()
+                uids = list(result.get("IdList", []))
+                for offset in range(0, len(uids), batch_size):
+                    batch = uids[offset:offset + batch_size]
+                    handle = Entrez.esummary(db="sra", id=",".join(batch), retmode="xml")
+                    try:
+                        summaries = Entrez.read(handle)
+                    finally:
+                        handle.close()
+                    if not isinstance(summaries, (list, tuple)):
+                        summaries = [summaries]
+                    for summary in summaries:
+                        for record in parser.parse_study_experiments([summary]):
+                            accession = record.experiment_accession.strip().upper()
+                            if accession in found and summary not in found[accession]:
+                                found[accession].append(summary)
+                    if offset + batch_size < len(uids):
+                        time.sleep(0.11 if self.api_key else 0.34)
+                if query_offset + 25 < len(requested):
+                    time.sleep(0.11 if self.api_key else 0.34)
+            return {key: value for key, value in found.items() if value}
+        except Exception as error:
+            raise RuntimeError(
+                f"Failed to retrieve batched SRA accessions. {type(error).__name__}: {error}"
+            ) from error
+
     # -----------------------------------------------------
     # Fetch all records belonging to a study
     # -----------------------------------------------------
@@ -146,7 +201,8 @@ class NCBIClient:
         accession: str,
         max_results: int = 1000,
         batch_size: int = 200,
-    ) -> List:
+        include_count: bool = False,
+    ) -> List | tuple[List, int]:
 
         """
         Retrieve SRA records belonging to a study accession.
@@ -165,6 +221,9 @@ class NCBIClient:
 
         batch_size : int
             Number of SRA UIDs sent in each ESummary request.
+
+        include_count : bool
+            When true, return (summaries, total matching SRA records).
 
         Returns
         -------
@@ -204,9 +263,12 @@ class NCBIClient:
             finally:
                 handle.close()
 
+            total_count = int(result.get("Count", 0) or 0)
             ids = list(
                 result.get("IdList", [])
             )
+            if not total_count:
+                total_count = len(ids)
 
             self._log(
                 f"Study records found: {len(ids)}"
@@ -294,6 +356,8 @@ class NCBIClient:
                 f"{len(summaries)}"
             )
 
+            if include_count:
+                return summaries, total_count
             return summaries
 
         except Exception as error:

@@ -332,7 +332,12 @@ def enrich_source_evidence(accession: str, metadata=None) -> SourceAwareEvidence
                 item.confidence = "Direct"
                 item.details["link_basis"] = "Exact related accession found in article text (references excluded)"
                 instrument = getattr(getattr(metadata, "experiment", None), "instrument", "")
-                conflict = instrument_conflict(instrument, context)
+                experiment = getattr(metadata, "experiment", None)
+                strategy = getattr(experiment, "library_strategy", "")
+                source = getattr(experiment, "library_source", "")
+                conflict = instrument_conflict(
+                    instrument, context, library_strategy=strategy, library_source=source
+                )
                 if conflict:
                     result.source_conflicts.append(f"{item.identifier}: {conflict}")
             else:

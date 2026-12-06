@@ -1,3 +1,18 @@
+## Metadata completeness and assay evidence
+Date: 2026-12-06
+
+- Keep a GEO accession's organism unchanged when sample retrieval is partial or capped; propagate study organisms only after complete sample retrieval.
+- Batch linked SRA experiment lookups for GEO studies and retain per-accession fallback when a batch search misses a record.
+- Retrieve the total SRA study result count and display when the 1,000 experiment retrieval cap leaves a study summary incomplete.
+- Enrich run and experiment inspections with the linked BioSample so the selected record can show its own deposited sample attributes.
+- Make whole-study BioSample retrieval an explicit option so larger studies do not pay the sample-level request cost by default.
+- Remove claims that paired-end layout guarantees better mapping or quantification. Report the limitations of interpreting run spot counts without assay-specific depth thresholds.
+- Compare instrument claims only when the publication's Methods passage also supports the deposited assay family.
+
+Validation: no tests or live NCBI calls were run for this change. The earlier live inspection and 288-test result apply to commit 37bd165, not to these additional changes. No benchmark reference labels or accuracy claims were edited.
+
+---
+
 ## GEO/SRA retrieval and publication evidence
 Date: 2026-12-05
 

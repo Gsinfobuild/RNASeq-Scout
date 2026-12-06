@@ -22,7 +22,8 @@ XML = '''<article><front><article-meta>
 def metadata():
     return SimpleNamespace(project=SimpleNamespace(accession="PRJNA123456"),
                            study=SimpleNamespace(accession="SRP123456"),
-                           experiment=SimpleNamespace(accession="SRX123456", instrument="Illumina MiniSeq"))
+                           experiment=SimpleNamespace(accession="SRX123456", instrument="Illumina MiniSeq",
+                                                      library_strategy="AMPLICON", library_source="METAGENOMIC"))
 
 
 def test_context_keeps_methods_at_study_scope():
@@ -57,7 +58,10 @@ def test_matching_or_unspecified_instrument_is_not_a_conflict(instrument):
 
 
 def test_discrepancy_preserves_run_vs_study_scope():
-    message = instrument_conflict("Illumina MiniSeq", publication_context(XML, ["PRJNA123456"]))
+    message = instrument_conflict(
+        "Illumina MiniSeq", publication_context(XML, ["PRJNA123456"]),
+        library_strategy="AMPLICON", library_source="METAGENOMIC"
+    )
     assert "MiniSeq" in message and "MiSeq" in message
     assert "not a verified run-level error" in message
 

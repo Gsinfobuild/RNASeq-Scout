@@ -4213,7 +4213,7 @@ render_html(
     """
 )
 
-st.caption("RNASeq Scout 0.1.0 · Metadata and publication update: 2026-12-05")
+st.caption("RNASeq Scout 0.1.0 · Metadata and publication update: 2026-12-06")
 
 # Public usage counters, shown directly beneath the hero.
 try:
@@ -4345,6 +4345,16 @@ with workspace_left:
             help=(
                 "Optional additional NCBI lookup through the parent study. "
                 "Retrieval is limited; complete link coverage is not guaranteed."
+            ),
+        )
+        study_accession_prefixes = ("SRP", "ERP", "DRP", "GSE")
+        include_study_biosamples = st.checkbox(
+            "Retrieve BioSample attributes across this study",
+            value=False,
+            disabled=not accession.strip().upper().startswith(study_accession_prefixes),
+            help=(
+                "Optional sample-level retrieval. Large studies may take longer; "
+                "when disabled, the study summary still uses experiment records."
             ),
         )
 
@@ -4793,15 +4803,20 @@ if inspect_clicked:
                 email=NCBI_EMAIL
             )
 
-            # Study-level BioSample evidence is retrieved only for
-            # study accessions. Run/experiment inspection remains unchanged.
+            # Study-level BioSample evidence is retrieved for study
+            # accessions. A run or experiment also enriches its directly
+            # linked BioSample, without assigning a study treatment group.
             is_study_accession = accession.upper().startswith(
                 ("SRP", "ERP", "DRP", "GSE")
+            )
+            is_run_or_experiment = accession.upper().startswith(
+                ("SRR", "ERR", "DRR", "SRX", "ERX", "DRX")
             )
 
             result = navigator.inspect(
                 accession,
-                enrich_study_biosamples=is_study_accession,
+                enrich_biosample=is_run_or_experiment,
+                enrich_study_biosamples=(is_study_accession and include_study_biosamples),
             )
 
         except Exception as exc:
@@ -5506,11 +5521,20 @@ if inspect_clicked:
 
         with col3:
 
+            total_experiments = get_value(
+                experiment_at_glance, "total_experiment_count", None
+            )
+            truncated = get_value(
+                experiment_at_glance, "experiments_truncated", False
+            )
+            experiment_display = (
+                f"{experiment_count:,} of {total_experiments:,}"
+                if truncated and total_experiments is not None
+                else clean_ui_value(experiment_count)
+            )
             st.metric(
-                "Experiments",
-                clean_ui_value(
-                    experiment_count
-                ),
+                "Experiments retrieved",
+                experiment_display,
             )
 
         with col4:

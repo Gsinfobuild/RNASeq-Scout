@@ -80,6 +80,8 @@ class ExperimentAtGlance:
     unique_sample_count: int = 0
     unique_biosample_count: int = 0
     experiment_count: int = 0
+    total_experiment_count: Optional[int] = None
+    experiments_truncated: bool = False
     run_count: Optional[int] = 0
     retrieval_warnings: list[str] = field(default_factory=list)
 
