@@ -1,3 +1,14 @@
+## Fix PDF export failures on large or irregular records
+Date: 2026-12-07
+
+- Build large sample tables as paginated long tables and cap row text before escaping it, preventing truncation from leaving malformed HTML entities.
+- Remove XML-forbidden control characters from report text so repository strings cannot break the PDF paragraph parser.
+- Log the full export exception and show its type and message in the interface instead of hiding it behind a generic error.
+
+Validation: a focused PDF-generation smoke check created a valid PDF for 500 sample rows with ampersands and control characters. Automated tests and live NCBI checks were not run. `git diff --check` passed.
+
+---
+
 ## Improve inspection report organization and record extraction
 Date: 2026-12-07
 

@@ -32,6 +32,7 @@ import json
 import os
 import re
 import uuid
+import logging
 
 from pathlib import Path
 from dataclasses import asdict, is_dataclass
@@ -3229,6 +3230,7 @@ def build_pdf(
             Spacer,
             Table,
             TableStyle,
+            LongTable,
         )
 
     except ImportError as exc:
@@ -3867,6 +3869,9 @@ def build_pdf(
             ]
             return "; ".join(part for part in parts if part) or "Not reported"
         text = clean_ui_value(value).strip()
+        # Remove XML-forbidden control bytes that can appear in repository
+        # text and make ReportLab's Paragraph parser fail.
+        text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", text)
         return text if text and text != "—" else "Not reported"
 
     # The report starts with the answer a researcher came for, then
@@ -3946,7 +3951,7 @@ def build_pdf(
     ])
     if summary and summary != "—":
         story.append(Paragraph("Summary", heading_style))
-        story.append(Paragraph(escape(summary).replace("\n", "<br/>"), body_style))
+        story.append(Paragraph(escape(_format_report_value(summary)).replace("\n", "<br/>"), body_style))
         story.append(Spacer(1, 6))
 
 
@@ -4153,9 +4158,15 @@ def build_pdf(
                 )
             if attributes:
                 detail_lines.extend(attributes)
-            details_text = "<br/>".join(escape(str(value)) for value in detail_lines)
-            if len(details_text) > 1200:
-                details_text = details_text[:1197] + "..."
+            detail_lines = [_format_report_value(value) for value in detail_lines]
+            # Bound plain text before HTML escaping. Truncating escaped text
+            # can cut an entity such as &amp; in half and break PDF parsing.
+            plain_details = "\n".join(str(value) for value in detail_lines)
+            if len(plain_details) > 700:
+                plain_details = plain_details[:697] + "..."
+            details_text = "<br/>".join(
+                escape(line) for line in plain_details.splitlines()
+            )
             linked_runs = get_value(sample_record, "run_accessions", []) or []
             detail_by_run_id = {
                 str(get_value(detail, "accession", "") or "").strip().upper(): detail
@@ -4182,7 +4193,7 @@ def build_pdf(
                 Paragraph(escape(_format_report_value(linked_run_text)), sample_cell_style),
                 Paragraph(details_text or "Not reported", sample_cell_style),
             ])
-        sample_table = Table(
+        sample_table = LongTable(
             sample_table_rows,
             colWidths=[25 * mm, 27 * mm, 28 * mm, 34 * mm, 64 * mm],
             repeatRows=1,
@@ -4214,7 +4225,7 @@ def build_pdf(
         ))
         story.append(Spacer(1, 4))
         story.append(Paragraph(
-            escape(study_description).replace("\n", "<br/>"),
+            escape(_format_report_value(study_description)).replace("\n", "<br/>"),
             body_style,
         ))
         story.append(Spacer(1, 8))
@@ -4366,12 +4377,12 @@ def build_pdf(
     if strengths or limitations or sequencing:
         story.append(Paragraph("Interpretation notes", section_style))
         if sequencing and sequencing != "—":
-            story.append(Paragraph(escape(sequencing).replace("\n", "<br/>"), body_style))
+            story.append(Paragraph(escape(_format_report_value(sequencing)).replace("\n", "<br/>"), body_style))
         for label, values in (("Strengths", strengths), ("Limitations", limitations)):
             if values:
                 story.append(Paragraph(label, heading_style))
                 for item in values:
-                    story.append(Paragraph("• " + escape(clean_ui_value(item)), body_style))
+                    story.append(Paragraph("• " + escape(_format_report_value(item)), body_style))
 
 
     # ======================================================
@@ -6945,10 +6956,15 @@ if inspect_clicked:
                 str(exc)
             )
 
-        except Exception:
+        except Exception as exc:
+
+            logging.exception(
+                "PDF report generation failed for accession %s",
+                accession,
+            )
 
             st.error(
-                "PDF report could not be generated."
+                f"PDF report could not be generated ({type(exc).__name__}): {exc}"
             )
 
 
