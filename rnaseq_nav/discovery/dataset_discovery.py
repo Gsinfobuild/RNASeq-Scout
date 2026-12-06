@@ -414,12 +414,13 @@ class DatasetDiscovery:
             )
 
         if accession.startswith("GSE"):
-            context = self.fetch_geo_study(
-                accession,
-                max_samples=max_records,
-                resolve_sra=True,
-                progress_callback=progress_callback,
-            )
+            geo_options = {
+                "max_samples": max_records,
+                "resolve_sra": True,
+            }
+            if progress_callback is not None:
+                geo_options["progress_callback"] = progress_callback
+            context = self.fetch_geo_study(accession, **geo_options)
             records = []
             errors = list(context.get("retrieval_failures", []))
             errors.extend(context.get("link_failures", []))
@@ -446,7 +447,9 @@ class DatasetDiscovery:
             return {
                 "starting_accession": accession, "study_accession": accession,
                 "experiments": selected_records, "experiment_count": len(selected_records),
-                "run_count": len(runs) if selected_records else None,
+                # No matching run is an unknown count when the linked SRA
+                # lookup failed or yielded no run records, not a confirmed 0.
+                "run_count": len(runs) if runs else None,
                 "truncated": truncated, "max_records": max_records,
                 "study_records_retrieved": retrieved_count,
                 "study_retrieval_limit": max_records,
@@ -469,11 +472,10 @@ class DatasetDiscovery:
             )
 
         retrieval_limit = 1000
-        records = self.fetch_study(
-            study_accession,
-            max_results=retrieval_limit,
-            progress_callback=progress_callback,
-        )
+        study_options = {"max_results": retrieval_limit}
+        if progress_callback is not None:
+            study_options["progress_callback"] = progress_callback
+        records = self.fetch_study(study_accession, **study_options)
         records = list(records or [])
 
         # Remove duplicate experiment records while preserving order.

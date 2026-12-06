@@ -1,3 +1,15 @@
+## Fix inspection crash and retrieval edge cases
+Date: 2026-12-07
+
+- Fix a misspelled experiment-summary variable that caused otherwise successful dataset inspections to fail while building sample-design evidence.
+- Keep optional BioSample enrichment compatible with run-level records that have no parent-study object, and reuse retrieved study records without an unnecessary copy.
+- Omit optional progress callbacks when none were supplied so linked-record lookups work with normal discovery clients.
+- Report an unavailable linked run count as unknown instead of zero.
+
+Validation: 358 offline tests passed and 1 was skipped with UTF-8 mode enabled. Live NCBI tests were not run because this environment has no network access or `NCBI_EMAIL`. `git diff --check` passed.
+
+---
+
 ## Fix PDF export failures on large or irregular records
 Date: 2026-12-07
 

@@ -666,14 +666,25 @@ class RNASeqNavigator:
             # allowing study accessions to provide a broader
             # experimental context.
 
-            experiment_at_glance = (
-                self._build_experiment_at_a_glance(
-                    accession, geo_context=geo_context, progress_callback=progress_callback
+            if geo_context is not None:
+                if progress_callback is not None:
+                    experiment_at_glance = self._build_experiment_at_a_glance(
+                        accession,
+                        geo_context=geo_context,
+                        progress_callback=progress_callback,
+                    )
+                else:
+                    experiment_at_glance = self._build_experiment_at_a_glance(
+                        accession,
+                        geo_context=geo_context,
+                    )
+            elif progress_callback is not None:
+                experiment_at_glance = self._build_experiment_at_a_glance(
+                    accession,
+                    progress_callback=progress_callback,
                 )
-                if geo_context is not None else self._build_experiment_at_a_glance(
-                    accession, progress_callback=progress_callback
-                )
-            )
+            else:
+                experiment_at_glance = self._build_experiment_at_a_glance(accession)
 
             # ------------------------------------------------
             # Step 5
@@ -723,7 +734,7 @@ class RNASeqNavigator:
             if enrich_study_biosamples:
                 reported_experiment_count = None
                 if experiment_at_glance is not None:
-                    available_records = list(
+                    available_records = (
                         experiment_at_glance.study_experiments or []
                     )
                     reported_experiment_count = (
@@ -733,10 +744,17 @@ class RNASeqNavigator:
                         reported_experiment_count = geo_context.get(
                             "total_samples_listed", reported_experiment_count
                         )
-                    study_biosample_records = available_records[:study_biosample_limit]
+                    study_biosample_records = (
+                        available_records
+                        if len(available_records) <= study_biosample_limit
+                        else available_records[:study_biosample_limit]
+                    )
                 else:
+                    study = getattr(normalized_metadata, "study", None)
                     parent_study = str(
-                        getattr(normalized_metadata.study, "accession", "") or ""
+                        getattr(study, "accession", "")
+                        or (study if isinstance(study, str) else "")
+                        or ""
                     ).strip().upper()
                     if parent_study:
                         try:
@@ -943,7 +961,7 @@ class RNASeqNavigator:
 
             sample_design_evidence = build_sample_design_evidence(
                 study_biosample_records
-                or getattr(experiment_at_a_glance, "study_experiments", [])
+                or getattr(experiment_at_glance, "study_experiments", [])
                 or [],
                 study_biosample_evidence,
             )
