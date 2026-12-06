@@ -305,7 +305,7 @@ class DatasetDiscovery:
     def fetch_linked_sra_records(
         self,
         accession: str,
-        max_records: int = 100,
+        max_records: int = 500,
     ) -> dict:
         """
         Discover experiment/run records through the accession's parent study.
@@ -317,9 +317,10 @@ class DatasetDiscovery:
         Parameters
         ----------
         accession : str
-            Starting SRA accession, such as SRX, SRR, or SRP.
+            Starting SRA run, experiment or study accession, or a GEO Series.
         max_records : int
             Maximum number of experiment records returned to the caller.
+            Defaults to 500.
 
         Returns
         -------
@@ -340,10 +341,17 @@ class DatasetDiscovery:
             )
 
         if accession.startswith("GSE"):
-            context = self.fetch_geo_study(accession, max_samples=max_records)
-            records, errors, seen = [], list(context.get("retrieval_failures", [])), set()
+            context = self.fetch_geo_study(
+                accession,
+                max_samples=max_records,
+                resolve_sra=True,
+            )
+            records = []
+            errors = list(context.get("retrieval_failures", []))
+            errors.extend(context.get("link_failures", []))
+            seen = set()
             for sample in context["study_experiments"]:
-                linked = sample.experiment_accession
+                linked = (sample.experiment_accession or "").strip().upper()
                 if not linked:
                     errors.append({"accession": sample.sample_accession,
                                    "error": "No SRA experiment link in GEO sample"})
@@ -351,22 +359,24 @@ class DatasetDiscovery:
                 if linked in seen:
                     continue
                 seen.add(linked)
-                try:
-                    fetched = self.parser.parse_study_experiments(self.client.fetch(linked))
-                    if not fetched:
-                        raise ValueError("SRA returned no experiment records")
-                    records.extend(fetched)
-                except Exception as exc:
-                    errors.append({"accession": linked, "error": str(exc)})
-            runs = {run for record in records for run in record.run_accessions}
+                records.append(sample)
+            retrieved_count = len(records)
+            selected_records = records[:max_records]
+            truncated = bool(context.get("truncated", False) or retrieved_count > max_records)
+            runs = {
+                run
+                for record in selected_records
+                for run in record.run_accessions
+                if run
+            }
             return {
                 "starting_accession": accession, "study_accession": accession,
-                "experiments": records, "experiment_count": len(records),
-                "run_count": len(runs) if records else None,
-                "truncated": context.get("truncated", False), "max_records": max_records,
-                "study_records_retrieved": len(records),
+                "experiments": selected_records, "experiment_count": len(selected_records),
+                "run_count": len(runs) if selected_records else None,
+                "truncated": truncated, "max_records": max_records,
+                "study_records_retrieved": retrieved_count,
                 "study_retrieval_limit": max_records,
-                "study_retrieval_cap_reached": context.get("truncated", False),
+                "study_retrieval_cap_reached": truncated,
                 "retrieval_scope": "geo_sample_links", "retrieval_errors": errors,
                 "complete_link_coverage_verified": False,
             }

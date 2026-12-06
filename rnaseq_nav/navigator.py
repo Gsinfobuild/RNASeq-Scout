@@ -495,10 +495,11 @@ class RNASeqNavigator:
 
         enrich_study_biosamples : bool
             When True, retrieve and aggregate BioSample
-            evidence for study-level accessions using the
-            already retrieved study experiment records.
-            Defaults to False. This does not affect the
-            default inspection path.
+            evidence for up to 500 experiments from the
+            accession's study. For run or experiment accessions,
+            Scout resolves the parent study when available.
+            Defaults to False. This does not affect the default
+            inspection path.
 
         Returns
         -------
@@ -536,7 +537,9 @@ class RNASeqNavigator:
 
             if accession.upper().startswith("GSE"):
                 geo_context = self.discovery.fetch_geo_study(
-                    accession, resolve_sra=True
+                    accession,
+                    resolve_sra=True,
+                    max_samples=500 if enrich_study_biosamples else 100,
                 )
 
                 metadata = self._merge_geo_study_evidence(
@@ -601,10 +604,10 @@ class RNASeqNavigator:
             # Experiment at a Glance
             # ------------------------------------------------
             #
-            # Study-level enrichment is performed only for
-            # study accessions. We deliberately do not retrieve
-            # every experiment in a study when the user enters
-            # an individual run or experiment accession.
+            # The main study summary is built for study
+            # accessions. Individual run or experiment records
+            # do not trigger a study retrieval unless the user
+            # explicitly requests study BioSample enrichment.
             #
             # This keeps run-level inspection lightweight while
             # allowing study accessions to provide a broader
@@ -643,9 +646,10 @@ class RNASeqNavigator:
             # ------------------------------------------------
             #
             # This layer is deliberately opt-in. When enabled,
-            # it reuses the StudyExperiment records already
-            # retrieved for Experiment-at-a-Glance rather than
-            # performing a second study-level SRA retrieval.
+            # it reuses StudyExperiment records already retrieved
+            # for Experiment-at-a-Glance. For an individual run or
+            # experiment, it resolves the parent study only when
+            # explicitly requested and caps the sample sweep at 500.
             #
             # The BioSample layer retrieves only the unique
             # BioSample records represented by those study
@@ -657,17 +661,80 @@ class RNASeqNavigator:
             # replicates, time points, or statistical contrasts.
 
             study_biosample_evidence = None
+            study_biosample_records = []
 
-            if (
-                enrich_study_biosamples
-                and experiment_at_glance is not None
-            ):
-                study_biosample_evidence = (
-                    generate_study_biosample_evidence(
-                        experiment_at_glance.study_experiments,
-                        self.discovery.client,
+            if enrich_study_biosamples:
+                reported_experiment_count = None
+                if experiment_at_glance is not None:
+                    available_records = list(
+                        experiment_at_glance.study_experiments or []
                     )
-                )
+                    reported_experiment_count = (
+                        experiment_at_glance.total_experiment_count
+                    )
+                    if geo_context is not None:
+                        reported_experiment_count = geo_context.get(
+                            "total_samples_listed", reported_experiment_count
+                        )
+                    study_biosample_records = available_records[:500]
+                else:
+                    parent_study = str(
+                        getattr(normalized_metadata.study, "accession", "") or ""
+                    ).strip().upper()
+                    if parent_study:
+                        try:
+                            study_biosample_records, reported_experiment_count = (
+                                self.discovery.fetch_study(
+                                    parent_study,
+                                    max_results=500,
+                                    include_count=True,
+                                )
+                            )
+                            study_biosample_records = list(
+                                study_biosample_records or []
+                            )[:500]
+                        except Exception as exc:
+                            retrieval_warnings.append(
+                                "Study BioSample enrichment could not retrieve "
+                                f"parent-study experiments: {type(exc).__name__}: {exc}"
+                            )
+                    else:
+                        retrieval_warnings.append(
+                            "Study BioSample enrichment was requested, but no "
+                            "parent study accession was available."
+                        )
+
+                if (
+                    reported_experiment_count is not None
+                    and reported_experiment_count > len(study_biosample_records)
+                ):
+                    retrieval_warnings.append(
+                        "Study BioSample enrichment covers "
+                        f"{len(study_biosample_records)} of "
+                        f"{reported_experiment_count} reported study records "
+                        "(maximum 500 experiments)."
+                    )
+                elif experiment_at_glance is not None and len(
+                    experiment_at_glance.study_experiments or []
+                ) > 500:
+                    retrieval_warnings.append(
+                        "Study BioSample enrichment is limited to the first "
+                        "500 experiment records."
+                    )
+
+                if study_biosample_records:
+                    try:
+                        study_biosample_evidence = (
+                            generate_study_biosample_evidence(
+                                study_biosample_records,
+                                self.discovery.client,
+                            )
+                        )
+                    except Exception as exc:
+                        retrieval_warnings.append(
+                            "Study BioSample enrichment failed; retained the "
+                            f"dataset inspection: {type(exc).__name__}: {exc}"
+                        )
 
             # ------------------------------------------------
             # Source-aware evidence enrichment
@@ -834,7 +901,9 @@ class RNASeqNavigator:
                 source_aware_evidence=source_aware_evidence,
                 retrieval_warnings=retrieval_warnings,
                 sample_design_evidence=build_sample_design_evidence(
-                    getattr(experiment_at_glance, "study_experiments", []) or [],
+                    study_biosample_records
+                    or getattr(experiment_at_glance, "study_experiments", [])
+                    or [],
                     study_biosample_evidence,
                 ),
 

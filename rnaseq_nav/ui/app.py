@@ -4343,18 +4343,19 @@ with workspace_left:
                 sra_accession_prefixes
             ),
             help=(
-                "Optional additional NCBI lookup through the parent study. "
-                "Retrieval is limited; complete link coverage is not guaranteed."
+                "Optional lookup through the parent study. Scout displays up to "
+                "500 experiments; complete link coverage is not guaranteed."
             ),
         )
-        study_accession_prefixes = ("SRP", "ERP", "DRP", "GSE")
+        study_accession_prefixes = sra_accession_prefixes + ("GSE",)
         include_study_biosamples = st.checkbox(
             "Retrieve BioSample attributes across this study",
             value=False,
             disabled=not accession.strip().upper().startswith(study_accession_prefixes),
             help=(
-                "Optional sample-level retrieval. Large studies may take longer; "
-                "when disabled, the study summary still uses experiment records."
+                "Optional sample-level retrieval. For a run or experiment, Scout "
+                "follows its parent study and retrieves BioSamples from up to "
+                "500 experiments. This can take longer."
             ),
         )
 
@@ -4803,12 +4804,9 @@ if inspect_clicked:
                 email=NCBI_EMAIL
             )
 
-            # Study-level BioSample evidence is retrieved for study
-            # accessions. A run or experiment also enriches its directly
-            # linked BioSample, without assigning a study treatment group.
-            is_study_accession = accession.upper().startswith(
-                ("SRP", "ERP", "DRP", "GSE")
-            )
+            # A run or experiment enriches its directly linked BioSample.
+            # The optional study control can also retrieve up to 500
+            # experiment-linked BioSamples from the parent study.
             is_run_or_experiment = accession.upper().startswith(
                 ("SRR", "ERR", "DRR", "SRX", "ERX", "DRX")
             )
@@ -4816,7 +4814,10 @@ if inspect_clicked:
             result = navigator.inspect(
                 accession,
                 enrich_biosample=is_run_or_experiment,
-                enrich_study_biosamples=(is_study_accession and include_study_biosamples),
+                enrich_study_biosamples=(
+                    include_study_biosamples
+                    and accession.startswith(study_accession_prefixes)
+                ),
             )
 
         except Exception as exc:
@@ -4885,7 +4886,7 @@ if inspect_clicked:
                 linked_records_result = (
                     navigator.discovery.fetch_linked_sra_records(
                         accession,
-                        max_records=100,
+                        max_records=500,
                     )
                 )
             except Exception as exc:
@@ -5001,10 +5002,17 @@ if inspect_clicked:
                 )
 
             if linked["truncated"]:
-                st.warning(
-                    f"The display is limited to {linked['max_records']} "
-                    "experiments. Additional experiments may be available."
-                )
+                if linked.get("retrieval_scope") == "geo_sample_links":
+                    st.warning(
+                        f"GEO sample retrieval is limited to "
+                        f"{linked['max_records']} samples. Additional samples "
+                        "or linked experiments may be available."
+                    )
+                else:
+                    st.warning(
+                        f"The display is limited to {linked['max_records']} "
+                        "experiments. Additional experiments may be available."
+                    )
 
             if linked["study_retrieval_cap_reached"]:
                 st.warning(

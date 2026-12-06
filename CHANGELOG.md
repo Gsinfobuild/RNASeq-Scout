@@ -1,3 +1,14 @@
+## Study options and linked-record limits
+Date: 2026-12-06
+
+- Enable study-wide BioSample retrieval for individual SRA runs and experiments by resolving the parent study; limit that optional enrichment to 500 experiments.
+- Increase optional linked-record display from 100 to 500 experiments and show a GEO-specific warning when sample retrieval is capped.
+- Reuse the SRA links and run metadata already resolved from GEO sample records rather than fetching every linked experiment again.
+
+Validation: tests were not rerun for this UI and retrieval-limit follow-up.
+
+---
+
 ## Metadata completeness and assay evidence
 Date: 2026-12-06
 
