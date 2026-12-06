@@ -101,21 +101,44 @@ class MetadataValidator:
 
         issues = []
 
+        # GEO Series and sample records describe study/sample evidence.
+        # They are not themselves SRA projects or runs. Do not penalize
+        # them for SRA-only identifiers or run-level totals that are not
+        # part of the GEO record.
+        study_accession = str(
+            getattr(getattr(metadata, "study", None), "accession", "") or ""
+        ).strip().upper()
+        sample_accession = str(
+            getattr(getattr(metadata, "sample", None), "accession", "") or ""
+        ).strip().upper()
+        experiment_accession = str(
+            getattr(getattr(metadata, "experiment", None), "accession", "") or ""
+        ).strip().upper()
+        run_accession = str(
+            getattr(getattr(metadata, "run", None), "accession", "") or ""
+        ).strip().upper()
+        is_geo_series = (
+            study_accession.startswith("GSE")
+            and not sample_accession
+            and not experiment_accession
+            and not run_accession
+        )
+        is_geo_record = is_geo_series or (
+            study_accession.startswith("GSE")
+            and sample_accession.startswith("GSM")
+        )
+
         # --------------------------------------------------
         # Required identifiers
         # --------------------------------------------------
 
-        self._required(
-
-            issues,
-
-            metadata.project.accession,
-
-            "Project",
-
-            "accession",
-
-        )
+        if not is_geo_record:
+            self._required(
+                issues,
+                metadata.project.accession,
+                "Project",
+                "accession",
+            )
 
         self._required(
 
@@ -129,29 +152,20 @@ class MetadataValidator:
 
         )
 
-        self._required(
+        if not is_geo_record:
+            self._required(
+                issues,
+                metadata.experiment.accession,
+                "Experiment",
+                "accession",
+            )
 
-            issues,
-
-            metadata.experiment.accession,
-
-            "Experiment",
-
-            "accession",
-
-        )
-
-        self._required(
-
-            issues,
-
-            metadata.run.accession,
-
-            "Run",
-
-            "accession",
-
-        )
+            self._required(
+                issues,
+                metadata.run.accession,
+                "Run",
+                "accession",
+            )
 
         self._required(
 
@@ -169,7 +183,8 @@ class MetadataValidator:
         # Strategy
         # --------------------------------------------------
 
-        if metadata.experiment.library_strategy not in self.allowed_strategy:
+        strategy = str(metadata.experiment.library_strategy or "").strip()
+        if strategy and strategy not in self.allowed_strategy:
 
             issues.append(
 
@@ -181,7 +196,7 @@ class MetadataValidator:
 
                     field="library_strategy",
 
-                    message=f"Unknown strategy: {metadata.experiment.library_strategy}",
+                    message=f"Unknown strategy: {strategy}",
 
                 )
 
@@ -191,7 +206,8 @@ class MetadataValidator:
         # Layout
         # --------------------------------------------------
 
-        if metadata.experiment.layout not in self.allowed_layout:
+        layout = str(metadata.experiment.layout or "").strip()
+        if layout and layout not in self.allowed_layout:
 
             issues.append(
 
@@ -203,7 +219,7 @@ class MetadataValidator:
 
                     field="layout",
 
-                    message=f"Unknown layout: {metadata.experiment.layout}",
+                    message=f"Unknown layout: {layout}",
 
                 )
 
@@ -213,7 +229,7 @@ class MetadataValidator:
         # Statistics
         # --------------------------------------------------
 
-        if (
+        if not is_geo_record and (
             metadata.run.total_spots is None
             or metadata.run.total_spots <= 0
         ):
@@ -234,7 +250,7 @@ class MetadataValidator:
 
             )
 
-        if (
+        if not is_geo_record and (
             metadata.run.total_bases is None
             or metadata.run.total_bases <= 0
         ):

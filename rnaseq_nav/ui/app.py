@@ -3229,7 +3229,6 @@ def build_pdf(
             Spacer,
             Table,
             TableStyle,
-            PageBreak,
         )
 
     except ImportError as exc:
@@ -3262,6 +3261,12 @@ def build_pdf(
         None,
     )
 
+    experiment_at_glance = getattr(
+        result,
+        "experiment_at_glance",
+        None,
+    )
+
     normalization = getattr(
         result,
         "normalization",
@@ -3273,20 +3278,32 @@ def build_pdf(
     # Dataset identity
     # ======================================================
 
-    run = get_value(
-        report,
-        "run",
-        None,
+    input_accession = str(
+        get_value(result, "accession", "") or accession or ""
+    ).strip().upper()
+    accession_prefix = input_accession.rstrip("0123456789")
+    record_types = {
+        "GSE": "GEO Series",
+        "GSM": "GEO Sample",
+        "SRR": "SRA Run",
+        "ERR": "SRA Run",
+        "DRR": "SRA Run",
+        "SRX": "SRA Experiment",
+        "ERX": "SRA Experiment",
+        "DRX": "SRA Experiment",
+        "SRP": "SRA Study",
+        "ERP": "SRA Study",
+        "DRP": "SRA Study",
+        "PRJNA": "BioProject",
+        "PRJEB": "BioProject",
+        "PRJDB": "BioProject",
+    }
+    input_record_type = record_types.get(accession_prefix, "Repository accession")
+
+    metadata_run_accession = get_value(get_value(metadata, "run", None), "accession", "")
+    run = clean_ui_value(
+        metadata_run_accession if input_record_type == "SRA Run" else ""
     )
-
-    if run is None:
-        run = get_value(
-            report,
-            "experiment",
-            accession,
-        )
-
-    run = clean_ui_value(run)
 
     study = clean_ui_value(
         get_value(
@@ -3321,22 +3338,79 @@ def build_pdf(
     # BioSample
     # ======================================================
 
-    sample = "—"
+    sample_object = get_value(metadata, "sample", None)
+    biosample_evidence = get_value(result, "study_biosample_evidence", None)
+    biosample_evidence_records = list(
+        get_value(biosample_evidence, "samples", []) or []
+    )
+    biosample_evidence_by_accession = {
+        str(get_value(item, "biosample_accession", "") or "").strip().upper(): item
+        for item in biosample_evidence_records
+        if str(get_value(item, "biosample_accession", "") or "").strip()
+    }
+    sample_records = list(
+        get_value(experiment_at_glance, "study_experiments", []) or []
+    )
+    if not sample_records:
+        sample_records = list(get_value(metadata, "study_experiments", []) or [])
+    if not sample_records and sample_object is not None:
+        sample_records = [{
+            "sample_accession": get_value(sample_object, "accession", ""),
+            "biosample_accession": get_value(sample_object, "biosample", ""),
+            "experiment_accession": get_value(get_value(metadata, "experiment", None), "accession", ""),
+            "run_accessions": [
+                get_value(detail, "accession", "")
+                for detail in (get_value(metadata, "run_details", []) or [])
+            ] or [metadata_run_accession],
+            "organism": get_value(sample_object, "organism", ""),
+            "library_strategy": get_value(get_value(metadata, "experiment", None), "library_strategy", ""),
+            "sample_attributes": get_value(sample_object, "attributes", []) or [],
+            "run_details": get_value(metadata, "run_details", []) or [],
+        }]
+        sample_records = [
+            record for record in sample_records
+            if any(record.get(key) for key in ("sample_accession", "biosample_accession", "organism"))
+        ]
 
-    if metadata is not None:
+    def _unique_record_values(values):
+        return list(dict.fromkeys(
+            str(value).strip()
+            for value in values
+            if value is not None and str(value).strip()
+        ))
 
-        sample_object = get_value(
-            metadata,
-            "sample",
-            None,
-        )
-
-        sample = get_value(
-            sample_object,
-            "accession",
-        )
-
-    sample = clean_ui_value(sample)
+    sample_accessions = _unique_record_values(
+        [get_value(item, "sample_accession", "") for item in sample_records]
+        + [get_value(sample_object, "accession", "")]
+    )
+    biosample_accessions = _unique_record_values(
+        [get_value(item, "biosample_accession", "") for item in sample_records]
+        + [get_value(sample_object, "biosample", "")]
+    )
+    experiment_accessions = _unique_record_values(
+        [get_value(item, "experiment_accession", "") for item in sample_records]
+        + [get_value(get_value(metadata, "experiment", None), "accession", "")]
+    )
+    run_accessions = _unique_record_values(
+        [
+            run_accession
+            for item in sample_records
+            for run_accession in (get_value(item, "run_accessions", []) or [])
+        ]
+        + [get_value(get_value(metadata, "run", None), "accession", "")]
+        + [get_value(detail, "accession", "") for detail in (get_value(metadata, "run_details", []) or [])]
+    )
+    organisms = _unique_record_values(
+        [get_value(item, "organism", "") for item in sample_records]
+        + [get_value(sample_object, "organism", "")]
+    )
+    coverage_warnings = list(get_value(result, "retrieval_warnings", []) or [])
+    coverage_warnings.extend(
+        get_value(experiment_at_glance, "retrieval_warnings", []) or []
+    )
+    coverage_warnings.extend(
+        get_value(biosample_evidence, "warnings", []) or []
+    )
 
 
     # ======================================================
@@ -3348,6 +3422,15 @@ def build_pdf(
             report,
             "title",
         )
+    )
+
+    study_description = clean_ui_value(
+        get_value(
+            experiment_at_glance,
+            "study_description",
+            "",
+        )
+        or get_value(get_value(metadata, "study", None), "description", "")
     )
 
     strategy = clean_ui_value(
@@ -3407,6 +3490,52 @@ def build_pdf(
         None,
     )
 
+    run_details_by_accession = {}
+    for run_detail in get_value(metadata, "run_details", []) or []:
+        run_id = str(get_value(run_detail, "accession", "") or "").strip().upper()
+        if run_id:
+            run_details_by_accession[run_id] = run_detail
+    for sample_record in sample_records:
+        for run_detail in get_value(sample_record, "run_details", []) or []:
+            run_id = str(get_value(run_detail, "accession", "") or "").strip().upper()
+            if run_id:
+                run_details_by_accession[run_id] = run_detail
+    direct_run_id = str(
+        get_value(get_value(metadata, "run", None), "accession", "") or ""
+    ).strip().upper()
+    if direct_run_id:
+        run_details_by_accession.setdefault(direct_run_id, {
+            "accession": direct_run_id,
+            "total_spots": total_spots,
+            "total_bases": total_bases,
+        })
+    for run_id in run_accessions:
+        run_details_by_accession.setdefault(run_id, {"accession": run_id})
+
+    def _summarize_run_stat(field_name, fallback):
+        values = []
+        for detail in run_details_by_accession.values():
+            value = get_value(detail, field_name, None)
+            try:
+                number = int(value) if value is not None else None
+            except (TypeError, ValueError):
+                number = None
+            if number is not None and number >= 0:
+                values.append(number)
+        if values:
+            count_text = (
+                f"across {len(values)} runs"
+                if len(values) == len(run_details_by_accession)
+                else f"reported for {len(values)} of {len(run_details_by_accession)} runs"
+            )
+            return f"{sum(values):,} ({count_text})"
+        if fallback is not None:
+            return format_number(fallback)
+        return "Not reported for retrieved runs"
+
+    spots_summary = _summarize_run_stat("total_spots", total_spots)
+    bases_summary = _summarize_run_stat("total_bases", total_bases)
+
 
     # ======================================================
     # Public status
@@ -3416,7 +3545,10 @@ def build_pdf(
 
     # GEO Series records represent public study-level records.
     # They should not be forced through SRA run-level public status.
-    if str(get_value(metadata, "study", None)).strip():
+    if input_accession.startswith(("GSE", "GSM")):
+        public = "Yes (GEO)"
+
+    if public == "—" and metadata is not None:
         study_object = get_value(
             metadata,
             "study",
@@ -3618,12 +3750,7 @@ def build_pdf(
         )
     )
 
-    story.append(
-        Spacer(
-            1,
-            8,
-        )
-    )
+    story.append(Spacer(1, 8))
 
 
     # ======================================================
@@ -3640,9 +3767,7 @@ def build_pdf(
                 label
             )
 
-            value_text = clean_ui_value(
-                value
-            )
+            value_text = _format_report_value(value)
 
             table_rows.append(
                 [
@@ -3721,6 +3846,109 @@ def build_pdf(
             )
         )
 
+    def _format_report_value(value):
+        """Render nested metadata as compact readable text, never JSON."""
+        if value is None:
+            return "Not reported"
+        if isinstance(value, bool):
+            return "Yes" if value else "No"
+        if isinstance(value, dict):
+            parts = [
+                f"{str(key).replace('_', ' ')}: {_format_report_value(item)}"
+                for key, item in value.items()
+                if item not in (None, "", [], {})
+            ]
+            return "; ".join(parts) if parts else "Not reported"
+        if isinstance(value, (list, tuple, set)):
+            parts = [
+                _format_report_value(item)
+                for item in value
+                if item not in (None, "", [], {})
+            ]
+            return "; ".join(part for part in parts if part) or "Not reported"
+        text = clean_ui_value(value).strip()
+        return text if text and text != "—" else "Not reported"
+
+    # The report starts with the answer a researcher came for, then
+    # presents the record details and evidence behind that answer.
+    story.append(Paragraph("At a glance", section_style))
+    modality = get_value(result, "modality_insight", None)
+    compatible = get_value(modality, "rna_seq_compatible", None)
+    compatibility = (
+        "Yes — conventional bulk RNA-seq"
+        if compatible is True
+        else "No — use a different workflow"
+        if compatible is False
+        else "Uncertain — review the evidence"
+    )
+    suitability = get_value(result, "suitability_insight", None)
+    readiness = get_value(result, "reanalysis_readiness", None)
+    record_counts = []
+    if sample_records:
+        total_records = get_value(experiment_at_glance, "total_experiment_count", None)
+        truncated = bool(get_value(experiment_at_glance, "experiments_truncated", False))
+        if input_record_type == "GEO Series":
+            record_label = "GEO sample records"
+        elif input_record_type == "SRA Study":
+            record_label = "SRA experiment records"
+        else:
+            record_label = "sample records"
+        record_count_text = (
+            f"{len(sample_records)} of {total_records} {record_label} retrieved"
+            if truncated and total_records is not None
+            else f"{len(sample_records)} {record_label} retrieved"
+        )
+        record_counts.append(record_count_text)
+    if biosample_accessions:
+        record_counts.append(f"{len(biosample_accessions)} unique BioSamples")
+    if biosample_evidence is not None:
+        retrieved_biosamples = get_value(biosample_evidence, "retrieved_biosample_count", 0)
+        total_biosamples = get_value(biosample_evidence, "unique_biosample_count", 0)
+        record_counts.append(
+            f"BioSample details retrieved for {retrieved_biosamples} of {total_biosamples}"
+        )
+    if experiment_accessions:
+        record_counts.append(f"{len(experiment_accessions)} linked SRA experiments")
+    if run_accessions:
+        record_counts.append(f"{len(run_accessions)} linked runs")
+    if not record_counts:
+        record_counts.append("Study-level sample records were not retrieved")
+    experiment_record_value = experiment
+    if sample_records and input_record_type in ("GEO Series", "SRA Study"):
+        experiment_record_value = (
+            f"{len(experiment_accessions)} linked experiment(s); see sample table"
+            if experiment_accessions
+            else "Not reported"
+        )
+    elif not experiment_record_value or experiment_record_value == "—":
+        experiment_record_value = (
+            f"{len(experiment_accessions)} linked experiment(s); see sample table"
+            if experiment_accessions
+            else "Not reported"
+        )
+    run_record_value = run
+    if input_record_type != "SRA Run" and run_accessions:
+        run_record_value = f"{len(run_accessions)} linked run(s); see sample table"
+    elif not run_record_value or run_record_value == "—":
+        run_record_value = (
+            f"{len(run_accessions)} linked run(s); see sample table"
+            if run_accessions
+            else "Not reported"
+        )
+
+    add_table([
+        ("Input record", f"{input_accession} ({input_record_type})"),
+        ("Dataset title", title),
+        ("Bulk RNA-seq compatibility", compatibility),
+        ("Suitability", get_value(suitability, "overall", "Not assessed")),
+        ("Reanalysis readiness", get_value(readiness, "verdict", "Not assessed")),
+        ("Records retrieved", "; ".join(record_counts)),
+    ])
+    if summary and summary != "—":
+        story.append(Paragraph("Summary", heading_style))
+        story.append(Paragraph(escape(summary).replace("\n", "<br/>"), body_style))
+        story.append(Spacer(1, 6))
+
 
     # ======================================================
     # Dataset Overview
@@ -3728,58 +3956,22 @@ def build_pdf(
 
     story.append(
         Paragraph(
-            "Dataset Overview",
+            "Repository records",
             section_style,
         )
     )
 
     add_table(
         [
-            ("Run", run),
-            ("Study", study),
-            ("Experiment", experiment),
-            ("Organism", organism),
-        ]
-    )
-
-
-    # ======================================================
-    # Dataset Identity
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Dataset Identity",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            (
-                "Input / Run accession",
-                run,
-            ),
-            (
-                "Study accession",
-                study,
-            ),
-            (
-                "Experiment accession",
-                experiment,
-            ),
-            (
-                "BioProject",
-                project,
-            ),
-            (
-                "Repository sample accession",
-                sample,
-            ),
-            (
-                "Organism",
-                organism,
-            ),
+            ("Input accession", input_accession),
+            ("Record type", input_record_type),
+            ("GEO Series / study", study),
+            ("SRA experiment(s)", experiment_record_value),
+            ("SRA run(s)", run_record_value),
+            ("BioProject", project),
+            ("Repository sample records", f"{len(sample_accessions)} identified"),
+            ("Unique BioSamples", f"{len(biosample_accessions)} identified"),
+            ("Organism(s)", "; ".join(organisms) or organism),
         ]
     )
 
@@ -3861,11 +4053,18 @@ def build_pdf(
         [
             (
                 "Reported spots",
-                format_number(total_spots),
+                spots_summary,
             ),
             (
-                "Bases",
-                format_number(total_bases),
+                "Reported bases",
+                bases_summary,
+            ),
+            (
+                "Runs with per-run counts",
+                f"{sum(get_value(detail, 'total_spots', None) is not None for detail in run_details_by_accession.values())} of {len(run_details_by_accession)} for spots; "
+                f"{sum(get_value(detail, 'total_bases', None) is not None for detail in run_details_by_accession.values())} of {len(run_details_by_accession)} for bases"
+                if run_details_by_accession
+                else "No linked SRA run counts were retrieved",
             ),
             (
                 "Public",
@@ -3874,20 +4073,170 @@ def build_pdf(
         ]
     )
 
+    if sample_records:
+        story.append(Paragraph("Sample and linked SRA records", section_style))
+        story.append(Paragraph(
+            "Each row describes one retrieved sample/experiment record. Sample-level values stay with their record; study descriptions are not assigned to individual samples.",
+            body_style,
+        ))
+        story.append(Spacer(1, 5))
+        sample_header_style = ParagraphStyle(
+            "RNASeqReportSampleHeader",
+            parent=body_style,
+            fontName="Helvetica-Bold",
+            fontSize=7.5,
+            leading=9,
+        )
+        sample_cell_style = ParagraphStyle(
+            "RNASeqReportSampleCell",
+            parent=body_style,
+            fontSize=7.2,
+            leading=9,
+        )
+        sample_table_rows = [[
+            Paragraph("Repository sample", sample_header_style),
+            Paragraph("BioSample", sample_header_style),
+            Paragraph("SRA experiment", sample_header_style),
+            Paragraph("Linked run(s)", sample_header_style),
+            Paragraph("Organism, strategy and reported attributes", sample_header_style),
+        ]]
+        for sample_record in sample_records:
+            attributes = []
+            for attribute in get_value(sample_record, "sample_attributes", []) or []:
+                name = (
+                    get_value(attribute, "display_name", "")
+                    or get_value(attribute, "harmonized_name", "")
+                    or get_value(attribute, "name", "")
+                )
+                value = get_value(attribute, "value", "")
+                if not str(value or "").strip():
+                    continue
+                value_text = " ".join(str(value).split())
+                if len(value_text) > 140:
+                    value_text = value_text[:137] + "..."
+                attributes.append(
+                    f"Repository: {str(name or 'Attribute').strip()}: {value_text}"
+                )
+            biosample_id = str(
+                get_value(sample_record, "biosample_accession", "") or ""
+            ).strip().upper()
+            biosample_record = biosample_evidence_by_accession.get(biosample_id)
+            biosample_attributes = get_value(biosample_record, "attributes", []) or []
+            existing_attributes = set(attributes)
+            for attribute in biosample_attributes:
+                name = (
+                    get_value(attribute, "display_name", "")
+                    or get_value(attribute, "harmonized_name", "")
+                    or get_value(attribute, "name", "")
+                )
+                value = get_value(attribute, "value", "")
+                if not str(value or "").strip():
+                    continue
+                value_text = " ".join(str(value).split())
+                if len(value_text) > 140:
+                    value_text = value_text[:137] + "..."
+                formatted = f"BioSample: {str(name or 'Attribute').strip()}: {value_text}"
+                if formatted not in existing_attributes:
+                    attributes.append(formatted)
+                    existing_attributes.add(formatted)
+            detail_lines = []
+            record_organism = get_value(sample_record, "organism", "")
+            record_strategy = get_value(sample_record, "library_strategy", "")
+            if record_organism:
+                detail_lines.append(f"Organism: {record_organism}")
+            if record_strategy:
+                detail_lines.append(f"Library strategy: {record_strategy}")
+            if biosample_record is not None:
+                detail_lines.append(
+                    "BioSample retrieval: "
+                    + str(get_value(biosample_record, "retrieval_status", "Retrieved"))
+                )
+            if attributes:
+                detail_lines.extend(attributes)
+            details_text = "<br/>".join(escape(str(value)) for value in detail_lines)
+            if len(details_text) > 1200:
+                details_text = details_text[:1197] + "..."
+            linked_runs = get_value(sample_record, "run_accessions", []) or []
+            detail_by_run_id = {
+                str(get_value(detail, "accession", "") or "").strip().upper(): detail
+                for detail in (get_value(sample_record, "run_details", []) or [])
+                if str(get_value(detail, "accession", "") or "").strip()
+            }
+            linked_run_text = []
+            for run_id in linked_runs:
+                detail = detail_by_run_id.get(str(run_id).strip().upper(), {})
+                spots = get_value(detail, "total_spots", None)
+                bases = get_value(detail, "total_bases", None)
+                counts = []
+                if spots is not None:
+                    counts.append(f"spots {format_number(spots)}")
+                if bases is not None:
+                    counts.append(f"bases {format_number(bases)}")
+                linked_run_text.append(
+                    f"{run_id} ({'; '.join(counts)})" if counts else str(run_id)
+                )
+            sample_table_rows.append([
+                Paragraph(escape(_format_report_value(get_value(sample_record, "sample_accession", ""))), sample_cell_style),
+                Paragraph(escape(_format_report_value(get_value(sample_record, "biosample_accession", ""))), sample_cell_style),
+                Paragraph(escape(_format_report_value(get_value(sample_record, "experiment_accession", ""))), sample_cell_style),
+                Paragraph(escape(_format_report_value(linked_run_text)), sample_cell_style),
+                Paragraph(details_text or "Not reported", sample_cell_style),
+            ])
+        sample_table = Table(
+            sample_table_rows,
+            colWidths=[25 * mm, 27 * mm, 28 * mm, 34 * mm, 64 * mm],
+            repeatRows=1,
+        )
+        sample_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E7EEF3")),
+            ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#AAB7C2")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story.append(sample_table)
+        story.append(Spacer(1, 8))
+    else:
+        story.append(Paragraph("Sample and linked SRA records", section_style))
+        story.append(Paragraph(
+            "No study-level sample table was retrieved for this accession. This means sample-level links are unavailable in this report; it does not establish that the study has no samples.",
+            body_style,
+        ))
+        story.append(Spacer(1, 8))
+
+    if study_description and study_description != "—":
+        story.append(Paragraph("Study description (study-level evidence)", section_style))
+        story.append(Paragraph(
+            "This repository description provides study context. It is not assigned to individual samples unless a sample record supports that link.",
+            body_style,
+        ))
+        story.append(Spacer(1, 4))
+        story.append(Paragraph(
+            escape(study_description).replace("\n", "<br/>"),
+            body_style,
+        ))
+        story.append(Spacer(1, 8))
+
 
     # Export evidence without rendering Streamlit widgets as a side effect.
     def add_evidence_section(title, values):
-        if not values:
+        rows = [
+            (label, value)
+            for label, value in values
+            if value not in (None, "", [], {})
+        ]
+        if not rows:
             return
         story.append(Paragraph(escape(title), section_style))
-        for label, value in values:
-            if value in (None, "", [], {}):
-                continue
-            if isinstance(value, (dict, list)):
-                value = json.dumps(value, ensure_ascii=False, default=str)
-            story.append(Paragraph(
-                "<b>" + escape(str(label)) + ":</b> " + escape(str(value)), body_style))
-        story.append(Spacer(1, 8))
+        add_table(rows)
+
+    if coverage_warnings:
+        add_evidence_section(
+            "Retrieval coverage and warnings",
+            [("Warnings", coverage_warnings)],
+        )
 
     modality = get_value(result, "modality_insight", None)
     compatible = get_value(modality, "rna_seq_compatible", None)
@@ -3930,222 +4279,122 @@ def build_pdf(
             ])
 
     # ======================================================
-    # Metadata Quality
+    # Validation and normalization
     # ======================================================
 
     story.append(
         Paragraph(
-            "Metadata Quality",
+            "Validation and normalization",
             section_style,
         )
     )
+    story.append(Paragraph(
+        "These checks describe whether expected metadata fields were present and standardized. They are not a measure of biological quality or proof that an analysis is valid.",
+        body_style,
+    ))
+    issues = list(get_value(validation, "issues", []) or [])
+    severity_counts = {}
+    for issue in issues:
+        severity = str(get_value(issue, "severity", "Finding")).upper()
+        severity_counts[severity] = severity_counts.get(severity, 0) + 1
+    issue_summary = "; ".join(
+        f"{count} {severity.lower()}(s)"
+        for severity, count in severity_counts.items()
+    ) or "No validation findings"
+    add_table([
+        ("Validation findings", issue_summary),
+        ("Normalization changes", normalization_changes),
+    ])
+    if issues:
+        issue_rows = [[
+            Paragraph("Severity", body_style),
+            Paragraph("Field", body_style),
+            Paragraph("Finding", body_style),
+        ]]
+        for issue in issues:
+            issue_rows.append([
+                Paragraph(escape(_format_report_value(get_value(issue, "severity", ""))), body_style),
+                Paragraph(escape(" · ".join(filter(None, [
+                    str(get_value(issue, "section", "") or ""),
+                    str(get_value(issue, "field", "") or ""),
+                ]))) or "General", body_style),
+                Paragraph(escape(_format_report_value(get_value(issue, "message", ""))), body_style),
+            ])
+        issue_table = Table(issue_rows, colWidths=[25 * mm, 45 * mm, 104 * mm], repeatRows=1)
+        issue_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E7EEF3")),
+            ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#AAB7C2")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story.append(issue_table)
+        story.append(Spacer(1, 8))
 
-    add_table(
-        [
-            (
-                "Validation score",
-                validation_score,
-            ),
-            (
-                "Normalization changes",
-                normalization_changes,
-            ),
-        ]
-    )
+    normalization_changes_list = list(get_value(normalization, "report", []) or [])
+    if normalization_changes_list:
+        normalization_rows = [[
+            Paragraph("Field", body_style),
+            Paragraph("Submitted value", body_style),
+            Paragraph("Standardized value", body_style),
+        ]]
+        for change in normalization_changes_list:
+            normalization_rows.append([
+                Paragraph(escape(" · ".join(filter(None, [
+                    str(get_value(change, "section", "") or ""),
+                    str(get_value(change, "field", "") or ""),
+                ]))), body_style),
+                Paragraph(escape(_format_report_value(get_value(change, "original", ""))), body_style),
+                Paragraph(escape(_format_report_value(get_value(change, "normalized", ""))), body_style),
+            ])
+        normalization_table = Table(normalization_rows, colWidths=[48 * mm, 65 * mm, 61 * mm], repeatRows=1)
+        normalization_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E7EEF3")),
+            ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#AAB7C2")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story.append(normalization_table)
+    else:
+        story.append(Paragraph("No metadata fields needed standardization.", body_style))
 
-
-    # ======================================================
-    # Dataset Report
-    # ======================================================
-
-    story.append(
-        PageBreak()
-    )
-
-    story.append(
-        Paragraph(
-            "Dataset Report",
-            section_style,
-        )
-    )
-
-
-    if summary and summary != "—":
-
-        story.append(
-            Paragraph(
-                "Summary",
-                heading_style,
-            )
-        )
-
-        story.append(
-            Paragraph(
-                escape(summary).replace(
-                    "\n",
-                    "<br/>",
-                ),
-                body_style,
-            )
-        )
-
-        story.append(
-            Spacer(
-                1,
-                6,
-            )
-        )
-
-
-    if sequencing and sequencing != "—":
-
-        story.append(
-            Paragraph(
-                "Sequencing interpretation",
-                heading_style,
-            )
-        )
-
-        story.append(
-            Paragraph(
-                escape(sequencing).replace(
-                    "\n",
-                    "<br/>",
-                ),
-                body_style,
-            )
-        )
-
-        story.append(
-            Spacer(
-                1,
-                6,
-            )
-        )
-
-
-    # ======================================================
-    # Strengths
-    # ======================================================
-
-    if strengths:
-
-        story.append(
-            Paragraph(
-                "Strengths",
-                heading_style,
-            )
-        )
-
-        for item in strengths:
-
-            text = clean_ui_value(item)
-
-            story.append(
-                Paragraph(
-                    "• "
-                    + escape(text),
-                    body_style,
-                )
-            )
-
-        story.append(
-            Spacer(
-                1,
-                6,
-            )
-        )
-
-
-    # ======================================================
-    # Limitations
-    # ======================================================
-
-    if limitations:
-
-        story.append(
-            Paragraph(
-                "Limitations",
-                heading_style,
-            )
-        )
-
-        for item in limitations:
-
-            text = clean_ui_value(item)
-
-            story.append(
-                Paragraph(
-                    "• "
-                    + escape(text),
-                    body_style,
-                )
-            )
-
-
-    # ======================================================
-    # Validation Details
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Validation Details",
-            section_style,
-        )
-    )
-
-    validation_text = json.dumps(
-        object_to_dict(validation),
-        indent=2,
-        ensure_ascii=False,
-        default=str,
-    )
-
-    story.append(
-        Paragraph(
-            escape(validation_text).replace(
-                "\n",
-                "<br/>",
-            ),
-            body_style,
-        )
-    )
-
-
-    # ======================================================
-    # Normalization Details
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Normalization Details",
-            section_style,
-        )
-    )
-
-    normalization_text = json.dumps(
-        object_to_dict(normalization),
-        indent=2,
-        ensure_ascii=False,
-        default=str,
-    )
-
-    story.append(
-        Paragraph(
-            escape(normalization_text).replace(
-                "\n",
-                "<br/>",
-            ),
-            body_style,
-        )
-    )
+    if strengths or limitations or sequencing:
+        story.append(Paragraph("Interpretation notes", section_style))
+        if sequencing and sequencing != "—":
+            story.append(Paragraph(escape(sequencing).replace("\n", "<br/>"), body_style))
+        for label, values in (("Strengths", strengths), ("Limitations", limitations)):
+            if values:
+                story.append(Paragraph(label, heading_style))
+                for item in values:
+                    story.append(Paragraph("• " + escape(clean_ui_value(item)), body_style))
 
 
     # ======================================================
     # Build PDF
     # ======================================================
 
-    document.build(story)
+    def draw_report_footer(canvas, doc):
+        canvas.saveState()
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.HexColor("#536575"))
+        canvas.drawString(doc.leftMargin, 8 * mm, f"RNASeq Scout · {input_accession}")
+        canvas.drawRightString(
+            A4[0] - doc.rightMargin,
+            8 * mm,
+            f"Page {doc.page}",
+        )
+        canvas.restoreState()
+
+    document.build(
+        story,
+        onFirstPage=draw_report_footer,
+        onLaterPages=draw_report_footer,
+    )
 
     buffer.seek(0)
 
@@ -5783,8 +6032,13 @@ if inspect_clicked:
                 if truncated and total_experiments is not None
                 else clean_ui_value(experiment_count)
             )
+            experiment_label = (
+                "GEO sample records retrieved"
+                if accession_upper.startswith("GSE")
+                else "SRA experiments retrieved"
+            )
             st.metric(
-                "Experiments retrieved",
+                experiment_label,
                 experiment_display,
             )
 
@@ -6087,12 +6341,12 @@ if inspect_clicked:
 
 
     # ======================================================
-    # Metadata Quality
+    # Metadata Checks
     # ======================================================
 
     render_section_title(
-        "Metadata Quality",
-        "Information produced by the validation and normalization layers.",
+        "Metadata checks",
+        "Rule-based checks for expected identifiers, metadata fields and normalization. These checks do not measure biological quality or prove that an analysis is valid.",
     )
 
 
@@ -6119,12 +6373,16 @@ if inspect_clicked:
         )
 
         st.metric(
-            "Validation score",
+            "Rule-check score",
             (
                 clean_ui_value(validation_score)
                 if validation_score is not None
                 else "—"
             ),
+        )
+
+        st.caption(
+            "This score reflects metadata validation rules only; it is not a biological quality score."
         )
 
         if validation is not None:

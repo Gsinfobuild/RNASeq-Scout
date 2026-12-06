@@ -1,3 +1,18 @@
+## Improve inspection report organization and record extraction
+Date: 2026-12-07
+
+- Start PDF exports with a concise compatibility, suitability, readiness and retrieval summary; add page labels and remove the forced page break that left sparse pages.
+- Label GEO Series, GEO Sample, SRA Study, SRA Experiment and SRA Run accessions by record type instead of treating a GSE accession as a run.
+- Add sample-to-BioSample-to-SRA tables with reported attributes kept at sample scope, study descriptions marked as study-level evidence, and retrieval warnings shown in the report.
+- Preserve per-run spot/base counts from SRA records, including runs linked from GEO samples, and report the number of runs for which counts were available.
+- Represent an unavailable run public/static-data flag as unknown rather than a default `false` value.
+- Replace raw validation and normalization JSON in the PDF with readable findings and field-by-field normalization tables. Make validation rules accession-aware so GEO records are not penalized for SRA-only identifiers or run totals.
+- Clarify the rule-check score in the interface and retain the complete structured result in the JSON export.
+
+Validation: automated tests and live NCBI checks were not run for this change. `git diff --check` passed.
+
+---
+
 ## Resolve linked single-cell GEO assay context
 Date: 2026-12-07
 

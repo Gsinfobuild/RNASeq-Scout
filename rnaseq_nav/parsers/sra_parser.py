@@ -26,6 +26,13 @@ def _organism_name(element):
     return (element.get("ScientificName") or "").strip() or (element.get("CommonName") or "").strip()
 
 
+def _optional_int(value):
+    try:
+        return int(value) if value not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
 class SRAParser:
     """
     Parser for NCBI SRA metadata.
@@ -168,6 +175,7 @@ class SRAParser:
             organism_name = _organism_name(organism)
 
             run_accessions = []
+            run_details = []
 
             if runs_xml:
                 run_root = ET.fromstring(
@@ -180,9 +188,20 @@ class SRAParser:
                     )
 
                     if accession:
+                        public_text = run.attrib.get("is_public")
                         run_accessions.append(
                             accession
                         )
+                        run_details.append({
+                            "accession": accession,
+                            "total_spots": _optional_int(run.attrib.get("total_spots")),
+                            "total_bases": _optional_int(run.attrib.get("total_bases")),
+                            "public": (
+                                public_text.lower() == "true"
+                                if public_text is not None
+                                else None
+                            ),
+                        })
 
             study_experiments.append(
                 StudyExperiment(
@@ -192,6 +211,7 @@ class SRAParser:
                     experiment_title=experiment_title,
                     library_strategy=library_strategy,
                     run_accessions=run_accessions,
+                    run_details=run_details,
                     organism=organism_name,
                     sample_name=sample_name,
                 )
@@ -445,58 +465,38 @@ class SRAParser:
         # ==========================================================
 
         if runs_xml:
+            run_root = ET.fromstring(f"<ROOT>{runs_xml}</ROOT>")
+            for run in run_root.findall("Run"):
+                public_text = run.attrib.get("is_public")
+                static_data_text = run.attrib.get("static_data_available")
+                metadata.run_details.append({
+                    "accession": run.attrib.get("acc", ""),
+                    "total_spots": _optional_int(run.attrib.get("total_spots")),
+                    "total_bases": _optional_int(run.attrib.get("total_bases")),
+                    "public": (
+                        public_text.lower() == "true"
+                        if public_text is not None
+                        else None
+                    ),
+                    "cluster": run.attrib.get("cluster_name", ""),
+                    "static_data": (
+                        static_data_text.lower() == "true"
+                        if static_data_text is not None
+                        else None
+                    ),
+                })
 
-            run_root = ET.fromstring(
-                f"<ROOT>{runs_xml}</ROOT>"
-            )
-
-            run = run_root.find("Run")
-
-            if run is not None:
-
-                metadata.run.accession = (
-                    run.attrib.get("acc", "")
-                )
-
-                spots = run.attrib.get(
-                    "total_spots"
-                )
-
-                if spots:
-                    metadata.run.total_spots = int(
-                        spots
-                    )
-
-                bases = run.attrib.get(
-                    "total_bases"
-                )
-
-                if bases:
-                    metadata.run.total_bases = int(
-                        bases
-                    )
-
-                metadata.run.public = (
-                    run.attrib.get(
-                        "is_public",
-                        "false"
-                    ).lower()
-                    == "true"
-                )
-
-                metadata.run.cluster = (
-                    run.attrib.get(
-                        "cluster_name",
-                        ""
-                    )
-                )
-
-                metadata.run.static_data = (
-                    run.attrib.get(
-                        "static_data_available",
-                        "false"
-                    ).lower()
-                    == "true"
-                )
+            if metadata.run_details:
+                first_run = metadata.run_details[0]
+                metadata.run.accession = first_run.get("accession", "")
+                if first_run.get("total_spots") is not None:
+                    metadata.run.total_spots = first_run["total_spots"]
+                if first_run.get("total_bases") is not None:
+                    metadata.run.total_bases = first_run["total_bases"]
+                if first_run.get("public") is not None:
+                    metadata.run.public = first_run["public"]
+                metadata.run.cluster = first_run.get("cluster", "")
+                if first_run.get("static_data") is not None:
+                    metadata.run.static_data = first_run["static_data"]
 
         return metadata

@@ -404,10 +404,12 @@ class RNASeqNavigator:
 
             return ExperimentAtGlance(
                 study_title=metadata.experiment.title,
-                study_description="",
+                study_description=metadata.study.description,
                 unique_sample_count=len(unique_samples),
                 unique_biosample_count=len(unique_biosamples),
                 experiment_count=len(study_experiments),
+                total_experiment_count=context.get("total_samples_listed"),
+                experiments_truncated=context.get("truncated", False),
                 run_count=len(run_accessions) if run_accessions else None,
                 study_experiments=study_experiments,
                 retrieval_warnings=[str(item) for item in context.get("retrieval_failures", []) + context.get("link_failures", [])]

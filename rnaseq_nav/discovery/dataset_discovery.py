@@ -248,6 +248,7 @@ class DatasetDiscovery:
 
         for metadata in geo_records:
             runs = []
+            run_details = []
             experiment_accession = metadata.experiment.accession.strip().upper()
             if resolve_sra and experiment_accession:
                 summaries = batch_records.get(experiment_accession, [])
@@ -260,6 +261,13 @@ class DatasetDiscovery:
                     if not exact:
                         raise ValueError("SRA response did not match the GEO experiment link")
                     runs = list(dict.fromkeys(run for item in exact for run in item.run_accessions))
+                    run_details_by_accession = {}
+                    for item in exact:
+                        for detail in getattr(item, "run_details", []) or []:
+                            run_id = str(detail.get("accession", "")).strip().upper()
+                            if run_id:
+                                run_details_by_accession[run_id] = detail
+                    run_details = list(run_details_by_accession.values())
                     matching_summary = None
                     for summary in summaries:
                         candidate = self.parser.parse_study_experiments([summary])
@@ -292,6 +300,7 @@ class DatasetDiscovery:
                     organism=metadata.sample.organism,
                     sample_name=metadata.sample.name,
                     run_accessions=runs,
+                    run_details=run_details,
                     library_source=metadata.experiment.library_source,
                     library_selection=metadata.experiment.library_selection,
                     construction_protocol=metadata.experiment.construction_protocol,

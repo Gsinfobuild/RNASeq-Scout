@@ -96,11 +96,11 @@ class RunMetadata:
 
     total_bases: Optional[int] = None
 
-    public: bool = False
+    public: Optional[bool] = None
 
     cluster: str = ""
 
-    static_data: bool = False
+    static_data: Optional[bool] = None
 
 
 # ==========================================================
@@ -184,6 +184,11 @@ class StudyExperiment:
     run_accessions: List[str] = field(
         default_factory=list
     )
+
+    # Per-run statistics from SRA ESummary, when supplied by NCBI.
+    # Keeping them attached to the corresponding sample/experiment
+    # prevents study summaries from losing run-level provenance.
+    run_details: List[dict] = field(default_factory=list)
 
     organism: str = ""
 
@@ -316,6 +321,11 @@ class Metadata:
     study_experiments: List[StudyExperiment] = field(
         default_factory=list
     )
+
+    # Run-level accessions and counts returned with a direct SRA
+    # experiment/run record. StudyExperiment.run_details carries the
+    # equivalent data when records are retrieved as a collection.
+    run_details: List[dict] = field(default_factory=list)
 
     # Explicitly linked cross-repository evidence used to resolve assay
     # subtype when the SRA strategy is broad (for example, RNA_SEQ).
