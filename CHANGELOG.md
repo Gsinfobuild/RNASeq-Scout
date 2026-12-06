@@ -9,7 +9,7 @@ Date: 2026-12-06
 - Remove claims that paired-end layout guarantees better mapping or quantification. Report the limitations of interpreting run spot counts without assay-specific depth thresholds.
 - Compare instrument claims only when the publication's Methods passage also supports the deposited assay family.
 
-Validation: no tests or live NCBI calls were run for this change. The earlier live inspection and 288-test result apply to commit 37bd165, not to these additional changes. No benchmark reference labels or accuracy claims were edited.
+Validation: 370 tests passed and 1 was skipped with Python 3.12 (UTF-8 mode). The legacy scripts `tests/test_ncbi_summary.py` and `tests/test_ncbi_connection.py` were excluded because they issue requests at module import. Live NCBI checks succeeded for two SRA accessions, the batched `fetch_many()` path returned exact records for two experiment accessions, and `fetch_study()` retrieved 10 of 18 records while reporting the full study count. No benchmark reference labels or accuracy claims were edited.
 
 ---
 

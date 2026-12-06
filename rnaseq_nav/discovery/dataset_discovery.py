@@ -181,7 +181,9 @@ class DatasetDiscovery:
             fetch_many = getattr(self.client, "fetch_many", None)
             if callable(fetch_many):
                 try:
-                    batch_records = fetch_many(linked_accessions)
+                    candidate_records = fetch_many(linked_accessions)
+                    if isinstance(candidate_records, dict):
+                        batch_records = candidate_records
                 except Exception:
                     # Per-accession fallback below preserves partial success.
                     batch_records = {}
