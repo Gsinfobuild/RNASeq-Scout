@@ -101,6 +101,8 @@ from rnaseq_nav.intelligence.sample_enrichment import (
 from rnaseq_nav.intelligence.study_biosample_evidence import (
     generate_study_biosample_evidence,
 )
+from rnaseq_nav.evidence.evidence_ledger import build_evidence_ledger
+from rnaseq_nav.intelligence.metadata_completeness import build_metadata_completeness
 
 
 from rnaseq_nav.core import (
@@ -356,6 +358,7 @@ class RNASeqNavigator:
         self,
         accession: str,
         geo_context=None,
+        progress_callback=None,
     ):
         """
         Build a study-level ExperimentAtGlance summary.
@@ -370,7 +373,12 @@ class RNASeqNavigator:
         # --------------------------------------------------
 
         if accession.startswith("GSE"):
-            context = geo_context if geo_context is not None else self.discovery.fetch_geo_study(accession)
+            if geo_context is not None:
+                context = geo_context
+            elif progress_callback:
+                context = self.discovery.fetch_geo_study(accession, progress_callback=progress_callback)
+            else:
+                context = self.discovery.fetch_geo_study(accession)
 
             study_experiments = context["study_experiments"]
             metadata = context["metadata"]
@@ -415,9 +423,12 @@ class RNASeqNavigator:
         if not accession.startswith(("SRP", "ERP", "DRP")):
             return None
 
-        context = self.discovery.fetch_experiment_at_a_glance(
-            accession
-        )
+        if progress_callback:
+            context = self.discovery.fetch_experiment_at_a_glance(
+                accession, progress_callback=progress_callback
+            )
+        else:
+            context = self.discovery.fetch_experiment_at_a_glance(accession)
 
         study_experiments = context["study_experiments"]
 
@@ -462,6 +473,8 @@ class RNASeqNavigator:
         accession: str,
         enrich_biosample: bool = False,
         enrich_study_biosamples: bool = False,
+        study_biosample_limit: int = 500,
+        progress_callback=None,
     ):
         """
         Execute the complete metadata inspection pipeline.
@@ -501,6 +514,14 @@ class RNASeqNavigator:
             Defaults to False. This does not affect the default
             inspection path.
 
+        study_biosample_limit : int
+            Maximum number of study experiments (1–500) included in optional
+            study BioSample retrieval.
+
+        progress_callback : callable, optional
+            Receives (stage, completed, total) updates during supported
+            study, GEO sample, and BioSample retrieval steps.
+
         Returns
         -------
         InspectionResult
@@ -511,14 +532,21 @@ class RNASeqNavigator:
 
         try:
 
+            if not 1 <= int(study_biosample_limit) <= 500:
+                raise ValueError("study_biosample_limit must be between 1 and 500.")
+
             # ------------------------------------------------
             # Step 1
             # Fetch metadata
             # ------------------------------------------------
 
+            if progress_callback:
+                progress_callback("Retrieving accession metadata", 0, 1)
             metadata = self.fetch(
                 accession
             )
+            if progress_callback:
+                progress_callback("Retrieving accession metadata", 1, 1)
 
             # ------------------------------------------------
             # GEO study context
@@ -536,11 +564,13 @@ class RNASeqNavigator:
             geo_context = None
 
             if accession.upper().startswith("GSE"):
-                geo_context = self.discovery.fetch_geo_study(
-                    accession,
-                    resolve_sra=True,
-                    max_samples=500 if enrich_study_biosamples else 100,
-                )
+                geo_options = {
+                    "resolve_sra": True,
+                    "max_samples": study_biosample_limit if enrich_study_biosamples else 100,
+                }
+                if progress_callback:
+                    geo_options["progress_callback"] = progress_callback
+                geo_context = self.discovery.fetch_geo_study(accession, **geo_options)
 
                 metadata = self._merge_geo_study_evidence(
                     metadata,
@@ -614,8 +644,12 @@ class RNASeqNavigator:
             # experimental context.
 
             experiment_at_glance = (
-                self._build_experiment_at_a_glance(accession, geo_context=geo_context)
-                if geo_context is not None else self._build_experiment_at_a_glance(accession)
+                self._build_experiment_at_a_glance(
+                    accession, geo_context=geo_context, progress_callback=progress_callback
+                )
+                if geo_context is not None else self._build_experiment_at_a_glance(
+                    accession, progress_callback=progress_callback
+                )
             )
 
             # ------------------------------------------------
@@ -676,23 +710,25 @@ class RNASeqNavigator:
                         reported_experiment_count = geo_context.get(
                             "total_samples_listed", reported_experiment_count
                         )
-                    study_biosample_records = available_records[:500]
+                    study_biosample_records = available_records[:study_biosample_limit]
                 else:
                     parent_study = str(
                         getattr(normalized_metadata.study, "accession", "") or ""
                     ).strip().upper()
                     if parent_study:
                         try:
-                            study_biosample_records, reported_experiment_count = (
-                                self.discovery.fetch_study(
-                                    parent_study,
-                                    max_results=500,
-                                    include_count=True,
-                                )
+                            study_options = {
+                                "max_results": study_biosample_limit,
+                                "include_count": True,
+                            }
+                            if progress_callback:
+                                study_options["progress_callback"] = progress_callback
+                            study_biosample_records, reported_experiment_count = self.discovery.fetch_study(
+                                parent_study, **study_options
                             )
                             study_biosample_records = list(
                                 study_biosample_records or []
-                            )[:500]
+                            )[:study_biosample_limit]
                         except Exception as exc:
                             retrieval_warnings.append(
                                 "Study BioSample enrichment could not retrieve "
@@ -712,23 +748,25 @@ class RNASeqNavigator:
                         "Study BioSample enrichment covers "
                         f"{len(study_biosample_records)} of "
                         f"{reported_experiment_count} reported study records "
-                        "(maximum 500 experiments)."
+                        f"(maximum {study_biosample_limit} experiments)."
                     )
                 elif experiment_at_glance is not None and len(
                     experiment_at_glance.study_experiments or []
-                ) > 500:
+                ) > study_biosample_limit:
                     retrieval_warnings.append(
                         "Study BioSample enrichment is limited to the first "
-                        "500 experiment records."
+                        f"{study_biosample_limit} experiment records."
                     )
 
                 if study_biosample_records:
                     try:
-                        study_biosample_evidence = (
-                            generate_study_biosample_evidence(
-                                study_biosample_records,
-                                self.discovery.client,
-                            )
+                        biosample_options = {}
+                        if progress_callback:
+                            biosample_options["progress_callback"] = progress_callback
+                        study_biosample_evidence = generate_study_biosample_evidence(
+                            study_biosample_records,
+                            self.discovery.client,
+                            **biosample_options,
                         )
                     except Exception as exc:
                         retrieval_warnings.append(
@@ -880,6 +918,26 @@ class RNASeqNavigator:
             # Return successful result
             # ------------------------------------------------
 
+            sample_design_evidence = build_sample_design_evidence(
+                study_biosample_records
+                or getattr(experiment_at_a_glance, "study_experiments", [])
+                or [],
+                study_biosample_evidence,
+            )
+            evidence_ledger = build_evidence_ledger(
+                accession, normalized_metadata,
+                modality_insight=modality_insight,
+                design_insight=design_insight,
+                suitability_insight=suitability_insight,
+                sample_design_evidence=sample_design_evidence,
+                source_aware_evidence=source_aware_evidence,
+            )
+            metadata_completeness = build_metadata_completeness(
+                normalized_metadata,
+                experiment_at_glance=experiment_at_glance,
+                sample_design_evidence=sample_design_evidence,
+            )
+
             return InspectionResult(
 
                 success=True,
@@ -900,12 +958,9 @@ class RNASeqNavigator:
 
                 source_aware_evidence=source_aware_evidence,
                 retrieval_warnings=retrieval_warnings,
-                sample_design_evidence=build_sample_design_evidence(
-                    study_biosample_records
-                    or getattr(experiment_at_glance, "study_experiments", [])
-                    or [],
-                    study_biosample_evidence,
-                ),
+                sample_design_evidence=sample_design_evidence,
+                evidence_ledger=evidence_ledger,
+                metadata_completeness=metadata_completeness,
 
                 metadata_insight=metadata_insight,
 

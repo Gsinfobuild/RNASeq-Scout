@@ -1,3 +1,17 @@
+## Evidence review, workflow handoff, and validation support
+Date: 2026-12-07
+
+- Add a source-linked evidence ledger that separates deposited metadata from Scout interpretations.
+- Add a MINSEQE-inspired checklist for metadata fields without a formal compliance verdict or aggregate score.
+- Add editable reviewer labels and evidence notes that export separately and do not alter Scout predictions.
+- Add optional cached ENA FASTQ file preflight with repository-reported file URLs, checksums, sizes, and an editable draft nf-core/rnaseq sample sheet.
+- Add study retrieval cap controls up to 500, 50-row linked-record pagination, and progress callbacks for SRA summary batches, GEO sample retrieval, and BioSample retrieval.
+- Add a blank held-out validation protocol and scorer with exact agreement, Wilson 95% confidence intervals, and endpoint confusion matrices. No reference labels or scores were added.
+
+Validation: automated tests and live repository checks were not run for this change. Static review and `git diff --check` are recorded at release time.
+
+---
+
 ## Study options and linked-record limits
 Date: 2026-12-06
 

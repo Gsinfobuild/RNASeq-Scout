@@ -127,6 +127,10 @@ venv/bin/python -m streamlit run rnaseq_nav/ui/app.py
 
 The web application presents the inspection results as a structured workflow, including metadata intelligence, modality and workflow classification, experimental design, dataset suitability, analysis planning, metadata quality, and dataset reporting.
 
+Optional workflow aids include a source-linked evidence ledger, a MINSEQE-inspired metadata checklist, an editable human-review worksheet, paged linked-study results with configurable retrieval caps up to 500, and a cached ENA FASTQ file preflight. The preflight can draft an nf-core/rnaseq sample sheet with repository-listed file locations and metadata. It does not download reads, check the listed MD5 values against downloaded files, run quality control, or determine strandedness. Reviewers' labels are kept separate from Scout's output.
+
+The `evaluation/independent_validation/` folder documents a held-out review protocol and includes blank templates. `scripts/score_independent_validation.py` scores completed prediction/reference files with endpoint-level exact agreement, Wilson 95% confidence intervals, and confusion matrices. No independent validation result is implied by the templates or scorer.
+
 ## Python API
 
 The canonical programmatic interface is the `RNASeqNavigator` class.

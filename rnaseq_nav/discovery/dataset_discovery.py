@@ -126,6 +126,7 @@ class DatasetDiscovery:
         accession: str,
         max_samples: int = 100,
         resolve_sra: bool = False,
+        progress_callback=None,
     ):
         """
         Retrieve a GEO Series and its explicitly listed GSM samples.
@@ -162,14 +163,18 @@ class DatasetDiscovery:
         link_failures = []
 
         geo_records = []
-        for sample_accession in sample_accessions:
+        for sample_index, sample_accession in enumerate(sample_accessions, start=1):
             try:
                 sample_text = self.geo_client.fetch(sample_accession)
                 metadata = self.geo_parser.parse(sample_text)
             except Exception as exc:
                 failures.append({"accession": sample_accession, "error": str(exc)})
+                if progress_callback:
+                    progress_callback("Retrieving GEO samples", sample_index, len(sample_accessions))
                 continue
             geo_records.append(metadata)
+            if progress_callback:
+                progress_callback("Retrieving GEO samples", sample_index, len(sample_accessions))
 
         linked_accessions = list(dict.fromkeys(
             metadata.experiment.accession.strip().upper()
@@ -262,6 +267,7 @@ class DatasetDiscovery:
         accession: str,
         max_results: int = 1000,
         include_count: bool = False,
+        progress_callback=None,
     ):
         """
         Retrieve all experiment records belonging to a study.
@@ -282,14 +288,18 @@ class DatasetDiscovery:
                 "max_results must be greater than zero."
             )
 
+        options = {"max_results": max_results}
+        if progress_callback:
+            options["progress_callback"] = progress_callback
         if include_count:
-            summaries = self.client.fetch_study(
-                accession, max_results=max_results, include_count=True
-            )
-        else:
-            summaries = self.client.fetch_study(
-                accession, max_results=max_results
-            )
+            options["include_count"] = True
+        try:
+            summaries = self.client.fetch_study(accession, **options)
+        except TypeError as exc:
+            if "progress_callback" not in options or "progress_callback" not in str(exc):
+                raise
+            options.pop("progress_callback", None)
+            summaries = self.client.fetch_study(accession, **options)
 
         total_count = None
         if include_count:
@@ -306,6 +316,7 @@ class DatasetDiscovery:
         self,
         accession: str,
         max_records: int = 500,
+        progress_callback=None,
     ) -> dict:
         """
         Discover experiment/run records through the accession's parent study.
@@ -345,6 +356,7 @@ class DatasetDiscovery:
                 accession,
                 max_samples=max_records,
                 resolve_sra=True,
+                progress_callback=progress_callback,
             )
             records = []
             errors = list(context.get("retrieval_failures", []))
@@ -398,6 +410,7 @@ class DatasetDiscovery:
         records = self.fetch_study(
             study_accession,
             max_results=retrieval_limit,
+            progress_callback=progress_callback,
         )
         records = list(records or [])
 
@@ -447,6 +460,7 @@ class DatasetDiscovery:
     def fetch_experiment_at_a_glance(
         self,
         accession: str,
+        progress_callback=None,
     ):
         """
         Retrieve the study-level information required to build
@@ -460,7 +474,7 @@ class DatasetDiscovery:
         """
 
         study_experiments, total_experiment_count = self.fetch_study(
-            accession, include_count=True
+            accession, include_count=True, progress_callback=progress_callback
         )
 
         project_accession = ""

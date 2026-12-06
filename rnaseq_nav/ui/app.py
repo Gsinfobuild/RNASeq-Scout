@@ -31,6 +31,7 @@ import sys
 import json
 import os
 import re
+import uuid
 
 from pathlib import Path
 from dataclasses import asdict, is_dataclass
@@ -53,6 +54,7 @@ if str(PROJECT_ROOT) not in sys.path:
 # ==========================================================
 
 import streamlit as st
+import pandas as pd
 
 
 # ==========================================================
@@ -314,6 +316,8 @@ st.markdown(
 
 from rnaseq_nav import RNASeqNavigator
 from rnaseq_nav.batch import BatchConfig, BatchExecutor
+from rnaseq_nav.clients.ena import ENAClient
+from rnaseq_nav.exporters.sample_sheet import build_sample_sheet
 
 from rnaseq_nav.usage.tracker import UsageTracker
 from rnaseq_nav.ui.evidence_presentation import (
@@ -322,6 +326,12 @@ from rnaseq_nav.ui.evidence_presentation import (
     inspection_summary_planning_value,
     reanalysis_readiness_display,
 )
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _cached_ena_file_report(run_accessions: tuple[str, ...]):
+    """Cache public ENA file-report responses for one hour per run set."""
+    return ENAClient().fetch_run_files(list(run_accessions))
 
 
 # ==========================================================
@@ -4359,10 +4369,50 @@ with workspace_left:
             ),
         )
 
-        inspect_clicked = st.button(
+        study_biosample_limit = st.select_slider(
+            "Study BioSample retrieval cap",
+            options=[100, 250, 500],
+            value=500,
+            disabled=not include_study_biosamples,
+            help="Maximum study experiments used for optional sample-level evidence.",
+        )
+        linked_record_limit = st.select_slider(
+            "Linked experiment retrieval cap",
+            options=[100, 250, 500],
+            value=500,
+            disabled=not explore_linked_records,
+            help="Maximum linked experiments to retrieve and show.",
+        )
+        check_fastq_files = st.checkbox(
+            "Check ENA FASTQ file listings and draft a sample sheet",
+            value=False,
+            help="Looks up repository file URLs, reported checksums and sizes. It does not download or quality-check reads.",
+        )
+
+        inspect_button_clicked = st.button(
             "Inspect Dataset",
             type="primary",
             width="stretch",
+        )
+
+        request_signature = (
+            accession.strip().upper(), bool(explore_linked_records),
+            linked_record_limit if explore_linked_records else None,
+            bool(include_study_biosamples),
+            study_biosample_limit if include_study_biosamples else None,
+        )
+        if inspect_button_clicked:
+            st.session_state["_scout_request_signature"] = request_signature
+            st.session_state["_scout_inspection_run_id"] = uuid.uuid4().hex
+            st.session_state.pop("_scout_result", None)
+            st.session_state.pop("_scout_linked", None)
+            st.session_state.pop("_scout_linked_error", None)
+        inspect_clicked = bool(
+            inspect_button_clicked
+            or (
+                st.session_state.get("_scout_request_signature") == request_signature
+                and st.session_state.get("_scout_result") is not None
+            )
         )
 
 with workspace_right:
@@ -4794,6 +4844,18 @@ if inspect_clicked:
     # Run inspection
     # ------------------------------------------------------
 
+    reuse_cached_result = bool(
+        not inspect_button_clicked
+        and st.session_state.get("_scout_request_signature") == request_signature
+        and st.session_state.get("_scout_result") is not None
+    )
+    progress_bar = st.progress(0, text="Preparing inspection...")
+
+    def update_inspection_progress(stage, completed, total):
+        total = max(1, int(total or 1))
+        completed = max(0, min(int(completed or 0), total))
+        progress_bar.progress(completed / total, text=f"{stage} ({completed}/{total})")
+
     with st.spinner(
         f"Retrieving dataset information for {accession}..."
     ):
@@ -4804,6 +4866,13 @@ if inspect_clicked:
                 email=NCBI_EMAIL
             )
 
+            if reuse_cached_result:
+                result = st.session_state["_scout_result"]
+            else:
+                # Callback updates are emitted as retrieval stages complete;
+                # the result object remains the single source of truth.
+                update_inspection_progress("Starting metadata retrieval", 0, 1)
+
             # A run or experiment enriches its directly linked BioSample.
             # The optional study control can also retrieve up to 500
             # experiment-linked BioSamples from the parent study.
@@ -4811,14 +4880,21 @@ if inspect_clicked:
                 ("SRR", "ERR", "DRR", "SRX", "ERX", "DRX")
             )
 
-            result = navigator.inspect(
-                accession,
-                enrich_biosample=is_run_or_experiment,
-                enrich_study_biosamples=(
-                    include_study_biosamples
-                    and accession.startswith(study_accession_prefixes)
-                ),
-            )
+            if not reuse_cached_result:
+                result = navigator.inspect(
+                    accession,
+                    enrich_biosample=is_run_or_experiment,
+                    enrich_study_biosamples=(
+                        include_study_biosamples
+                        and accession.startswith(study_accession_prefixes)
+                    ),
+                    study_biosample_limit=study_biosample_limit,
+                    progress_callback=update_inspection_progress,
+                )
+                st.session_state["_scout_result"] = result
+                st.session_state["_scout_request_signature"] = request_signature
+
+            progress_bar.progress(1.0, text="Inspection result ready")
 
         except Exception as exc:
 
@@ -4835,6 +4911,8 @@ if inspect_clicked:
                 st.code(f"{type(exc).__name__}: {exc}")
 
             st.stop()
+
+    progress_bar.empty()
 
 
     # ------------------------------------------------------
@@ -4881,18 +4959,44 @@ if inspect_clicked:
     linked_records_error = None
 
     if explore_linked_records:
+        cached_linked = (
+            st.session_state.get("_scout_linked")
+            if st.session_state.get("_scout_linked_signature") == request_signature
+            else None
+        )
+        cached_linked_error = (
+            st.session_state.get("_scout_linked_error")
+            if st.session_state.get("_scout_linked_signature") == request_signature
+            else None
+        )
+        if cached_linked is not None:
+            linked_records_result = cached_linked
+        elif cached_linked_error:
+            linked_records_error = cached_linked_error
+        else:
+            linked_progress = st.progress(0, text="Starting linked-record retrieval...")
+            def update_linked_progress(stage, completed, total):
+                total = max(1, int(total or 1))
+                linked_progress.progress(
+                    max(0, min(int(completed or 0), total)) / total,
+                    text=f"{stage} ({completed}/{total})",
+                )
         with st.spinner("Exploring linked SRA records through the parent study..."):
-            try:
-                linked_records_result = (
-                    navigator.discovery.fetch_linked_sra_records(
+            if cached_linked is None:
+                try:
+                    linked_records_result = navigator.discovery.fetch_linked_sra_records(
                         accession,
-                        max_records=500,
+                        max_records=linked_record_limit,
+                        progress_callback=update_linked_progress,
                     )
-                )
-            except Exception as exc:
-                linked_records_error = (
-                    f"{type(exc).__name__}: {exc}"
-                )
+                    st.session_state["_scout_linked"] = linked_records_result
+                    st.session_state["_scout_linked_signature"] = request_signature
+                except Exception as exc:
+                    linked_records_error = f"{type(exc).__name__}: {exc}"
+                    st.session_state["_scout_linked_error"] = linked_records_error
+                    st.session_state["_scout_linked_signature"] = request_signature
+                finally:
+                    linked_progress.empty()
 
 
     # ======================================================
@@ -4905,12 +5009,74 @@ if inspect_clicked:
     sample_evidence_rows = get_value(result, "sample_design_evidence", []) or []
     if sample_evidence_rows:
         with st.expander("Sample-by-sample design evidence", expanded=True):
-            st.caption("Reported attributes and sample-level interpretations. These rows do not establish independent replication or a statistical contrast.")
-            st.dataframe([{key: value for key, value in row.items() if key != "source_fields"}
-                          for row in sample_evidence_rows], use_container_width=True)
-            import json as sample_evidence_json
-            st.download_button("Download sample evidence", sample_evidence_json.dumps(sample_evidence_rows, indent=2),
-                               file_name="sample_design_evidence.json", mime="application/json")
+            st.caption("Scout fields are read-only. Add your independent labels and evidence in the reviewer columns; these entries are exported separately and do not alter Scout's result.")
+            reviewer_rows = []
+            for row in sample_evidence_rows:
+                reviewer_row = {key: value for key, value in row.items() if key != "source_fields"}
+                reviewer_row.update({
+                    "reviewer_condition": "",
+                    "reviewer_control": "",
+                    "reviewer_treatment": "",
+                    "reviewer_time_point": "",
+                    "reviewer_replicate_status": "",
+                    "reviewer_evidence_note": "",
+                    "reviewer_id": "",
+                    "review_complete": False,
+                })
+                reviewer_rows.append(reviewer_row)
+            review_frame = pd.DataFrame(reviewer_rows)
+            scout_columns = [column for column in review_frame.columns if not column.startswith("reviewer_") and column != "review_complete"]
+            editable_review = st.data_editor(
+                review_frame,
+                key=f"human_review_{st.session_state.get('_scout_inspection_run_id', 'current')}",
+                disabled=scout_columns,
+                num_rows="fixed",
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "reviewer_condition": st.column_config.TextColumn("Reviewer condition"),
+                    "reviewer_control": st.column_config.TextColumn("Reviewer control"),
+                    "reviewer_treatment": st.column_config.TextColumn("Reviewer treatment"),
+                    "reviewer_time_point": st.column_config.TextColumn("Reviewer time point"),
+                    "reviewer_replicate_status": st.column_config.TextColumn("Reviewer replicate status"),
+                    "reviewer_evidence_note": st.column_config.TextColumn("Reviewer evidence note", width="large"),
+                    "reviewer_id": st.column_config.TextColumn("Reviewer ID"),
+                    "review_complete": st.column_config.CheckboxColumn("Reviewed"),
+                },
+            )
+            review_csv = editable_review.to_csv(index=False)
+            review_json = editable_review.to_json(orient="records", indent=2, force_ascii=False)
+            download_cols = st.columns(2)
+            download_cols[0].download_button("Download review worksheet (CSV)", review_csv,
+                                             file_name=f"{accession}_human_review.csv", mime="text/csv")
+            download_cols[1].download_button("Download review worksheet (JSON)", review_json,
+                                             file_name=f"{accession}_human_review.json", mime="application/json")
+
+    ledger_rows = get_value(result, "evidence_ledger", []) or []
+    if ledger_rows:
+        with st.expander("Source-linked evidence ledger", expanded=False):
+            st.caption("Observed repository fields and Scout interpretations are labelled separately. Source links open the corresponding public record where possible.")
+            st.dataframe(
+                ledger_rows,
+                use_container_width=True,
+                hide_index=True,
+                column_config={"source_url": st.column_config.LinkColumn("Source record", display_text="Open source")},
+            )
+            ledger_frame = pd.DataFrame(ledger_rows)
+            ledger_download_cols = st.columns(2)
+            ledger_download_cols[0].download_button("Download evidence ledger (CSV)", ledger_frame.to_csv(index=False),
+                                                     file_name=f"{accession}_evidence_ledger.csv", mime="text/csv")
+            ledger_download_cols[1].download_button("Download evidence ledger (JSON)", json.dumps(ledger_rows, indent=2, ensure_ascii=False),
+                                                     file_name=f"{accession}_evidence_ledger.json", mime="application/json")
+
+    completeness = get_value(result, "metadata_completeness", {}) or {}
+    completeness_rows = completeness.get("checks", []) if isinstance(completeness, dict) else []
+    if completeness_rows:
+        with st.expander("Metadata completeness checklist", expanded=False):
+            st.caption(completeness.get("notice", "Planning checklist; not a formal compliance score."))
+            st.dataframe(completeness_rows, use_container_width=True, hide_index=True)
+            st.download_button("Download metadata checklist (CSV)", pd.DataFrame(completeness_rows).to_csv(index=False),
+                               file_name=f"{accession}_metadata_checklist.csv", mime="text/csv")
 
 
     # ======================================================
@@ -4991,8 +5157,21 @@ if inspect_clicked:
                 })
 
             if rows:
+                page_size = 50
+                page_count = max(1, (len(rows) + page_size - 1) // page_size)
+                page_key = f"linked_page_{st.session_state.get('_scout_inspection_run_id', 'current')}"
+                linked_page = st.number_input(
+                    f"Page of linked experiments (showing {page_size} per page)",
+                    min_value=1,
+                    max_value=page_count,
+                    value=min(int(st.session_state.get(page_key, 1)), page_count),
+                    step=1,
+                    key=page_key,
+                )
+                start = (int(linked_page) - 1) * page_size
+                st.caption(f"Showing experiments {start + 1}–{min(start + page_size, len(rows))} of {len(rows)} retrieved.")
                 st.dataframe(
-                    rows,
+                    rows[start:start + page_size],
                     use_container_width=True,
                     hide_index=True,
                 )
@@ -5026,6 +5205,70 @@ if inspect_clicked:
                 "Counts cover only the retrieved subset, not the complete study or independent biological replicates. "
                 "Complete coverage of all links shown by NCBI has not been verified."
             )
+
+
+    # ======================================================
+    # FASTQ Preflight and Draft Analysis Handoff
+    # ======================================================
+
+    if check_fastq_files:
+        render_section_title(
+            "FASTQ preflight and draft sample sheet",
+            "Repository-reported file listings, checksums, sizes, and a starting nf-core/rnaseq sample sheet.",
+        )
+        run_records = list(get_value(linked_records_result, "experiments", []) or [])
+        if not run_records:
+            run_records = list(get_value(get_value(result, "experiment_at_glance", None), "study_experiments", []) or [])
+        run_accessions = list(dict.fromkeys(
+            str(run).strip().upper()
+            for record in run_records
+            for run in (get_value(record, "run_accessions", []) or [])
+            if str(run).strip()
+        ))
+        direct_run = get_value(get_value(get_value(result, "metadata", None), "run", None), "accession", "")
+        if direct_run and direct_run not in run_accessions:
+            run_accessions.insert(0, str(direct_run).strip().upper())
+        if not run_accessions:
+            st.info("No run accessions were available for an ENA FASTQ lookup. Try linked-record retrieval for a study accession.")
+        else:
+            st.caption(f"Checking ENA file listings for {len(run_accessions)} run(s). This checks repository metadata only; it does not download files or run read-quality checks.")
+            try:
+                with st.spinner("Checking ENA FASTQ file listings..."):
+                    file_report = _cached_ena_file_report(tuple(run_accessions))
+                draft_rows, preflight_rows = build_sample_sheet(result, file_report, linked_records=linked_records_result)
+                if preflight_rows:
+                    st.dataframe(preflight_rows, use_container_width=True, hide_index=True)
+                    st.download_button(
+                        "Download FASTQ preflight report (CSV)",
+                        pd.DataFrame(preflight_rows).to_csv(index=False),
+                        file_name=f"{accession}_fastq_preflight.csv",
+                        mime="text/csv",
+                    )
+                st.warning("Draft only: confirm sample identity, file pairing, strandedness, reference genome, and access from the machine that will run the workflow. The listed MD5 values are supplied by ENA and have not been checked against downloaded files.")
+                if draft_rows:
+                    edited_sample_sheet = st.data_editor(
+                        pd.DataFrame(draft_rows),
+                        key=f"sample_sheet_{st.session_state.get('_scout_inspection_run_id', 'current')}",
+                        num_rows="fixed",
+                        use_container_width=True,
+                        hide_index=True,
+                        column_config={
+                            "sample": st.column_config.TextColumn("sample", required=True),
+                            "fastq_1": st.column_config.TextColumn("fastq_1", required=True, width="large"),
+                            "fastq_2": st.column_config.TextColumn("fastq_2", width="large"),
+                            "strandedness": st.column_config.SelectboxColumn("strandedness", options=["auto", "forward", "reverse", "unstranded"], required=True),
+                        },
+                    )
+                    st.download_button(
+                        "Download draft sample sheet (CSV)",
+                        edited_sample_sheet.to_csv(index=False),
+                        file_name=f"{accession}_nfcore_rnaseq_samplesheet.csv",
+                        mime="text/csv",
+                    )
+            except Exception as exc:
+                st.warning("ENA file preflight could not be completed; the metadata inspection remains available.")
+                with st.expander("ENA lookup details"):
+                    st.code(f"{type(exc).__name__}: {exc}")
 
 
     # ======================================================

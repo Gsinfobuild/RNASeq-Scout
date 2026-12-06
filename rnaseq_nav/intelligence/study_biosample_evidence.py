@@ -203,6 +203,7 @@ def generate_study_biosample_evidence(
     records: Iterable[StudyExperiment],
     client: NCBIClient,
     parser: BioSampleParser | None = None,
+    progress_callback=None,
 ) -> StudyBioSampleEvidence:
     """
     Retrieve and aggregate BioSample metadata for a study.
@@ -261,7 +262,7 @@ def generate_study_biosample_evidence(
 
     attribute_display_names: dict[str, str] = {}
 
-    for sample_record in work_items:
+    for sample_index, sample_record in enumerate(work_items, start=1):
 
         try:
 
@@ -324,6 +325,8 @@ def generate_study_biosample_evidence(
         evidence.samples.append(
             sample_record
         )
+        if progress_callback:
+            progress_callback("Retrieving BioSample attributes", sample_index, len(work_items))
 
     evidence.attribute_values = {
         key: dict(counter)

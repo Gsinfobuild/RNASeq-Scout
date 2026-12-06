@@ -202,6 +202,7 @@ class NCBIClient:
         max_results: int = 1000,
         batch_size: int = 200,
         include_count: bool = False,
+        progress_callback=None,
     ) -> List | tuple[List, int]:
 
         """
@@ -269,6 +270,9 @@ class NCBIClient:
             )
             if not total_count:
                 total_count = len(ids)
+
+            if progress_callback:
+                progress_callback("Retrieving study records", 0, len(ids))
 
             self._log(
                 f"Study records found: {len(ids)}"
@@ -340,6 +344,8 @@ class NCBIClient:
                 summaries.extend(
                     batch_summaries
                 )
+                if progress_callback:
+                    progress_callback("Retrieving study records", len(summaries), len(ids))
 
                 # NCBI permits higher request rates with an API
                 # key. Without one, retain the existing conservative

@@ -143,6 +143,8 @@ class InspectionResult:
 
     source_aware_evidence: Optional[object] = None
     sample_design_evidence: list[dict] = field(default_factory=list)
+    evidence_ledger: list[dict] = field(default_factory=list)
+    metadata_completeness: dict = field(default_factory=dict)
     retrieval_warnings: list[str] = field(default_factory=list)
 
     # ------------------------------------------------------
