@@ -136,6 +136,8 @@ The current implementation recognizes, among others:
 
 The purpose of this layer is not to classify every sequencing technology. Its primary role is to establish a conservative boundary around RNA-seq workflow applicability.
 
+`RNA_SEQ` is a broad repository strategy and does not establish that a library is bulk RNA-seq. When an SRA experiment title names a GSM sample, the discovery layer retrieves that GEO sample and its parent GSE record. Scout verifies that the GEO sample's deposited SRA relation matches the inspected experiment or run before using its protocol, library source, title, or series description. Verified single-cell evidence routes the accession to a specialized workflow; an unverified GSM/GEX clue leaves bulk compatibility uncertain. The linked records and their provenance are retained in the metadata and evidence ledger.
+
 ## 6. Layer 2 — Experimental Design Intelligence
 
 Experimental Design Intelligence evaluates how the experiment appears to be organized using the available metadata.

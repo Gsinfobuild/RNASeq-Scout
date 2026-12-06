@@ -129,6 +129,8 @@ The web application presents the inspection results as a structured workflow, in
 
 Optional workflow aids include a source-linked evidence ledger, a MINSEQE-inspired metadata checklist, an editable human-review worksheet, paged linked-study results with configurable retrieval caps up to 500, and a cached ENA FASTQ file preflight. The preflight can draft an nf-core/rnaseq sample sheet with repository-listed file locations and metadata. It does not download reads, check the listed MD5 values against downloaded files, run quality control, or determine strandedness. Reviewers' labels are kept separate from Scout's output.
 
+For an SRA experiment title that includes a GEO sample accession, Scout can retrieve the linked GEO sample and Series context. It checks the deposited GEO-to-SRA relation before using that context to distinguish broad `RNA_SEQ` records from single-cell GEX libraries. A `GEX` label without a verified cell-resolved protocol or study context is treated as unresolved rather than assumed to be bulk-compatible.
+
 The `evaluation/independent_validation/` folder documents a held-out review protocol and includes blank templates. `scripts/score_independent_validation.py` scores completed prediction/reference files with endpoint-level exact agreement, Wilson 95% confidence intervals, and confusion matrices. No independent validation result is implied by the templates or scorer.
 
 ## Python API

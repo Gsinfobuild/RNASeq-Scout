@@ -194,6 +194,34 @@ def _detect_title_strategy_conflict(
     return True, description
 
 
+def _linked_geo_single_cell_evidence(metadata):
+    """Return verified linked-GEO evidence that supports cell-resolved RNA."""
+    results = []
+    for context in getattr(metadata, "assay_context_evidence", []) or []:
+        if not isinstance(context, dict) or not context.get("relationship_verified"):
+            continue
+        sample_title = _clean(context.get("sample_title", ""))
+        sample_protocol = _clean(context.get("sample_protocol", ""))
+        sample_description = _clean(context.get("sample_description", ""))
+        library_source = _clean(context.get("sample_library_source", ""))
+        series_title = _clean(context.get("series_title", ""))
+        series_description = _clean(context.get("series_description", ""))
+        sample_text = "\n".join((sample_title, sample_protocol, sample_description, library_source))
+        series_text = "\n".join((series_title, series_description))
+        if re.search(r"\bbulk\b", sample_text, re.I):
+            continue
+        direct_cell_signal = bool(re.search(
+            r"single[- ]cell|single[- ]nucle(?:us|i)|scRNA[- ]?seq|CITE[- ]?seq|transcriptomic single cell",
+            sample_text,
+            re.I,
+        ))
+        gex_title = bool(re.search(r"\b(?:GEX|gene expression)\b", sample_title, re.I))
+        series_cell_signal = bool(re.search(r"single[- ]cell|single cell", series_text, re.I))
+        if direct_cell_signal or (gex_title and series_cell_signal):
+            results.append((context, direct_cell_signal, gex_title and series_cell_signal))
+    return results
+
+
 def generate_modality_insight(metadata) -> ModalityInsight:
     """
     Classify the sequencing modality from explicit experiment metadata.
@@ -313,6 +341,54 @@ def generate_modality_insight(metadata) -> ModalityInsight:
             result.classification_confidence = "High"
             result.rationale = "The submitted library source explicitly identifies single-cell transcriptomic sequencing."
             result.observed_evidence.append(result.rationale)
+            return result
+
+        linked_cell_evidence = _linked_geo_single_cell_evidence(metadata)
+        if linked_cell_evidence:
+            context, direct_signal, gex_series_signal = linked_cell_evidence[0]
+            gsm = _clean(context.get("sample_accession", ""))
+            srx = _clean(context.get("linked_sra_accession", ""))
+            gse = _clean(context.get("series_accession", ""))
+            result.modality = "Single-cell RNA-seq"
+            result.workflow_family = "specialized_rna"
+            result.rna_seq_compatible = False
+            result.compatibility_status = "Specialized workflow"
+            result.classification_confidence = "High" if direct_signal or gex_series_signal else "Moderate"
+            result.rationale = (
+                f"The verified GEO sample {gsm} is linked to SRA experiment {srx} and its sample or study evidence identifies a single-cell gene-expression assay. "
+                "RNA_SEQ is a broad strategy label; this accession requires a cell-resolved workflow rather than conventional bulk RNA-seq."
+            )
+            result.observed_evidence.extend([
+                f"Verified repository link: {gsm} maps to {srx}.",
+                f"GEO sample title: {_clean(context.get('sample_title', ''))}.",
+            ])
+            if _clean(context.get("sample_protocol", "")):
+                result.observed_evidence.append(
+                    f"GEO sample protocol identifies the assay: {_clean(context.get('sample_protocol', ''))[:700]}"
+                )
+            if gse and _clean(context.get("series_description", "")):
+                result.observed_evidence.append(
+                    f"Linked GEO series {gse} describes single-cell profiling."
+                )
+            result.warnings.append(
+                "The submitted RNA_SEQ strategy does not distinguish bulk from single-cell RNA-seq; the verified GEO sample and series evidence were used to resolve the workflow."
+            )
+            return result
+
+        # GEX is used for different library types. If the title explicitly
+        # names both a GSM and a GEX library but its linked GEO context is
+        # unavailable or not verifiable, do not silently assume bulk RNA-seq.
+        if re.search(r"\bGSM\d+\b", title, re.I) and re.search(r"\bGEX\b", title, re.I):
+            result.modality = "RNA-seq subtype unresolved"
+            result.workflow_family = "Unknown"
+            result.rna_seq_compatible = None
+            result.compatibility_status = "Uncertain"
+            result.classification_confidence = "Low"
+            result.rationale = (
+                "The SRA title names a GEO GEX sample, but the linked sample protocol or parent-series evidence could not be verified. "
+                "GEX alone does not establish bulk or single-cell sequencing, so bulk compatibility remains uncertain."
+            )
+            result.warnings.append(result.rationale)
             return result
 
         if (re.search(r"\bDNA extraction\b", protocol, re.I)

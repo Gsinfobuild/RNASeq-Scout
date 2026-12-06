@@ -176,6 +176,11 @@ class GEOParser:
 
             if title:
                 metadata.experiment.title = title
+                metadata.study.title = title
+            metadata.study.description = "\n".join(
+                fields.get("Series_summary", [])
+                + fields.get("Series_overall_design", [])
+            )
 
         # ==========================================================
         # Sample

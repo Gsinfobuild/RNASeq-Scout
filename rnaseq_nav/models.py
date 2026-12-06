@@ -38,6 +38,10 @@ class StudyMetadata:
 
     accession: str = ""
 
+    title: str = ""
+
+    description: str = ""
+
 
 # ==========================================================
 # Experiment Metadata
@@ -312,3 +316,7 @@ class Metadata:
     study_experiments: List[StudyExperiment] = field(
         default_factory=list
     )
+
+    # Explicitly linked cross-repository evidence used to resolve assay
+    # subtype when the SRA strategy is broad (for example, RNA_SEQ).
+    assay_context_evidence: List[dict] = field(default_factory=list)

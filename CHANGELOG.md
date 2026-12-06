@@ -1,3 +1,16 @@
+## Resolve linked single-cell GEO assay context
+Date: 2026-12-07
+
+- Resolve GSM accessions embedded in SRA experiment titles and retrieve the linked GEO sample plus parent GSE title and description.
+- Verify the GEO sample's deposited SRA relation against the inspected experiment or run before using cross-repository evidence for assay classification.
+- Classify verified single-cell GEX evidence as a specialized single-cell RNA-seq workflow, even when the broad SRA strategy is `RNA_SEQ`.
+- Leave GSM/GEX titles with unavailable or unverified GEO context uncertain rather than silently marking them conventional bulk-compatible.
+- Preserve linked GEO fields in the metadata and source-linked evidence ledger; keep retrieval failures visible as warnings.
+
+Validation: automated tests and live NCBI checks were not run for this change. Static syntax compilation and `git diff --check` are recorded at release time.
+
+---
+
 ## Evidence review, workflow handoff, and validation support
 Date: 2026-12-07
 

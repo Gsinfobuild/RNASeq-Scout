@@ -30,6 +30,7 @@ Existing parameters must never be removed.
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 import xml.etree.ElementTree as ET
 
@@ -114,6 +115,58 @@ class DatasetDiscovery:
                 raise ValueError(f"The response did not contain requested run {accession}")
             runs = ET.tostring(matching[0], encoding="unicode")
         return self.parser.parse(record["ExpXml"], runs)
+
+    def fetch_linked_geo_assay_context(self, metadata):
+        """Resolve a GEO sample explicitly named by an SRA experiment title.
+
+        Modality interpretation may use the returned GEO context only when
+        the sample's SRA relation matches this experiment or run. An
+        unverified title match is retained for audit but cannot override the
+        SRA classification.
+        """
+        title = str(getattr(getattr(metadata, "experiment", None), "title", "") or "")
+        match = re.search(r"\bGSM\d+\b", title, re.I)
+        if not match:
+            return None
+
+        gsm = match.group(0).upper()
+        sample = self.fetch(gsm)
+        related_sra = str(getattr(getattr(sample, "experiment", None), "accession", "") or "").upper()
+        expected = {
+            str(value or "").strip().upper()
+            for value in (
+                getattr(getattr(metadata, "experiment", None), "accession", ""),
+                getattr(getattr(metadata, "run", None), "accession", ""),
+            )
+            if str(value or "").strip()
+        }
+        relation_verified = bool(related_sra and related_sra in expected)
+        series_accession = str(getattr(getattr(sample, "study", None), "accession", "") or "").upper()
+        series = None
+        series_warning = ""
+        if relation_verified and series_accession.startswith("GSE"):
+            try:
+                series = self.fetch(series_accession)
+            except Exception as exc:
+                series_warning = f"Could not retrieve linked GEO Series {series_accession}: {type(exc).__name__}: {exc}"
+
+        return {
+            "source_repository": "NCBI GEO",
+            "sample_accession": gsm,
+            "sample_url": f"https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc={gsm}",
+            "sample_title": str(getattr(getattr(sample, "sample", None), "name", "") or getattr(getattr(sample, "experiment", None), "title", "")),
+            "sample_description": str(getattr(getattr(sample, "sample", None), "description", "") or ""),
+            "sample_protocol": str(getattr(getattr(sample, "experiment", None), "construction_protocol", "") or ""),
+            "sample_library_source": str(getattr(getattr(sample, "experiment", None), "library_source", "") or ""),
+            "sample_library_strategy": str(getattr(getattr(sample, "experiment", None), "library_strategy", "") or ""),
+            "linked_sra_accession": related_sra,
+            "series_accession": series_accession,
+            "series_url": f"https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc={series_accession}" if series_accession else "",
+            "series_title": str(getattr(getattr(series, "study", None), "title", "") or ""),
+            "series_description": str(getattr(getattr(series, "study", None), "description", "") or ""),
+            "series_warning": series_warning,
+            "relationship_verified": relation_verified,
+        }
 
     # ---------------------------------------------------------
     # Study-level retrieval

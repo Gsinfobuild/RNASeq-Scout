@@ -603,6 +603,27 @@ class RNASeqNavigator:
             elif enrich_biosample and geo_context is None:
                 retrieval_warnings.append("No BioSample identifier was supplied; sample enrichment could not be attempted.")
 
+            # SRA titles sometimes preserve a linked GSM accession. Resolve
+            # that exact GEO sample and its parent series so broad RNA_SEQ
+            # metadata can be distinguished from cell-resolved GEX libraries.
+            # The discovery layer verifies the deposited GSM-to-SRA relation;
+            # a title token alone is never allowed to override classification.
+            try:
+                linked_geo_context = self.discovery.fetch_linked_geo_assay_context(metadata)
+                if linked_geo_context:
+                    metadata.assay_context_evidence.append(linked_geo_context)
+                    if linked_geo_context.get("series_warning"):
+                        retrieval_warnings.append(linked_geo_context["series_warning"])
+                    if not linked_geo_context.get("relationship_verified"):
+                        retrieval_warnings.append(
+                            "A GEO sample accession was named in the SRA title, but its deposited SRA relation could not be verified; GEO context was retained for review and not used to change assay compatibility."
+                        )
+            except Exception as exc:
+                retrieval_warnings.append(
+                    "Linked GEO assay context could not be retrieved; retained the original SRA metadata: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+
             # ------------------------------------------------
             # Step 2
             # Normalize metadata

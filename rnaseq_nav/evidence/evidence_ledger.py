@@ -73,6 +73,34 @@ def build_evidence_ledger(
             name = getattr(attribute, "display_name", "") or getattr(attribute, "harmonized_name", "") or getattr(attribute, "name", "")
             add(f"sample_attribute:{name}", getattr(attribute, "value", ""), source, "Sample")
 
+    for context in getattr(metadata, "assay_context_evidence", []) or []:
+        if not isinstance(context, dict):
+            continue
+        gsm = _value(context.get("sample_accession", ""))
+        gse = _value(context.get("series_accession", ""))
+        for field, value in (
+            ("linked_sample_title", context.get("sample_title", "")),
+            ("linked_sample_description", context.get("sample_description", "")),
+            ("linked_sample_protocol", context.get("sample_protocol", "")),
+            ("linked_sample_library_source", context.get("sample_library_source", "")),
+            ("linked_sra_relation", context.get("linked_sra_accession", "")),
+            ("linked_series_title", context.get("series_title", "")),
+            ("linked_series_description", context.get("series_description", "")),
+        ):
+            rendered = _value(value)
+            if not rendered:
+                continue
+            is_series = field.startswith("linked_series_")
+            identifier = gse if is_series else gsm
+            ledger.append({
+                "field": field,
+                "value": rendered,
+                "evidence_type": "Observed",
+                "source_record": identifier or accession,
+                "scope": "Study" if is_series else "Sample/experiment",
+                "source_url": _value(context.get("series_url" if is_series else "sample_url", "")) or _record_url(identifier or accession),
+            })
+
     for row in sample_design_evidence or []:
         sample_source = row.get("biosample_accession") or row.get("sample_accession") or accession
         for item in row.get("source_fields", []) or []:
