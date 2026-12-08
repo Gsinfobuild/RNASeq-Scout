@@ -1083,9 +1083,7 @@ st.markdown(
         color: #102a56 !important;
     }
 
-    section[data-testid="stSidebar"] {
-        display: none !important;
-    }
+
 
     .block-container {
         max-width: 1320px !important;
@@ -1695,125 +1693,7 @@ def render_section_title(
 # Inspection Summary
 # ==========================================================
 
-def render_inspection_summary(result):
-    """
-    Render a compact, presentation-only summary of the
-    evidence and interpretation layers already calculated
-    by RNASeq Scout.
-
-    This helper does not perform scientific inference.
-    """
-
-    modality_insight = getattr(
-        result,
-        "modality_insight",
-        None,
-    )
-
-    design_insight = getattr(
-        result,
-        "design_insight",
-        None,
-    )
-
-    suitability_insight = getattr(
-        result,
-        "suitability_insight",
-        None,
-    )
-
-    reanalysis_readiness = getattr(
-        result,
-        "reanalysis_readiness",
-        None,
-    )
-
-    analysis_plan = getattr(
-        result,
-        "analysis_plan",
-        None,
-    )
-
-    modality = clean_ui_value(
-        get_value(
-            modality_insight,
-            "modality",
-        )
-    )
-
-    compatible = get_value(
-        modality_insight,
-        "rna_seq_compatible",
-        None,
-    )
-
-    if isinstance(compatible, bool):
-        compatibility = "Yes" if compatible else "No"
-    else:
-        compatibility = clean_ui_value(compatible)
-
-    design_confidence = clean_ui_value(
-        get_value(
-            design_insight,
-            "design_confidence",
-        )
-    )
-
-    if experimental_design_display(modality_insight)["show_design_warnings"] is False:
-        design_confidence = "Not assessed for bulk RNA-seq"
-
-    suitability = clean_ui_value(
-        get_value(
-            suitability_insight,
-            "overall",
-        )
-    )
-
-    readiness = clean_ui_value(
-        get_value(
-            reanalysis_readiness,
-            "verdict",
-        )
-    )
-
-    planning_confidence = inspection_summary_planning_value(
-        analysis_plan,
-        modality_insight,
-    )
-
-    render_section_title(
-        "Inspection Summary",
-        "Key conclusions from the dataset inspection.",
-    )
-
-    summary_items = [
-        ("Modality", modality),
-        ("Conventional bulk RNA-seq compatible", compatibility),
-        ("Experimental design", design_confidence),
-        ("Dataset suitability", suitability),
-        ("Reanalysis readiness", readiness),
-        ("Analysis-plan confidence", planning_confidence),
-    ]
-
-    for row_start in range(0, len(summary_items), 3):
-        row_items = summary_items[row_start:row_start + 3]
-        columns = st.columns(3)
-
-        for column, (label, value) in zip(columns, row_items):
-            with column:
-                st.markdown(
-                    f"**{label}**"
-                )
-                st.markdown(
-                    f"### {value}"
-                )
-
-
-# ==========================================================
-# PDF Export
-# ==========================================================
-
-def render_intelligence_details(result):
+def render_intelligence_details(result, tabs):
     """Render detailed evidence in the page, independently of PDF generation."""
     # ======================================================
     # Metadata Intelligence
@@ -1825,71 +1705,72 @@ def render_intelligence_details(result):
         None,
     )
 
-    if metadata_insight is not None:
+    with tabs[1]:
+        if metadata_insight is not None:
 
-        render_section_title(
-            "Metadata Intelligence",
-            "Interpretation of the available dataset metadata.",
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            render_field(
-                "Biological system",
-                get_value(
-                    metadata_insight,
-                    "biological_system",
-                ),
+            render_section_title(
+                "Metadata interpretation",
+                "Interpretation of the available dataset metadata.",
             )
 
-            render_field(
-                "Study type",
-                get_value(
-                    metadata_insight,
-                    "study_type",
-                ),
-            )
+            col1, col2 = st.columns(2)
 
-        with col2:
+            with col1:
 
-            render_field(
-                "Experimental focus",
-                get_value(
-                    metadata_insight,
-                    "experimental_focus",
-                ),
-                long=True,
-            )
-
-            render_field(
-                "Sequencing summary",
-                get_value(
-                    metadata_insight,
-                    "sequencing_summary",
-                ),
-                long=True,
-            )
-
-        observations = get_value(
-            metadata_insight,
-            "observations",
-            [],
-        )
-
-        if observations:
-
-            st.subheader(
-                "Observations"
-            )
-
-            for observation in observations:
-
-                st.markdown(
-                    f"- {escape(clean_ui_value(observation))}",
-                    unsafe_allow_html=True,
+                render_field(
+                    "Biological system",
+                    get_value(
+                        metadata_insight,
+                        "biological_system",
+                    ),
                 )
+
+                render_field(
+                    "Study type",
+                    get_value(
+                        metadata_insight,
+                        "study_type",
+                    ),
+                )
+
+            with col2:
+
+                render_field(
+                    "Experimental focus",
+                    get_value(
+                        metadata_insight,
+                        "experimental_focus",
+                    ),
+                    long=True,
+                )
+
+                render_field(
+                    "Sequencing summary",
+                    get_value(
+                        metadata_insight,
+                        "sequencing_summary",
+                    ),
+                    long=True,
+                )
+
+            observations = get_value(
+                metadata_insight,
+                "observations",
+                [],
+            )
+
+            if observations:
+
+                st.subheader(
+                    "Observations"
+                )
+
+                for observation in observations:
+
+                    st.markdown(
+                        f"- {escape(clean_ui_value(observation))}",
+                        unsafe_allow_html=True,
+                    )
 
 
     # ======================================================
@@ -1902,199 +1783,202 @@ def render_intelligence_details(result):
         None,
     )
 
-    if modality_insight is not None:
+    with tabs[2]:
+        if modality_insight is not None:
 
-        render_section_title(
-            "Modality / Workflow Intelligence",
-            "Classification of the sequencing modality and its compatibility with conventional RNA-seq analysis.",
-        )
+            render_section_title(
+                "Which assay was used?",
+                "Classification of the sequencing modality and its compatibility with conventional RNA-seq analysis.",
+            )
 
-        col1, col2, col3 = st.columns(3)
+            col1, col2, col3 = st.columns(3)
 
-        with col1:
+            with col1:
 
-            render_field(
-                "Modality",
+                render_field(
+                    "Modality",
+                    get_value(
+                        modality_insight,
+                        "modality",
+                    ),
+                )
+
+            with col2:
+
+                render_field(
+                    "Workflow family",
+                    get_value(
+                        modality_insight,
+                        "workflow_family",
+                    ),
+                )
+
+            with col3:
+
+                compatible = get_value(
+                    modality_insight,
+                    "rna_seq_compatible",
+                    None,
+                )
+
+                if desk.decision(result)["tone"] == "review":
+                    compatibility_label = "Uncertain"
+                elif compatible is True:
+                    compatibility_label = "Yes"
+                elif compatible is False:
+                    compatibility_label = "No"
+                else:
+                    compatibility_label = "Uncertain"
+
+                st.metric(
+                    "Conventional bulk RNA-seq compatible",
+                    compatibility_label,
+                )
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                render_field(
+                    "Library strategy",
+                    get_value(
+                        modality_insight,
+                        "library_strategy",
+                    ),
+                )
+
+                render_field(
+                    "Library source",
+                    get_value(
+                        modality_insight,
+                        "library_source",
+                    ),
+                )
+
+            with col2:
+
+                render_field(
+                    "Library selection",
+                    get_value(
+                        modality_insight,
+                        "library_selection",
+                    ),
+                )
+
+                render_field(
+                    "Compatibility status",
+                    get_value(
+                        modality_insight,
+                        "compatibility_status",
+                    ),
+                )
+
+            classification_confidence = clean_ui_value(
                 get_value(
                     modality_insight,
-                    "modality",
-                ),
+                    "classification_confidence",
+                )
             )
-
-        with col2:
-
-            render_field(
-                "Workflow family",
-                get_value(
-                    modality_insight,
-                    "workflow_family",
-                ),
-            )
-
-        with col3:
-
-            compatible = get_value(
-                modality_insight,
-                "rna_seq_compatible",
-                None,
-            )
-
-            if compatible is True:
-                compatibility_label = "Yes"
-            elif compatible is False:
-                compatibility_label = "No"
-            else:
-                compatibility_label = "Uncertain"
 
             st.metric(
-                "Conventional bulk RNA-seq compatible",
-                compatibility_label,
+                "Classification confidence",
+                classification_confidence,
             )
 
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            render_field(
-                "Library strategy",
-                get_value(
-                    modality_insight,
-                    "library_strategy",
-                ),
-            )
-
-            render_field(
-                "Library source",
-                get_value(
-                    modality_insight,
-                    "library_source",
-                ),
-            )
-
-        with col2:
-
-            render_field(
-                "Library selection",
-                get_value(
-                    modality_insight,
-                    "library_selection",
-                ),
-            )
-
-            render_field(
-                "Compatibility status",
-                get_value(
-                    modality_insight,
-                    "compatibility_status",
-                ),
-            )
-
-        classification_confidence = clean_ui_value(
-            get_value(
+            rationale = get_value(
                 modality_insight,
-                "classification_confidence",
-            )
-        )
-
-        st.metric(
-            "Classification confidence",
-            classification_confidence,
-        )
-
-        rationale = get_value(
-            modality_insight,
-            "rationale",
-            "",
-        )
-
-        if rationale:
-
-            st.subheader(
-                "Classification rationale"
+                "rationale",
+                "",
             )
 
-            st.markdown(
-                f"""
-                <div class="report-text">
-                    {escape(clean_ui_value(rationale))}
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+            if rationale:
 
-        # --------------------------------------------------
-        # Metadata consistency
-        # --------------------------------------------------
-        #
-        # A structured library strategy remains authoritative
-        # for modality classification. If the experiment title
-        # contains contradictory assay terminology, surface that
-        # inconsistency explicitly without modifying the source
-        # title or suitability score.
-
-        title_strategy_conflict = get_value(
-            modality_insight,
-            "title_strategy_conflict",
-            False,
-        )
-
-        conflict_description = get_value(
-            modality_insight,
-            "title_conflict_description",
-            "",
-        )
-
-        if title_strategy_conflict:
-            st.subheader(
-                "Metadata consistency"
-            )
-
-            st.warning(
-                clean_ui_value(
-                    conflict_description
+                st.subheader(
+                    "Classification rationale"
                 )
-                + " "
-                + "Structured library strategy is used for "
-                + "modality classification."
-            )
-
-        observed_evidence = get_value(
-            modality_insight,
-            "observed_evidence",
-            [],
-        )
-
-        if observed_evidence:
-
-            st.subheader(
-                "Observed evidence"
-            )
-
-            for evidence in observed_evidence:
 
                 st.markdown(
-                    f"- {escape(clean_ui_value(evidence))}",
+                    f"""
+                    <div class="report-text">
+                        {escape(clean_ui_value(rationale))}
+                    </div>
+                    """,
                     unsafe_allow_html=True,
                 )
 
-        warnings = get_value(
-            modality_insight,
-            "warnings",
-            [],
-        )
+            # --------------------------------------------------
+            # Metadata consistency
+            # --------------------------------------------------
+            #
+            # A structured library strategy remains authoritative
+            # for modality classification. If the experiment title
+            # contains contradictory assay terminology, surface that
+            # inconsistency explicitly without modifying the source
+            # title or suitability score.
 
-        if warnings:
-
-            st.subheader(
-                "Modality warnings"
+            title_strategy_conflict = get_value(
+                modality_insight,
+                "title_strategy_conflict",
+                False,
             )
 
-            for warning in warnings:
+            conflict_description = get_value(
+                modality_insight,
+                "title_conflict_description",
+                "",
+            )
 
-                st.markdown(
-                    f"- {escape(clean_ui_value(warning))}",
-                    unsafe_allow_html=True,
+            if title_strategy_conflict:
+                st.subheader(
+                    "Metadata consistency"
                 )
+
+                st.warning(
+                    clean_ui_value(
+                        conflict_description
+                    )
+                    + " "
+                    + "Structured library strategy is used for "
+                    + "modality classification."
+                )
+
+            observed_evidence = get_value(
+                modality_insight,
+                "observed_evidence",
+                [],
+            )
+
+            if observed_evidence:
+
+                st.subheader(
+                    "Observed evidence"
+                )
+
+                for evidence in observed_evidence:
+
+                    st.markdown(
+                        f"- {escape(clean_ui_value(evidence))}",
+                        unsafe_allow_html=True,
+                    )
+
+            warnings = get_value(
+                modality_insight,
+                "warnings",
+                [],
+            )
+
+            if warnings:
+
+                st.subheader(
+                    "Modality warnings"
+                )
+
+                for warning in warnings:
+
+                    st.markdown(
+                        f"- {escape(clean_ui_value(warning))}",
+                        unsafe_allow_html=True,
+                    )
 
 
     # ======================================================
@@ -2107,287 +1991,288 @@ def render_intelligence_details(result):
         None,
     )
 
-    if design_insight is not None:
+    with tabs[3]:
+        if design_insight is not None:
 
-        design_display = experimental_design_display(
-            modality_insight,
-        )
-
-        design_not_applicable = (
-            design_display["show_design_warnings"] is False
-        )
-
-        if design_not_applicable:
-            st.info(
-                design_display["interpretation"]
+            design_display = experimental_design_display(
+                modality_insight,
             )
 
-        design_confidence = (
-            design_display["status"]
-            if design_not_applicable
-            else clean_ui_value(
-                get_value(
-                    design_insight,
-                    "design_confidence",
-                    "",
+            design_not_applicable = (
+                design_display["show_design_warnings"] is False
+            )
+
+            if design_not_applicable:
+                st.info(
+                    design_display["interpretation"]
+                )
+
+            design_confidence = (
+                design_display["status"]
+                if design_not_applicable
+                else clean_ui_value(
+                    get_value(
+                        design_insight,
+                        "design_confidence",
+                        "",
+                    )
                 )
             )
-        )
 
-        if design_confidence == "Well characterized":
-            design_subtitle = (
-                "Key elements of the experimental structure are "
-                "established from the available metadata."
-            )
-        elif design_confidence == "Substantially characterized":
-            design_subtitle = (
-                "Several key elements of the experimental structure "
-                "are established, but the design is not fully resolved."
-            )
-        elif design_confidence == "Partially characterized":
-            design_subtitle = (
-                "Some elements of the experimental structure are "
-                "established, but the design is incomplete."
-            )
-        elif design_confidence == "Insufficient information":
-            design_subtitle = (
-                "The available metadata are insufficient to establish "
-                "the experimental structure."
-            )
-        else:
-            design_subtitle = (
-                "Conventional bulk RNA-seq design was not assessed for this assay."
-                if design_not_applicable else "Experimental structure interpreted from the available metadata."
-            )
+            if design_confidence == "Well characterized":
+                design_subtitle = (
+                    "Key elements of the experimental structure are "
+                    "established from the available metadata."
+                )
+            elif design_confidence == "Substantially characterized":
+                design_subtitle = (
+                    "Several key elements of the experimental structure "
+                    "are established, but the design is not fully resolved."
+                )
+            elif design_confidence == "Partially characterized":
+                design_subtitle = (
+                    "Some elements of the experimental structure are "
+                    "established, but the design is incomplete."
+                )
+            elif design_confidence == "Insufficient information":
+                design_subtitle = (
+                    "The available metadata are insufficient to establish "
+                    "the experimental structure."
+                )
+            else:
+                design_subtitle = (
+                    "Conventional bulk RNA-seq design was not assessed for this assay."
+                    if design_not_applicable else "Experimental structure interpreted from the available metadata."
+                )
 
-        render_section_title(
-            "Experimental Design",
-            design_subtitle,
-        )
-
-        condition = get_value(
-            design_insight,
-            "condition",
-            "",
-        )
-
-        control = get_value(
-            design_insight,
-            "control",
-            "",
-        )
-
-        treatment = get_value(
-            design_insight,
-            "treatment",
-            "",
-        )
-
-        time_point = get_value(
-            design_insight,
-            "time_point",
-            "",
-        )
-
-        replicate_information = get_value(
-            design_insight,
-            "replicate_information",
-            "",
-        )
-
-        # --------------------------------------------------
-        # Primary design findings
-        # --------------------------------------------------
-
-        col1, col2, col3 = st.columns(3)
-
-        with col1:
-            _render_design_card(
-                "Condition",
-                condition,
-                long=True,
+            render_section_title(
+                "Experimental Design",
+                design_subtitle,
             )
 
-        with col2:
-            _render_design_card(
-                "Control",
-                control,
-                long=True,
+            condition = get_value(
+                design_insight,
+                "condition",
+                "",
             )
 
-        with col3:
-            _render_design_card(
-                "Treatment",
-                treatment,
-                long=True,
+            control = get_value(
+                design_insight,
+                "control",
+                "",
             )
 
-        col1, col2 = st.columns(2)
-
-        with col1:
-            _render_design_card(
-                "Time point",
-                time_point,
+            treatment = get_value(
+                design_insight,
+                "treatment",
+                "",
             )
 
-        with col2:
-            _render_design_card(
-                "Replicate information",
-                replicate_information,
-                long=True,
+            time_point = get_value(
+                design_insight,
+                "time_point",
+                "",
             )
 
-        # --------------------------------------------------
-        # Overall design confidence
-        # --------------------------------------------------
-
-        st.metric(
-            "Design confidence",
-            design_confidence,
-        )
-
-        # --------------------------------------------------
-        # Confidence explanation
-        # --------------------------------------------------
-
-        confidence_explanation = get_value(
-            design_insight,
-            "confidence_explanation",
-            "",
-        )
-
-        if confidence_explanation and not design_not_applicable:
-            st.subheader("Why this confidence?")
-            st.markdown(
-                escape(clean_ui_value(confidence_explanation)),
-                unsafe_allow_html=True,
+            replicate_information = get_value(
+                design_insight,
+                "replicate_information",
+                "",
             )
 
-        # --------------------------------------------------
-        # Sample-level evidence
-        # --------------------------------------------------
+            # --------------------------------------------------
+            # Primary design findings
+            # --------------------------------------------------
 
-        sample_treatment = get_value(
-            design_insight,
-            "sample_treatment",
-            "",
-        )
-        sample_time_point = get_value(
-            design_insight,
-            "sample_time_point",
-            "",
-        )
+            col1, col2, col3 = st.columns(3)
 
-        sample_evidence = []
-        sample_condition = get_value(design_insight, "sample_condition", "")
-        if sample_condition:
-            sample_evidence.append(("Observed sample condition", sample_condition))
-        for key, label in (("sample_control", "Observed sample control"),
-                           ("sample_replicate_status", "Observed sample replicate"),
-                           ("sample_age", "Reported sample age"),
-                           ("sample_developmental_stage", "Reported developmental stage")):
-            value = get_value(design_insight, key, "")
-            if value:
-                sample_evidence.append((label, value))
-        if sample_treatment:
-            sample_evidence.append(
-                ("Observed sample treatment", sample_treatment)
+            with col1:
+                _render_design_card(
+                    "Condition",
+                    condition,
+                    long=True,
+                )
+
+            with col2:
+                _render_design_card(
+                    "Control",
+                    control,
+                    long=True,
+                )
+
+            with col3:
+                _render_design_card(
+                    "Treatment",
+                    treatment,
+                    long=True,
+                )
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+                _render_design_card(
+                    "Time point",
+                    time_point,
+                )
+
+            with col2:
+                _render_design_card(
+                    "Replicate information",
+                    replicate_information,
+                    long=True,
+                )
+
+            # --------------------------------------------------
+            # Overall design confidence
+            # --------------------------------------------------
+
+            st.metric(
+                "Design confidence",
+                design_confidence,
             )
-        if sample_time_point:
-            sample_evidence.append(
-                ("Observed sample time point", sample_time_point)
+
+            # --------------------------------------------------
+            # Confidence explanation
+            # --------------------------------------------------
+
+            confidence_explanation = get_value(
+                design_insight,
+                "confidence_explanation",
+                "",
             )
 
-        if sample_evidence:
-            st.subheader("BioSample-level observations")
-            st.caption(
-                "These annotations describe the inspected BioSample. "
-                "They do not, by themselves, establish study-level "
-                "treatment groups or the complete experimental design."
+            if confidence_explanation and not design_not_applicable:
+                st.subheader("Why this confidence?")
+                st.markdown(
+                    escape(clean_ui_value(confidence_explanation)),
+                    unsafe_allow_html=True,
+                )
+
+            # --------------------------------------------------
+            # Sample-level evidence
+            # --------------------------------------------------
+
+            sample_treatment = get_value(
+                design_insight,
+                "sample_treatment",
+                "",
+            )
+            sample_time_point = get_value(
+                design_insight,
+                "sample_time_point",
+                "",
             )
 
-            evidence_columns = st.columns(len(sample_evidence))
-            for column, (label, value) in zip(
-                evidence_columns, sample_evidence
+            sample_evidence = []
+            sample_condition = get_value(design_insight, "sample_condition", "")
+            if sample_condition:
+                sample_evidence.append(("Observed sample condition", sample_condition))
+            for key, label in (("sample_control", "Observed sample control"),
+                               ("sample_replicate_status", "Observed sample replicate"),
+                               ("sample_age", "Reported sample age"),
+                               ("sample_developmental_stage", "Reported developmental stage")):
+                value = get_value(design_insight, key, "")
+                if value:
+                    sample_evidence.append((label, value))
+            if sample_treatment:
+                sample_evidence.append(
+                    ("Observed sample treatment", sample_treatment)
+                )
+            if sample_time_point:
+                sample_evidence.append(
+                    ("Observed sample time point", sample_time_point)
+                )
+
+            if sample_evidence:
+                st.subheader("BioSample-level observations")
+                st.caption(
+                    "These annotations describe the inspected BioSample. "
+                    "They do not, by themselves, establish study-level "
+                    "treatment groups or the complete experimental design."
+                )
+
+                evidence_columns = st.columns(len(sample_evidence))
+                for column, (label, value) in zip(
+                    evidence_columns, sample_evidence
+                ):
+                    with column:
+                        _render_design_card(label, value, long=True)
+
+            # --------------------------------------------------
+            # Interpretation
+            # --------------------------------------------------
+
+            design_description = get_value(
+                design_insight,
+                "design_description",
+                "",
+            )
+
+            if design_not_applicable:
+                design_description = design_display["interpretation"]
+            if design_description:
+
+                st.subheader(
+                    "Design interpretation"
+                )
+
+                st.markdown(
+                    f"""
+                    <div class="report-text">
+                        {escape(clean_ui_value(design_description))}
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            # --------------------------------------------------
+            # Warnings
+            # --------------------------------------------------
+
+            warnings = get_value(
+                design_insight,
+                "warnings",
+                [],
+            )
+
+            if warnings and not design_not_applicable:
+
+                st.subheader(
+                    "Design warnings"
+                )
+
+                for warning in warnings:
+
+                    st.markdown(
+                        f"- {escape(clean_ui_value(warning))}",
+                        unsafe_allow_html=True,
+                    )
+
+            # --------------------------------------------------
+            # Missing information
+            # --------------------------------------------------
+
+            missing_information = get_value(
+                design_insight,
+                "missing_information",
+                [],
+            )
+
+            if (
+                missing_information
+                and not design_not_applicable
             ):
-                with column:
-                    _render_design_card(label, value, long=True)
 
-        # --------------------------------------------------
-        # Interpretation
-        # --------------------------------------------------
-
-        design_description = get_value(
-            design_insight,
-            "design_description",
-            "",
-        )
-
-        if design_not_applicable:
-            design_description = design_display["interpretation"]
-        if design_description:
-
-            st.subheader(
-                "Design interpretation"
-            )
-
-            st.markdown(
-                f"""
-                <div class="report-text">
-                    {escape(clean_ui_value(design_description))}
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-        # --------------------------------------------------
-        # Warnings
-        # --------------------------------------------------
-
-        warnings = get_value(
-            design_insight,
-            "warnings",
-            [],
-        )
-
-        if warnings and not design_not_applicable:
-
-            st.subheader(
-                "Design warnings"
-            )
-
-            for warning in warnings:
-
-                st.markdown(
-                    f"- {escape(clean_ui_value(warning))}",
-                    unsafe_allow_html=True,
+                st.subheader(
+                    "Information not established"
                 )
 
-        # --------------------------------------------------
-        # Missing information
-        # --------------------------------------------------
+                for item in missing_information:
 
-        missing_information = get_value(
-            design_insight,
-            "missing_information",
-            [],
-        )
-
-        if (
-            missing_information
-            and not design_not_applicable
-        ):
-
-            st.subheader(
-                "Information not established"
-            )
-
-            for item in missing_information:
-
-                st.markdown(
-                    f"- {escape(clean_ui_value(item))}",
-                    unsafe_allow_html=True,
-                )
+                    st.markdown(
+                        f"- {escape(clean_ui_value(item))}",
+                        unsafe_allow_html=True,
+                    )
 
     # ======================================================
     # Dataset Suitability
@@ -2399,127 +2284,128 @@ def render_intelligence_details(result):
         None,
     )
 
-    if suitability_insight is not None:
+    with tabs[4]:
+        if suitability_insight is not None:
 
-        render_section_title(
-            "Dataset Suitability",
-            "Assessment of whether the available evidence supports downstream RNA-seq analysis.",
-        )
+            render_section_title(
+                "Dataset Suitability",
+                "Assessment of whether the available evidence supports downstream RNA-seq analysis.",
+            )
 
-        overall = clean_ui_value(
-            get_value(
+            overall = clean_ui_value(
+                get_value(
+                    suitability_insight,
+                    "overall",
+                )
+            )
+
+            score = get_value(
                 suitability_insight,
-                "overall",
-            )
-        )
-
-        score = get_value(
-            suitability_insight,
-            "score",
-            None,
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            st.metric(
-                "Overall assessment",
-                overall,
+                "score",
+                None,
             )
 
-        with col2:
+            col1, col2 = st.columns(2)
 
-            st.metric(
-                "Evidence strength (0–3)",
-                clean_ui_value(score),
+            with col1:
+
+                st.metric(
+                    "Overall assessment",
+                    overall,
+                )
+
+            with col2:
+
+                st.metric(
+                    "Evidence strength (0–3)",
+                    clean_ui_value(score),
+                )
+
+            st.caption(
+                "Evidence strength reflects how much metadata supports "
+                "suitability of conventional bulk RNA-seq use. A zero does not mean "
+                "there is no evidence: explicit non-RNA assays can strongly support exclusion. It is not a "
+                "percentage and should not be compared directly with "
+                "the metadata validation score."
             )
 
-        st.caption(
-            "Evidence strength reflects how much metadata supports "
-            "suitability of conventional bulk RNA-seq use. A zero does not mean "
-            "there is no evidence: explicit non-RNA assays can strongly support exclusion. It is not a "
-            "percentage and should not be compared directly with "
-            "the metadata validation score."
-        )
-
-        rationale = get_value(
-            suitability_insight,
-            "rationale",
-            "",
-        )
-
-        if rationale:
-
-            st.subheader(
-                "Rationale"
+            rationale = get_value(
+                suitability_insight,
+                "rationale",
+                "",
             )
 
-            st.markdown(
-                f"""
-                <div class="report-text">
-                    {escape(clean_ui_value(rationale))}
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+            if rationale:
 
-        observed_evidence = get_value(
-            suitability_insight,
-            "observed_evidence",
-            [],
-        )
-
-        if observed_evidence:
-
-            st.subheader(
-                "Observed evidence"
-            )
-
-            for evidence in observed_evidence:
+                st.subheader(
+                    "Rationale"
+                )
 
                 st.markdown(
-                    f"- {escape(clean_ui_value(evidence))}",
+                    f"""
+                    <div class="report-text">
+                        {escape(clean_ui_value(rationale))}
+                    </div>
+                    """,
                     unsafe_allow_html=True,
                 )
 
-        warnings = get_value(
-            suitability_insight,
-            "warnings",
-            [],
-        )
-
-        if warnings:
-
-            st.subheader(
-                "Warnings"
+            observed_evidence = get_value(
+                suitability_insight,
+                "observed_evidence",
+                [],
             )
 
-            for warning in warnings:
+            if observed_evidence:
 
-                st.markdown(
-                    f"- {escape(clean_ui_value(warning))}",
-                    unsafe_allow_html=True,
+                st.subheader(
+                    "Observed evidence"
                 )
 
-        missing_information = get_value(
-            suitability_insight,
-            "missing_information",
-            [],
-        )
+                for evidence in observed_evidence:
 
-        if missing_information:
+                    st.markdown(
+                        f"- {escape(clean_ui_value(evidence))}",
+                        unsafe_allow_html=True,
+                    )
 
-            st.subheader(
-                "Missing information"
+            warnings = get_value(
+                suitability_insight,
+                "warnings",
+                [],
             )
 
-            for item in missing_information:
+            if warnings:
 
-                st.markdown(
-                    f"- {escape(clean_ui_value(item))}",
-                    unsafe_allow_html=True,
+                st.subheader(
+                    "Warnings"
                 )
+
+                for warning in warnings:
+
+                    st.markdown(
+                        f"- {escape(clean_ui_value(warning))}",
+                        unsafe_allow_html=True,
+                    )
+
+            missing_information = get_value(
+                suitability_insight,
+                "missing_information",
+                [],
+            )
+
+            if missing_information:
+
+                st.subheader(
+                    "Missing information"
+                )
+
+                for item in missing_information:
+
+                    st.markdown(
+                        f"- {escape(clean_ui_value(item))}",
+                        unsafe_allow_html=True,
+                    )
 
 
     # ======================================================
@@ -2532,271 +2418,213 @@ def render_intelligence_details(result):
         None,
     )
 
-    if reanalysis_readiness is not None:
+    with tabs[4]:
+        if reanalysis_readiness is not None:
 
-        render_section_title(
-            "Reanalysis Readiness",
-            "Evidence-based assessment of whether the available metadata support defensible downstream reanalysis.",
-        )
-
-        verdict = clean_ui_value(
-            get_value(
-                reanalysis_readiness,
-                "verdict",
-            )
-        )
-
-        rationale = clean_ui_value(
-            get_value(
-                reanalysis_readiness,
-                "rationale",
-                "",
-            )
-        )
-
-        # --------------------------------------------------
-        # Decision card
-        # --------------------------------------------------
-
-        verdict_html = escape(
-            verdict,
-            quote=True,
-        )
-
-        rationale_html = escape(
-            rationale,
-            quote=True,
-        )
-
-        st.html(
-            f"""
-<div style="
-    border: 1px solid rgba(128,128,128,0.30);
-    border-radius: 10px;
-    padding: 18px 20px;
-    margin: 8px 0 20px 0;
-">
-    <div style="
-        font-size: 0.78rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        opacity: 0.70;
-        margin-bottom: 6px;
-">
-        Readiness verdict
-    </div>
-
-    <div style="
-        font-size: 1.45rem;
-        font-weight: 700;
-        margin-bottom: 10px;
-">
-        {verdict_html}
-    </div>
-
-    <div style="
-        font-size: 0.95rem;
-        line-height: 1.55;
-">
-        {rationale_html}
-    </div>
-</div>
-"""
-        )
-
-        # --------------------------------------------------
-        # Study-level evidence snapshot
-        # --------------------------------------------------
-
-        experiment_at_glance = getattr(
-            result,
-            "experiment_at_glance",
-            None,
-        )
-
-        landscape = getattr(
-            result,
-            "study_experimental_landscape",
-            None,
-        )
-
-        if experiment_at_glance is not None or landscape is not None:
-
-            st.subheader(
-                "Evidence snapshot"
+            render_section_title(
+                "Reanalysis Readiness",
+                "Evidence-based assessment of whether the available metadata support defensible downstream reanalysis.",
             )
 
-            snapshot_values = []
+            verdict = clean_ui_value(
+                get_value(
+                    reanalysis_readiness,
+                    "verdict",
+                )
+            )
 
-            if experiment_at_glance is not None:
+            rationale = clean_ui_value(
+                get_value(
+                    reanalysis_readiness,
+                    "rationale",
+                    "",
+                )
+            )
 
-                experiment_count = get_value(
-                    experiment_at_glance,
-                    "experiment_count",
-                    None,
+            # --------------------------------------------------
+            # Decision card
+            # --------------------------------------------------
+
+            verdict_html = escape(
+                verdict,
+                quote=True,
+            )
+
+            rationale_html = escape(
+                rationale,
+                quote=True,
+            )
+
+            st.html(
+                f"""
+    <div style="
+        border: 1px solid rgba(128,128,128,0.30);
+        border-radius: 10px;
+        padding: 18px 20px;
+        margin: 8px 0 20px 0;
+    ">
+        <div style="
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            opacity: 0.70;
+            margin-bottom: 6px;
+    ">
+            Readiness verdict
+        </div>
+
+        <div style="
+            font-size: 1.45rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+    ">
+            {verdict_html}
+        </div>
+
+        <div style="
+            font-size: 0.95rem;
+            line-height: 1.55;
+    ">
+            {rationale_html}
+        </div>
+    </div>
+    """
+            )
+
+            # --------------------------------------------------
+            # Study-level evidence snapshot
+            # --------------------------------------------------
+
+            experiment_at_glance = getattr(
+                result,
+                "experiment_at_glance",
+                None,
+            )
+
+            landscape = getattr(
+                result,
+                "study_experimental_landscape",
+                None,
+            )
+
+            if experiment_at_glance is not None or landscape is not None:
+
+                st.subheader(
+                    "Evidence snapshot"
                 )
 
-                run_count = get_value(
-                    experiment_at_glance,
-                    "run_count",
-                    None,
-                )
+                snapshot_values = []
 
-                if experiment_count is not None:
-                    snapshot_values.append(
-                        ("Experiments", experiment_count)
+                if experiment_at_glance is not None:
+
+                    experiment_count = get_value(
+                        experiment_at_glance,
+                        "experiment_count",
+                        None,
                     )
 
-                if run_count is not None:
-                    snapshot_values.append(
-                        ("Runs", run_count)
+                    run_count = get_value(
+                        experiment_at_glance,
+                        "run_count",
+                        None,
                     )
 
-            if landscape is not None:
-
-                assay_counts = get_value(
-                    landscape,
-                    "assay_family_counts",
-                    {},
-                )
-
-                contexts = get_value(
-                    landscape,
-                    "observed_contexts",
-                    [],
-                )
-
-                if assay_counts:
-                    snapshot_values.append(
-                        ("Assay families", len(assay_counts))
-                    )
-
-                if contexts:
-                    snapshot_values.append(
-                        ("Experimental contexts", len(contexts))
-                    )
-
-            if snapshot_values:
-
-                columns = st.columns(
-                    len(snapshot_values)
-                )
-
-                for column, (label, value) in zip(
-                    columns,
-                    snapshot_values,
-                ):
-                    with column:
-                        st.metric(
-                            label,
-                            clean_ui_value(value),
+                    if experiment_count is not None:
+                        snapshot_values.append(
+                            ("Experiments", experiment_count)
                         )
 
-        # --------------------------------------------------
-        # Categorized evidence
-        # --------------------------------------------------
+                    if run_count is not None:
+                        snapshot_values.append(
+                            ("Runs", run_count)
+                        )
 
-        observed_evidence = get_value(
-            reanalysis_readiness,
-            "observed_evidence",
-            [],
-        )
+                if landscape is not None:
 
-        inferred_evidence = get_value(
-            reanalysis_readiness,
-            "inferred_evidence",
-            [],
-        )
-
-        not_established = get_value(
-            reanalysis_readiness,
-            "not_established",
-            [],
-        )
-
-        missing_information = get_value(
-            reanalysis_readiness,
-            "missing_information",
-            [],
-        )
-
-        warnings = get_value(
-            reanalysis_readiness,
-            "warnings",
-            [],
-        )
-
-        # --------------------------------------------------
-        # Established evidence
-        # --------------------------------------------------
-
-        if observed_evidence:
-
-            st.subheader(
-                "Established evidence"
-            )
-
-            for item in observed_evidence:
-
-                clean_item = escape(
-                    clean_ui_value(item),
-                    quote=True,
-                )
-
-                st.html(
-                    f"""
-<div style="
-    margin: 5px 0;
-    padding: 7px 10px;
-    border-left: 3px solid rgba(128,128,128,0.45);
-    line-height: 1.45;
-">
-    ✓ {clean_item}
-</div>
-"""
-                )
-
-        # --------------------------------------------------
-        # Inferred evidence
-        # --------------------------------------------------
-
-        if inferred_evidence:
-
-            with st.expander(
-                "Inferred evidence",
-                expanded=False,
-            ):
-
-                for item in inferred_evidence:
-
-                    st.markdown(
-                        f"- {escape(clean_ui_value(item))}",
-                        unsafe_allow_html=True,
+                    assay_counts = get_value(
+                        landscape,
+                        "assay_family_counts",
+                        {},
                     )
 
-        # --------------------------------------------------
-        # Modality-aware design evidence
-        # --------------------------------------------------
+                    contexts = get_value(
+                        landscape,
+                        "observed_contexts",
+                        [],
+                    )
 
-        readiness_display = reanalysis_readiness_display(
-            reanalysis_readiness,
-            modality_insight,
-        )
+                    if assay_counts:
+                        snapshot_values.append(
+                            ("Assay families", len(assay_counts))
+                        )
 
-        if readiness_display["show_design_gap_evidence"]:
+                    if contexts:
+                        snapshot_values.append(
+                            ("Experimental contexts", len(contexts))
+                        )
+
+                if snapshot_values:
+
+                    columns = st.columns(
+                        len(snapshot_values)
+                    )
+
+                    for column, (label, value) in zip(
+                        columns,
+                        snapshot_values,
+                    ):
+                        with column:
+                            st.metric(
+                                label,
+                                clean_ui_value(value),
+                            )
 
             # --------------------------------------------------
-            # Not established
+            # Categorized evidence
             # --------------------------------------------------
 
-            if not_established:
+            observed_evidence = get_value(
+                reanalysis_readiness,
+                "observed_evidence",
+                [],
+            )
+
+            inferred_evidence = get_value(
+                reanalysis_readiness,
+                "inferred_evidence",
+                [],
+            )
+
+            not_established = get_value(
+                reanalysis_readiness,
+                "not_established",
+                [],
+            )
+
+            missing_information = get_value(
+                reanalysis_readiness,
+                "missing_information",
+                [],
+            )
+
+            warnings = get_value(
+                reanalysis_readiness,
+                "warnings",
+                [],
+            )
+
+            # --------------------------------------------------
+            # Established evidence
+            # --------------------------------------------------
+
+            if observed_evidence:
 
                 st.subheader(
-                    "Not established"
+                    "Established evidence"
                 )
 
-                for item in not_established:
+                for item in observed_evidence:
 
                     clean_item = escape(
                         clean_ui_value(item),
@@ -2805,70 +2633,129 @@ def render_intelligence_details(result):
 
                     st.html(
                         f"""
-<div style="
-    margin: 5px 0;
-    padding: 7px 10px;
-    border-left: 3px solid rgba(128,128,128,0.45);
-    line-height: 1.45;
-">
-    ! {clean_item}
-</div>
-"""
+    <div style="
+        margin: 5px 0;
+        padding: 7px 10px;
+        border-left: 3px solid rgba(128,128,128,0.45);
+        line-height: 1.45;
+    ">
+        ✓ {clean_item}
+    </div>
+    """
                     )
 
             # --------------------------------------------------
-            # Missing information
+            # Inferred evidence
             # --------------------------------------------------
 
-            if missing_information:
+            if inferred_evidence:
 
-                st.subheader(
-                    "Missing information"
-                )
+                with st.expander(
+                    "Inferred evidence",
+                    expanded=False,
+                ):
 
-                for item in missing_information:
+                    for item in inferred_evidence:
 
-                    clean_item = escape(
-                        clean_ui_value(item),
-                        quote=True,
-                    )
+                        st.markdown(
+                            f"- {escape(clean_ui_value(item))}",
+                            unsafe_allow_html=True,
+                        )
 
-                    st.html(
-                        f"""
-<div style="
-    margin: 5px 0;
-    padding: 7px 10px;
-    border-left: 3px solid rgba(128,128,128,0.45);
-    line-height: 1.45;
-">
-    ? {clean_item}
-</div>
-"""
-                    )
+            # --------------------------------------------------
+            # Modality-aware design evidence
+            # --------------------------------------------------
 
-        elif readiness_display["explanation"]:
-
-            st.info(
-                readiness_display["explanation"]
+            readiness_display = reanalysis_readiness_display(
+                reanalysis_readiness,
+                modality_insight,
             )
 
-        # --------------------------------------------------
-        # Warnings
-        # --------------------------------------------------
+            if readiness_display["show_design_gap_evidence"]:
 
-        if warnings:
+                # --------------------------------------------------
+                # Not established
+                # --------------------------------------------------
 
-            with st.expander(
-                f"Warnings ({len(warnings)})",
-                expanded=True,
-            ):
+                if not_established:
 
-                for warning in warnings:
-
-                    st.markdown(
-                        f"- {escape(clean_ui_value(warning))}",
-                        unsafe_allow_html=True,
+                    st.subheader(
+                        "Not established"
                     )
+
+                    for item in not_established:
+
+                        clean_item = escape(
+                            clean_ui_value(item),
+                            quote=True,
+                        )
+
+                        st.html(
+                            f"""
+    <div style="
+        margin: 5px 0;
+        padding: 7px 10px;
+        border-left: 3px solid rgba(128,128,128,0.45);
+        line-height: 1.45;
+    ">
+        ! {clean_item}
+    </div>
+    """
+                        )
+
+                # --------------------------------------------------
+                # Missing information
+                # --------------------------------------------------
+
+                if missing_information:
+
+                    st.subheader(
+                        "Missing information"
+                    )
+
+                    for item in missing_information:
+
+                        clean_item = escape(
+                            clean_ui_value(item),
+                            quote=True,
+                        )
+
+                        st.html(
+                            f"""
+    <div style="
+        margin: 5px 0;
+        padding: 7px 10px;
+        border-left: 3px solid rgba(128,128,128,0.45);
+        line-height: 1.45;
+    ">
+        ? {clean_item}
+    </div>
+    """
+                        )
+
+            elif readiness_display["explanation"]:
+
+                st.info(
+                    readiness_display["explanation"]
+                )
+
+            # --------------------------------------------------
+            # Warnings
+            # --------------------------------------------------
+
+            if warnings:
+
+                with st.expander(
+                    f"Warnings ({len(warnings)})",
+                    expanded=True,
+                ):
+
+                    for warning in warnings:
+
+                        st.markdown(
+                            f"- {escape(clean_ui_value(warning))}",
+                            unsafe_allow_html=True,
+                        )
 
 
     # ======================================================
@@ -2881,144 +2768,145 @@ def render_intelligence_details(result):
         None,
     )
 
-    if analysis_plan is not None:
+    with tabs[5]:
+        if analysis_plan is not None:
 
-        render_section_title(
-            "Analysis Plan",
-            "A provisional analysis workflow derived from the available dataset evidence and modality assessment.",
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            render_field(
-                "Workflow",
-                get_value(
-                    analysis_plan,
-                    "workflow",
-                ),
-                long=True,
+            render_section_title(
+                "Analysis Plan",
+                "A provisional analysis workflow derived from the available dataset evidence and modality assessment.",
             )
 
-            render_field(
-                "Alignment",
-                get_value(
-                    analysis_plan,
-                    "alignment",
-                ),
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                render_field(
+                    "Workflow",
+                    get_value(
+                        analysis_plan,
+                        "workflow",
+                    ),
+                    long=True,
+                )
+
+                render_field(
+                    "Alignment",
+                    get_value(
+                        analysis_plan,
+                        "alignment",
+                    ),
+                )
+
+                render_field(
+                    "Quantification",
+                    get_value(
+                        analysis_plan,
+                        "quantification",
+                    ),
+                )
+
+            with col2:
+
+                render_field(
+                    "Differential analysis",
+                    get_value(
+                        analysis_plan,
+                        "differential_analysis",
+                    ),
+                    long=True,
+                )
+
+                render_field(
+                    "Design formula",
+                    get_value(
+                        analysis_plan,
+                        "design_formula",
+                    ),
+                    long=True,
+                )
+
+                render_field(
+                    "Replicate status",
+                    get_value(
+                        analysis_plan,
+                        "replicate_status",
+                    ),
+                    long=True,
+                )
+
+            plan_display = analysis_plan_display(
+                analysis_plan,
+                modality_insight,
             )
 
-            render_field(
-                "Quantification",
-                get_value(
-                    analysis_plan,
-                    "quantification",
-                ),
+            st.metric(
+                plan_display["label"],
+                plan_display["value"],
             )
 
-        with col2:
+            if plan_display["explanation"]:
+                st.caption(
+                    plan_display["explanation"]
+                )
 
-            render_field(
-                "Differential analysis",
-                get_value(
-                    analysis_plan,
-                    "differential_analysis",
-                ),
-                long=True,
+            rationale = get_value(
+                analysis_plan,
+                "rationale",
+                "",
             )
 
-            render_field(
-                "Design formula",
-                get_value(
-                    analysis_plan,
-                    "design_formula",
-                ),
-                long=True,
-            )
+            if rationale:
 
-            render_field(
-                "Replicate status",
-                get_value(
-                    analysis_plan,
-                    "replicate_status",
-                ),
-                long=True,
-            )
-
-        plan_display = analysis_plan_display(
-            analysis_plan,
-            modality_insight,
-        )
-
-        st.metric(
-            plan_display["label"],
-            plan_display["value"],
-        )
-
-        if plan_display["explanation"]:
-            st.caption(
-                plan_display["explanation"]
-            )
-
-        rationale = get_value(
-            analysis_plan,
-            "rationale",
-            "",
-        )
-
-        if rationale:
-
-            st.subheader(
-                "Planning rationale"
-            )
-
-            st.markdown(
-                f"""
-                <div class="report-text">
-                    {escape(clean_ui_value(rationale))}
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-        recommendations = get_value(
-            analysis_plan,
-            "recommendations",
-            [],
-        )
-
-        if recommendations:
-
-            st.subheader(
-                "Recommendations"
-            )
-
-            for recommendation in recommendations:
+                st.subheader(
+                    "Planning rationale"
+                )
 
                 st.markdown(
-                    f"- {escape(clean_ui_value(recommendation))}",
+                    f"""
+                    <div class="report-text">
+                        {escape(clean_ui_value(rationale))}
+                    </div>
+                    """,
                     unsafe_allow_html=True,
                 )
 
-        warnings = get_value(
-            analysis_plan,
-            "warnings",
-            [],
-        )
-
-        if warnings:
-
-            st.subheader(
-                "Analysis warnings"
+            recommendations = get_value(
+                analysis_plan,
+                "recommendations",
+                [],
             )
 
-            for warning in warnings:
+            if recommendations:
 
-                st.markdown(
-                    f"- {escape(clean_ui_value(warning))}",
-                    unsafe_allow_html=True,
+                st.subheader(
+                    "Recommendations"
                 )
+
+                for recommendation in recommendations:
+
+                    st.markdown(
+                        f"- {escape(clean_ui_value(recommendation))}",
+                        unsafe_allow_html=True,
+                    )
+
+            warnings = get_value(
+                analysis_plan,
+                "warnings",
+                [],
+            )
+
+            if warnings:
+
+                st.subheader(
+                    "Analysis warnings"
+                )
+
+                for warning in warnings:
+
+                    st.markdown(
+                        f"- {escape(clean_ui_value(warning))}",
+                        unsafe_allow_html=True,
+                    )
 
 
     # ======================================================
@@ -3038,160 +2926,161 @@ def render_intelligence_details(result):
         None,
     )
 
-    if study_experimental_landscape is not None:
+    with tabs[1]:
+        if study_experimental_landscape is not None:
 
-        render_section_title(
-            "Study Experimental Landscape",
-            "Observed assay families and experimental contexts across the study.",
-        )
-
-        assay_family_counts = get_value(
-            study_experimental_landscape,
-            "assay_family_counts",
-            {},
-        )
-
-        context_counts = get_value(
-            study_experimental_landscape,
-            "context_counts",
-            {},
-        )
-
-        assay_context_counts = get_value(
-            study_experimental_landscape,
-            "assay_context_counts",
-            {},
-        )
-
-        warnings = get_value(
-            study_experimental_landscape,
-            "warnings",
-            [],
-        )
-
-        # --------------------------------------------------
-        # Assay Families
-        # --------------------------------------------------
-
-        st.subheader("Assay Families")
-
-        if assay_family_counts:
-
-            assay_columns = st.columns(
-                min(len(assay_family_counts), 4)
+            render_section_title(
+                "Study Experimental Landscape",
+                "Observed assay families and experimental contexts across the study.",
             )
 
-            for index, (assay, count) in enumerate(
-                assay_family_counts.items()
-            ):
-
-                with assay_columns[
-                    index % len(assay_columns)
-                ]:
-
-                    st.metric(
-                        clean_ui_value(assay),
-                        clean_ui_value(count),
-                    )
-
-        else:
-
-            st.info(
-                "No assay-family information was observed."
+            assay_family_counts = get_value(
+                study_experimental_landscape,
+                "assay_family_counts",
+                {},
             )
 
-        # --------------------------------------------------
-        # Experimental Contexts
-        # --------------------------------------------------
-
-        st.subheader("Experimental Contexts")
-
-        if context_counts:
-
-            context_columns = st.columns(
-                min(len(context_counts), 4)
+            context_counts = get_value(
+                study_experimental_landscape,
+                "context_counts",
+                {},
             )
 
-            for index, (context, count) in enumerate(
-                context_counts.items()
-            ):
-
-                with context_columns[
-                    index % len(context_columns)
-                ]:
-
-                    st.metric(
-                        clean_ui_value(context),
-                        clean_ui_value(count),
-                    )
-
-        else:
-
-            st.info(
-                "No experimental-context labels were observed."
+            assay_context_counts = get_value(
+                study_experimental_landscape,
+                "assay_context_counts",
+                {},
             )
 
-        # --------------------------------------------------
-        # Assay × Context
-        # --------------------------------------------------
+            warnings = get_value(
+                study_experimental_landscape,
+                "warnings",
+                [],
+            )
 
-        st.subheader("Assay × Context")
+            # --------------------------------------------------
+            # Assay Families
+            # --------------------------------------------------
 
-        if assay_context_counts:
+            st.subheader("Assay Families")
 
-            for assay, contexts in assay_context_counts.items():
+            if assay_family_counts:
 
-                st.markdown(
-                    f"**{clean_ui_value(assay)}**"
+                assay_columns = st.columns(
+                    min(len(assay_family_counts), 4)
                 )
 
-                if contexts:
+                for index, (assay, count) in enumerate(
+                    assay_family_counts.items()
+                ):
 
-                    context_columns = st.columns(
-                        min(len(contexts), 4)
+                    with assay_columns[
+                        index % len(assay_columns)
+                    ]:
+
+                        st.metric(
+                            clean_ui_value(assay),
+                            clean_ui_value(count),
+                        )
+
+            else:
+
+                st.info(
+                    "No assay-family information was observed."
+                )
+
+            # --------------------------------------------------
+            # Experimental Contexts
+            # --------------------------------------------------
+
+            st.subheader("Experimental Contexts")
+
+            if context_counts:
+
+                context_columns = st.columns(
+                    min(len(context_counts), 4)
+                )
+
+                for index, (context, count) in enumerate(
+                    context_counts.items()
+                ):
+
+                    with context_columns[
+                        index % len(context_columns)
+                    ]:
+
+                        st.metric(
+                            clean_ui_value(context),
+                            clean_ui_value(count),
+                        )
+
+            else:
+
+                st.info(
+                    "No experimental-context labels were observed."
+                )
+
+            # --------------------------------------------------
+            # Assay × Context
+            # --------------------------------------------------
+
+            st.subheader("Assay × Context")
+
+            if assay_context_counts:
+
+                for assay, contexts in assay_context_counts.items():
+
+                    st.markdown(
+                        f"**{clean_ui_value(assay)}**"
                     )
 
-                    for index, (context, count) in enumerate(
-                        contexts.items()
-                    ):
+                    if contexts:
 
-                        with context_columns[
-                            index % len(context_columns)
-                        ]:
+                        context_columns = st.columns(
+                            min(len(contexts), 4)
+                        )
 
-                            st.metric(
-                                clean_ui_value(context),
-                                clean_ui_value(count),
-                            )
+                        for index, (context, count) in enumerate(
+                            contexts.items()
+                        ):
 
-                else:
+                            with context_columns[
+                                index % len(context_columns)
+                            ]:
 
-                    st.write(
-                        "No observed context labels."
-                    )
+                                st.metric(
+                                    clean_ui_value(context),
+                                    clean_ui_value(count),
+                                )
 
-        else:
+                    else:
 
-            st.info(
-                "No assay × context information was observed."
-            )
+                        st.write(
+                            "No observed context labels."
+                        )
 
-        # --------------------------------------------------
-        # Warnings
-        # --------------------------------------------------
+            else:
 
-        if warnings:
+                st.info(
+                    "No assay × context information was observed."
+                )
 
-            with st.expander(
-                "Landscape warnings",
-                expanded=False,
-            ):
+            # --------------------------------------------------
+            # Warnings
+            # --------------------------------------------------
 
-                for warning in warnings:
+            if warnings:
 
-                    st.warning(
-                        clean_ui_value(warning)
-                    )
+                with st.expander(
+                    "Landscape warnings",
+                    expanded=False,
+                ):
+
+                    for warning in warnings:
+
+                        st.warning(
+                            clean_ui_value(warning)
+                        )
 
 
 
@@ -3199,6 +3088,7 @@ def render_intelligence_details(result):
 def build_pdf(
     result,
     accession,
+    files="File listings not checked.",
 ):
     """
     Build a PDF inspection report.
@@ -3879,13 +3769,7 @@ def build_pdf(
     story.append(Paragraph("At a glance", section_style))
     modality = get_value(result, "modality_insight", None)
     compatible = get_value(modality, "rna_seq_compatible", None)
-    compatibility = (
-        "Yes — conventional bulk RNA-seq"
-        if compatible is True
-        else "No — use a different workflow"
-        if compatible is False
-        else "Uncertain — review the evidence"
-    )
+
     suitability = get_value(result, "suitability_insight", None)
     readiness = get_value(result, "reanalysis_readiness", None)
     record_counts = []
@@ -3941,14 +3825,32 @@ def build_pdf(
             else "Not reported"
         )
 
+    from rnaseq_nav.ui.workspace import decision, checks
+    from reportlab.platypus import PageBreak
+    verdict = decision(result)
+    story.append(Paragraph(escape(verdict["Bulk assessment"]), heading_style))
+    story.append(Paragraph("Conventional bulk RNA-seq compatible? " +
+                           {"yes": "Yes", "review": "Uncertain"}.get(verdict["tone"], "No"), body_style))
     add_table([
         ("Input record", f"{input_accession} ({input_record_type})"),
         ("Dataset title", title),
-        ("Bulk RNA-seq compatibility", compatibility),
-        ("Suitability", get_value(suitability, "overall", "Not assessed")),
-        ("Reanalysis readiness", get_value(readiness, "verdict", "Not assessed")),
+        ("Assay", verdict["Assay"]),
+        ("Bulk RNA-seq compatibility", verdict["Bulk assessment"]),
+        ("Suitability", verdict["Suitability"]),
+        ("Reanalysis readiness", verdict["Readiness"]),
         ("Records retrieved", "; ".join(record_counts)),
+        ("Raw files", files),
+        ("Next step", verdict["Next step"]),
     ])
+    story.append(Paragraph("This screen uses repository metadata. A representative library may not describe the full study. Read quality has not been assessed.", body_style))
+    story.append(Paragraph("Evidence to review", heading_style))
+    for reason in (get_value(modality, "observed_evidence", []) or [])[:3]:
+        story.append(Paragraph(escape(_format_report_value(reason)), body_style))
+    if verdict["tone"] == "other":
+        story.append(Paragraph("A specialised assay may still be useful for its intended purpose.", body_style))
+    story.append(PageBreak())
+    story.append(Paragraph("Before choosing a comparison", section_style))
+    add_table([(r["Field"], str(r["Scout summary"]) + " | Check " + r["Where to check"].lower()) for r in checks(result)])
     if summary and summary != "—":
         story.append(Paragraph("Summary", heading_style))
         story.append(Paragraph(escape(_format_report_value(summary)).replace("\n", "<br/>"), body_style))
@@ -4253,7 +4155,7 @@ def build_pdf(
     compatible = get_value(modality, "rna_seq_compatible", None)
     add_evidence_section("Sequencing modality", [
         ("Modality", get_value(modality, "modality", "")),
-        ("Conventional bulk RNA-seq compatible", "Yes" if compatible is True else "No" if compatible is False else "Uncertain"),
+        ("Conventional bulk RNA-seq compatible", {"yes": "Yes", "review": "Uncertain"}.get(verdict["tone"], "No")),
         ("Rationale", get_value(modality, "rationale", "")),
         ("Warnings", get_value(modality, "warnings", [])),
     ])
@@ -4436,221 +4338,97 @@ usage_tracker = UsageTracker(
     turso_auth_token=_turso_token or None,
 )
 
-render_html(
-    """
-    <div class="scout-hero">
-        <div class="scout-hero-left">
-            <div class="scout-hero-logo">
-                <svg viewBox="0 0 80 90" width="48" height="54"
-                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M18 8 C58 25, 58 65, 18 82"
-                          fill="none" stroke="#1768c8" stroke-width="5"/>
-                    <path d="M58 8 C18 25, 18 65, 58 82"
-                          fill="none" stroke="#1768c8" stroke-width="5"/>
-                    <line x1="27" y1="18" x2="49" y2="25"
-                          stroke="#1768c8" stroke-width="3"/>
-                    <line x1="22" y1="32" x2="54" y2="39"
-                          stroke="#1768c8" stroke-width="3"/>
-                    <line x1="22" y1="48" x2="54" y2="41"
-                          stroke="#1768c8" stroke-width="3"/>
-                    <line x1="27" y1="64" x2="49" y2="57"
-                          stroke="#1768c8" stroke-width="3"/>
-                    <path d="M48 50 C61 37, 73 39, 75 37
-                             C72 54, 62 67, 45 67
-                             C47 60, 47 55, 48 50Z"
-                          fill="#4a9d43"/>
-                    <path d="M45 67 C52 59, 59 51, 70 42"
-                          fill="none" stroke="#2e7734" stroke-width="2"/>
-                </svg>
-            </div>
-            <div>
-                <div class="scout-brand">RNASeq <span>Scout</span></div>
-                <div class="scout-tagline">
-                    Explore&nbsp;&nbsp;•&nbsp;&nbsp;Interpret&nbsp;&nbsp;•&nbsp;&nbsp;Plan&nbsp;&nbsp;•&nbsp;&nbsp;Accelerate
-                </div>
-            </div>
-        </div>
-        <div class="scout-hero-message">
-            <div class="scout-hero-message-title">
-                From public sequencing data to evidence-aware analysis plans
-            </div>
-            <div class="scout-hero-message-text">
-                Inspect SRA and GEO records, separate observed evidence from
-                unresolved information, and build defensible downstream workflows.
-            </div>
-        </div>
-    </div>
-    """
-)
-
-st.caption("RNASeq Scout 0.1.0 · Metadata and publication update: 2026-12-06")
-
-# Public usage counters, shown directly beneath the hero.
-try:
-    _usage_counts = usage_tracker.detailed_summary()
-    st.caption(
-        f"Usage statistics · Backend: {usage_tracker.backend_label}"
-    )
-    _usage_columns = st.columns(4)
-    _usage_columns[0].metric(
-        "Total inspections", _usage_counts["total_inspections"]
-    )
-    _usage_columns[1].metric(
-        "Successful", _usage_counts["successful_inspections"]
-    )
-    _usage_columns[2].metric(
-        "Failed", _usage_counts["failed_inspections"]
-    )
-    _usage_columns[3].metric(
-        "Unique accessions", _usage_counts["unique_accessions"]
-    )
-except Exception as _usage_error:
-    st.warning(
-        "Usage statistics are temporarily unavailable. "
-        "Dataset inspection can continue."
-    )
-
-render_html(
-    """
-    <div class="scout-capabilities">
-        <div class="scout-capability">
-            <div class="scout-capability-number">01</div>
-            <div class="scout-capability-title">Metadata processing</div>
-        </div>
-        <div class="scout-capability">
-            <div class="scout-capability-number">02</div>
-            <div class="scout-capability-title">Evidence interpretation</div>
-        </div>
-        <div class="scout-capability">
-            <div class="scout-capability-number">03</div>
-            <div class="scout-capability-title">Suitability assessment</div>
-        </div>
-        <div class="scout-capability">
-            <div class="scout-capability-number">04</div>
-            <div class="scout-capability-title">Reanalysis readiness</div>
-        </div>
-        <div class="scout-capability">
-            <div class="scout-capability-number">05</div>
-            <div class="scout-capability-title">Analysis planning</div>
-        </div>
-    </div>
-    """
-)
-
-render_html(
-    """
-    <div class="scout-section-heading">Inspect public sequencing data</div>
-    <div class="scout-section-subtitle">
-        Explore one dataset in detail or process a small batch through the same
-        evidence-aware pipeline.
-    </div>
-    """
-)
-
-# ----------------------------------------------------------
-# NCBI Configuration
-# ----------------------------------------------------------
-#
-# The email is used internally only. It is not displayed in
-# the Streamlit UI.
-#
-
 NCBI_EMAIL = os.environ.get(
     "NCBI_EMAIL",
     "gshankar.bbaul@gmail.com",
 )
 
-# ----------------------------------------------------------
-# Usage Tracking
-# ----------------------------------------------------------
+from rnaseq_nav.ui import workspace as desk
+import hashlib
+import tempfile
 
-usage_tracker = UsageTracker()
+st.markdown(desk.STYLE, unsafe_allow_html=True)
+st.markdown('<div class="sc-brand">RNASeq Scout</div><div class="sc-note">Can I use this dataset for bulk RNA-seq analysis?</div>', unsafe_allow_html=True)
+with st.sidebar:
+    st.subheader("Reading your result")
+    st.write("**Compatibility** checks the type of library.")
+    st.write("**Suitability** considers whether the available evidence supports reuse.")
+    st.write("**Readiness** highlights what you still need to verify.")
+    st.caption("A compatible library can still lack the sample information needed for a comparison.")
+    st.markdown("[Source code and documentation](https://github.com/Gsinfobuild/RNASeq-Scout)")
+    with st.expander("Usage statistics"):
+        try:
+            counts = usage_tracker.detailed_summary()
+            for key in ("total_inspections", "successful_inspections", "failed_inspections", "unique_accessions"):
+                st.write(key.replace("_", " ").capitalize(), counts[key])
+        except Exception:
+            st.caption("Usage statistics unavailable.")
 
-# ----------------------------------------------------------
-# Primary workspace
-# ----------------------------------------------------------
-
-workspace_left, workspace_right = st.columns(
-    [1.15, 1],
-    gap="large",
-)
-
-with workspace_left:
+mode = st.radio("Workspace", ["Inspect", "Compare", "Discover"], horizontal=True, key="workspace_mode")
+inspect_clicked = batch_clicked = False
+if mode == "Discover":
+    desk.discover(st, NCBI_EMAIL)
+if mode == "Inspect":
     with st.container(border=True):
-        render_html(
-            """
-            <div class="scout-card-content">
-                <div class="scout-card-title">Inspect a public dataset</div>
-                <div class="scout-card-description">
-                    Enter one SRA or GEO accession to retrieve normalized metadata,
-                    experimental evidence, suitability, reanalysis readiness,
-                    and an evidence-constrained analysis plan.
-                </div>
-                <div class="scout-supported">
-                    <strong>Supported:</strong>
-                    SRR · SRX · SRP · ERR · ERX · ERP · DRR · DRX · DRP · GSE
-                </div>
-            </div>
-            """
-        )
+        st.subheader("Check one SRA or GEO accession")
+        st.caption("Enter a run, experiment, study or GEO series. Scout reads public records without downloading sequencing reads.")
+        st.session_state.setdefault("accession_entry", st.session_state.get("chosen_accession", ""))
+        accession = st.text_input("Accession", key="accession_entry", placeholder="For example, SRR17730393 or GSE135553")
+        st.session_state["chosen_accession"] = accession
+        with st.expander("Inspection options · linked records, samples and FASTQ files"):
+            for option, default in {"extra_links": False, "extra_samples": False,
+                                    "sample_limit": 500, "experiment_limit": 500, "extra_files": False}.items():
+                st.session_state.setdefault(option, st.session_state.get("_saved_" + option, default))
+            st.caption("Optional lookups take longer. For GEO, Scout follows sample links to SRA where available.")
+            study_accession_prefixes = (
+                "SRR", "SRX", "SRP", "ERR", "ERX", "ERP", "DRR", "DRX", "DRP", "GSE",
+            )
+            explore_linked_records = st.checkbox(
+                "Also explore linked SRA experiments and runs",
+                key="extra_links",
+                disabled=not accession.strip().upper().startswith(
+                    study_accession_prefixes
+                ),
+                help=(
+                    "Follow the parent study or GEO sample links. Scout examines up to "
+                    "500 records. Some links may be missing."
+                ),
+            )
+            include_study_biosamples = st.checkbox(
+                "Retrieve BioSample attributes across this study",
+                key="extra_samples",
+                disabled=not accession.strip().upper().startswith(study_accession_prefixes),
+                help=(
+                    "Optional sample-level retrieval. For a run or experiment, Scout "
+                    "follows its parent study and retrieves BioSamples from up to "
+                    "500 experiments. This can take longer."
+                ),
+            )
 
-        accession = st.text_input(
-            "Dataset accession",
-            value="SRR17730393",
-            placeholder="e.g. SRR17730393 or GSE135553",
-            label_visibility="collapsed",
-        )
-
-        sra_accession_prefixes = (
-            "SRR", "SRX", "SRP",
-            "ERR", "ERX", "ERP",
-            "DRR", "DRX", "DRP",
-        )
-        explore_linked_records = st.checkbox(
-            "Also explore linked SRA experiments and runs",
-            value=False,
-            disabled=not accession.strip().upper().startswith(
-                sra_accession_prefixes
-            ),
-            help=(
-                "Optional lookup through the parent study. Scout displays up to "
-                "500 experiments; complete link coverage is not guaranteed."
-            ),
-        )
-        study_accession_prefixes = sra_accession_prefixes + ("GSE",)
-        include_study_biosamples = st.checkbox(
-            "Retrieve BioSample attributes across this study",
-            value=False,
-            disabled=not accession.strip().upper().startswith(study_accession_prefixes),
-            help=(
-                "Optional sample-level retrieval. For a run or experiment, Scout "
-                "follows its parent study and retrieves BioSamples from up to "
-                "500 experiments. This can take longer."
-            ),
-        )
-
-        study_biosample_limit = st.select_slider(
-            "Study BioSample retrieval cap",
-            options=[100, 250, 500],
-            value=500,
-            disabled=not include_study_biosamples,
-            help="Maximum study experiments used for optional sample-level evidence.",
-        )
-        linked_record_limit = st.select_slider(
-            "Linked experiment retrieval cap",
-            options=[100, 250, 500],
-            value=500,
-            disabled=not explore_linked_records,
-            help="Maximum linked experiments to retrieve and show.",
-        )
-        check_fastq_files = st.checkbox(
-            "Check ENA FASTQ file listings and draft a sample sheet",
-            value=False,
-            help="Looks up repository file URLs, reported checksums and sizes. It does not download or quality-check reads.",
-        )
-
+            study_biosample_limit = st.select_slider(
+                "Study BioSample retrieval cap",
+                key="sample_limit",
+                options=[100, 250, 500],
+                disabled=not include_study_biosamples,
+                help="Maximum study experiments used for optional sample-level evidence.",
+            )
+            linked_record_limit = st.select_slider(
+                "Linked experiment retrieval cap",
+                key="experiment_limit",
+                options=[100, 250, 500],
+                disabled=not explore_linked_records,
+                help="Maximum linked experiments to retrieve and show.",
+            )
+            check_fastq_files = st.checkbox(
+                "Check ENA FASTQ file listings and draft a sample sheet",
+                key="extra_files",
+                help="Looks up repository file URLs, reported checksums and sizes. It does not download or quality-check reads.",
+            )
+            for option in ("extra_links", "extra_samples", "sample_limit", "experiment_limit", "extra_files"):
+                st.session_state["_saved_" + option] = st.session_state[option]
+            explore_linked_records = explore_linked_records and accession.strip().upper().startswith(study_accession_prefixes)
         inspect_button_clicked = st.button(
-            "Inspect Dataset",
+            "Assess dataset",
             type="primary",
             width="stretch",
         )
@@ -4675,27 +4453,13 @@ with workspace_left:
             )
         )
 
-with workspace_right:
+if mode == "Compare":
     with st.container(border=True):
-        render_html(
-            """
-            <div class="scout-card-content">
-                <div class="scout-card-title">Batch inspection</div>
-                <div class="scout-card-description">
-                    Inspect up to 50 GEO or SRA accessions together using the
-                    same production BatchExecutor and evidence-aware pipeline.
-                </div>
-                <div class="scout-supported">
-                    <strong>Input:</strong> up to 50 accessions, one per line.
-                    Duplicates are removed automatically.
-                </div>
-            </div>
-            """
-        )
-
+        st.subheader("Compare up to 50 accessions")
+        st.caption("Enter one accession per line or separate them with commas. Duplicates are removed. Use Inspect for optional sample and file checks.")
+        st.session_state.setdefault("batch_accessions", st.session_state.get("last_batch_input", ""))
         batch_input = st.text_area(
             "Batch accessions",
-            value="",
             height=280,
             placeholder=(
                 "Enter one accession per line (maximum 50 unique accessions)\n"
@@ -4708,73 +4472,14 @@ with workspace_right:
         )
 
         batch_clicked = st.button(
-            "Run Batch Inspection",
-            type="secondary",
+            "Compare datasets",
+            type="primary",
             width="stretch",
             key="run_batch_analysis",
         )
 
-# ----------------------------------------------------------
-# What RNASeq Scout provides
-# ----------------------------------------------------------
-
-render_html(
-    """
-    <div class="scout-provides">
-        <div class="scout-section-heading">Why RNASeq Scout?</div>
-        <div class="scout-section-subtitle">
-            The workflow keeps evidence, uncertainty, and downstream decisions
-            distinct so users can see what the public record supports.
-        </div>
-        <div class="scout-provides-grid">
-            <div class="scout-provides-card">
-                <div class="scout-provides-title">Know what is present</div>
-                <div class="scout-provides-text">
-                    Start from normalized dataset, experiment, sequencing, and
-                    repository information.
-                </div>
-            </div>
-            <div class="scout-provides-card">
-                <div class="scout-provides-title">Separate evidence from gaps</div>
-                <div class="scout-provides-text">
-                    Observed evidence and unresolved information remain distinct
-                    instead of being silently inferred.
-                </div>
-            </div>
-            <div class="scout-provides-card">
-                <div class="scout-provides-title">Assess dataset fit</div>
-                <div class="scout-provides-text">
-                    Suitability is presented as an evidence-based assessment,
-                    not an unsupported certainty score.
-                </div>
-            </div>
-            <div class="scout-provides-card">
-                <div class="scout-provides-title">Identify what is missing</div>
-                <div class="scout-provides-text">
-                    Reanalysis readiness highlights missing or unestablished
-                    experimental design information.
-                </div>
-            </div>
-            <div class="scout-provides-card">
-                <div class="scout-provides-title">Build defensible workflows</div>
-                <div class="scout-provides-text">
-                    Analysis planning is constrained by the available modality
-                    and experimental evidence.
-                </div>
-            </div>
-        </div>
-    </div>
-    """
-)
-
-# ----------------------------------------------------------
-# Batch execution
-# ----------------------------------------------------------
-#
-# The production BatchExecutor logic is preserved below.
-# Only its landing-page placement has changed.
-#
-
+        st.session_state["last_batch_input"] = batch_input
+        st.caption("Download your comparison before closing the session. Batch checkpoints are temporary.")
 if batch_clicked:
 
     # ------------------------------------------------------
@@ -4847,10 +4552,11 @@ if batch_clicked:
     # Batch output directory
     # ------------------------------------------------------
 
-    batch_output_dir = (
-        PROJECT_ROOT / ".streamlit_batch_output"
-    )
 
+    digest = hashlib.sha256("\n".join(unique_accessions).encode()).hexdigest()
+    if "_batch_root" not in st.session_state:
+        st.session_state["_batch_root"] = tempfile.TemporaryDirectory(prefix="scout-")
+    batch_output_dir = Path(st.session_state["_batch_root"].name) / digest
     batch_output_dir.mkdir(
         parents=True,
         exist_ok=True,
@@ -4929,159 +4635,13 @@ if batch_clicked:
         # Usage telemetry must never prevent scientific results displaying.
         pass
 
-    # ------------------------------------------------------
-    # Batch summary
-    # ------------------------------------------------------
+    st.session_state["_last_batch"] = batch_output_dir
+    st.session_state["_batch_errors"] = [(item.accession, item.error) for item in batch_result.items if not item.success]
 
-    st.success(
-        "Batch analysis completed."
-    )
-
-
-    metric_columns = st.columns(5)
-
-    metric_columns[0].metric(
-        "Submitted",
-        len(raw_accessions),
-    )
-
-    metric_columns[1].metric(
-        "Unique",
-        len(unique_accessions),
-    )
-
-    metric_columns[2].metric(
-        "Successful",
-        batch_result.successful,
-    )
-
-    metric_columns[3].metric(
-        "Failed",
-        batch_result.failed,
-    )
-
-    metric_columns[4].metric(
-        "Skipped",
-        batch_result.skipped,
-    )
-
-
-    # ------------------------------------------------------
-    # Batch result table
-    # ------------------------------------------------------
-
-    try:
-
-        import pandas as pd
-
-        summary_path = Path(
-            config.summary_csv_path
-        )
-
-        if summary_path.exists():
-
-            summary_df = pd.read_csv(
-                summary_path
-            )
-
-            display_columns = [
-                "accession",
-                "database",
-                "accession_type",
-                "success",
-                "modality",
-                "library_strategy",
-                "suitability",
-                "reanalysis_readiness",
-                "status",
-            ]
-
-            available_columns = [
-                column
-                for column in display_columns
-                if column in summary_df.columns
-            ]
-
-            st.subheader(
-                "Batch Results"
-            )
-
-            st.dataframe(
-                summary_df[available_columns],
-                width="stretch",
-                hide_index=True,
-            )
-
-            # --------------------------------------------------
-            # Download CSV
-            # --------------------------------------------------
-
-            csv_data = summary_df.to_csv(
-                index=False
-            )
-
-            st.download_button(
-                "⬇ Download Batch CSV",
-                data=csv_data,
-                file_name="rnaseq_scout_batch_summary.csv",
-                mime="text/csv",
-                width="stretch",
-                key="download_batch_csv",
-            )
-
-
-    except Exception as exc:
-
-        st.warning(
-            "Batch inspection completed, but its summary could not be displayed."
-        )
-        with st.expander("Technical details (for troubleshooting)"):
-            st.code(f"{type(exc).__name__}: {exc}")
-
-
-    # ------------------------------------------------------
-    # Individual failures
-    # ------------------------------------------------------
-
-    failures = [
-        item
-        for item in batch_result.items
-        if not item.success
-    ]
-
-    if failures:
-
-        st.subheader(
-            "Batch Failures"
-        )
-
-        for item in failures:
-
-            st.error(
-                f"{item.accession}: "
-                f"{item.error or 'Unknown error'}"
-            )
-
-
-    # ------------------------------------------------------
-    # Checkpoint information
-    # ------------------------------------------------------
-
-    st.caption(
-        "Batch checkpoint: "
-        f"{config.checkpoint_path}"
-    )
-
-
-# ==========================================================
-# End Batch Analysis
-# ==========================================================
-
-
-# ==========================================================
-# Inspection
-# ==========================================================
-
+if mode == "Compare" and "_last_batch" in st.session_state:
+    for code, error in st.session_state["_batch_errors"]:
+        st.error(f"{code} · {error or 'Inspection failed'}")
+    desk.compare(st, st.session_state["_last_batch"])
 if inspect_clicked:
 
     accession = accession.strip().upper()
@@ -5204,14 +4764,13 @@ if inspect_clicked:
     # ------------------------------------------------------
 
     try:
-        usage_tracker.record_success(accession, source="single")
+        if not reuse_cached_result:
+            usage_tracker.record_success(accession, source="single")
     except Exception:
         pass
 
 
-    st.success(
-        f"Dataset information retrieved for {accession}"
-    )
+
 
     # Optional linked-record retrieval must not invalidate a
     # successful standard inspection if the additional lookup fails.
@@ -5242,7 +4801,7 @@ if inspect_clicked:
                     text=f"{stage} ({completed}/{total})",
                 )
         with st.spinner("Exploring linked SRA records through the parent study..."):
-            if cached_linked is None:
+            if cached_linked is None and not cached_linked_error:
                 try:
                     linked_records_result = navigator.discovery.fetch_linked_sra_records(
                         accession,
@@ -5263,80 +4822,9 @@ if inspect_clicked:
     # Inspection Summary
     # ======================================================
 
-    render_inspection_summary(result)
     for retrieval_warning in get_value(result, "retrieval_warnings", []) or []:
         st.warning(str(retrieval_warning))
     sample_evidence_rows = get_value(result, "sample_design_evidence", []) or []
-    if sample_evidence_rows:
-        with st.expander("Sample-by-sample design evidence", expanded=True):
-            st.caption("Scout fields are read-only. Add your independent labels and evidence in the reviewer columns; these entries are exported separately and do not alter Scout's result.")
-            reviewer_rows = []
-            for row in sample_evidence_rows:
-                reviewer_row = {key: value for key, value in row.items() if key != "source_fields"}
-                reviewer_row.update({
-                    "reviewer_condition": "",
-                    "reviewer_control": "",
-                    "reviewer_treatment": "",
-                    "reviewer_time_point": "",
-                    "reviewer_replicate_status": "",
-                    "reviewer_evidence_note": "",
-                    "reviewer_id": "",
-                    "review_complete": False,
-                })
-                reviewer_rows.append(reviewer_row)
-            review_frame = pd.DataFrame(reviewer_rows)
-            scout_columns = [column for column in review_frame.columns if not column.startswith("reviewer_") and column != "review_complete"]
-            editable_review = st.data_editor(
-                review_frame,
-                key=f"human_review_{st.session_state.get('_scout_inspection_run_id', 'current')}",
-                disabled=scout_columns,
-                num_rows="fixed",
-                use_container_width=True,
-                hide_index=True,
-                column_config={
-                    "reviewer_condition": st.column_config.TextColumn("Reviewer condition"),
-                    "reviewer_control": st.column_config.TextColumn("Reviewer control"),
-                    "reviewer_treatment": st.column_config.TextColumn("Reviewer treatment"),
-                    "reviewer_time_point": st.column_config.TextColumn("Reviewer time point"),
-                    "reviewer_replicate_status": st.column_config.TextColumn("Reviewer replicate status"),
-                    "reviewer_evidence_note": st.column_config.TextColumn("Reviewer evidence note", width="large"),
-                    "reviewer_id": st.column_config.TextColumn("Reviewer ID"),
-                    "review_complete": st.column_config.CheckboxColumn("Reviewed"),
-                },
-            )
-            review_csv = editable_review.to_csv(index=False)
-            review_json = editable_review.to_json(orient="records", indent=2, force_ascii=False)
-            download_cols = st.columns(2)
-            download_cols[0].download_button("Download review worksheet (CSV)", review_csv,
-                                             file_name=f"{accession}_human_review.csv", mime="text/csv")
-            download_cols[1].download_button("Download review worksheet (JSON)", review_json,
-                                             file_name=f"{accession}_human_review.json", mime="application/json")
-
-    ledger_rows = get_value(result, "evidence_ledger", []) or []
-    if ledger_rows:
-        with st.expander("Source-linked evidence ledger", expanded=False):
-            st.caption("Observed repository fields and Scout interpretations are labelled separately. Source links open the corresponding public record where possible.")
-            st.dataframe(
-                ledger_rows,
-                use_container_width=True,
-                hide_index=True,
-                column_config={"source_url": st.column_config.LinkColumn("Source record", display_text="Open source")},
-            )
-            ledger_frame = pd.DataFrame(ledger_rows)
-            ledger_download_cols = st.columns(2)
-            ledger_download_cols[0].download_button("Download evidence ledger (CSV)", ledger_frame.to_csv(index=False),
-                                                     file_name=f"{accession}_evidence_ledger.csv", mime="text/csv")
-            ledger_download_cols[1].download_button("Download evidence ledger (JSON)", json.dumps(ledger_rows, indent=2, ensure_ascii=False),
-                                                     file_name=f"{accession}_evidence_ledger.json", mime="application/json")
-
-    completeness = get_value(result, "metadata_completeness", {}) or {}
-    completeness_rows = completeness.get("checks", []) if isinstance(completeness, dict) else []
-    if completeness_rows:
-        with st.expander("Metadata completeness checklist", expanded=False):
-            st.caption(completeness.get("notice", "Planning checklist; not a formal compliance score."))
-            st.dataframe(completeness_rows, use_container_width=True, hide_index=True)
-            st.download_button("Download metadata checklist (CSV)", pd.DataFrame(completeness_rows).to_csv(index=False),
-                               file_name=f"{accession}_metadata_checklist.csv", mime="text/csv")
 
 
     # ======================================================
@@ -5351,1634 +4839,1728 @@ if inspect_clicked:
 
     validation = result.validation
 
-    # ======================================================
-    # Optional Linked SRA Records
-    # ======================================================
 
-    if explore_linked_records:
-        render_section_title(
-            "Linked SRA Records",
-            "Experiment and run records retrieved through the parent study.",
-        )
-
-        if linked_records_error:
-            st.warning(
-                "The main dataset inspection succeeded, but linked-record "
-                "discovery could not be completed."
-            )
-            with st.expander("Linked-record troubleshooting details"):
-                st.code(linked_records_error)
-
-        elif linked_records_result is not None:
-            linked = linked_records_result
-
-            st.caption(
-                f"Starting accession: {linked['starting_accession']} · "
-                f"Parent study: {linked['study_accession']} · "
-                f"Retrieval scope: {linked.get('retrieval_scope', 'parent_study')}"
-            )
-
-            metric_cols = st.columns(2)
-            metric_cols[0].metric(
-                "Experiments retrieved",
-                linked["experiment_count"],
-            )
-            metric_cols[1].metric(
-                "Unique runs retrieved",
-                linked["run_count"] if linked["run_count"] is not None else "Unknown",
-
-            )
-
-            if linked.get("retrieval_errors"):
-                st.warning("Some GEO-to-SRA links could not be retrieved. Counts describe retrieved records only.")
-                with st.expander("Link retrieval details"):
-                    st.json(linked["retrieval_errors"])
-            rows = []
-            for record in linked["experiments"]:
-                runs = getattr(record, "run_accessions", []) or []
-                rows.append({
-                    "Experiment accession": (
-                        getattr(record, "experiment_accession", "") or "—"
-                    ),
-                    "Experiment title": (
-                        getattr(record, "experiment_title", "") or "—"
-                    ),
-                    "Organism": getattr(record, "organism", "") or "—",
-                    "Library strategy": (
-                        getattr(record, "library_strategy", "") or "—"
-                    ),
-                    "Sample accession": (
-                        getattr(record, "sample_accession", "") or "—"
-                    ),
-                    "BioSample": (
-                        getattr(record, "biosample_accession", "") or "—"
-                    ),
-                    "Run accessions": ", ".join(str(run) for run in runs) or "—",
-                })
-
-            if rows:
-                page_size = 50
-                page_count = max(1, (len(rows) + page_size - 1) // page_size)
-                page_key = f"linked_page_{st.session_state.get('_scout_inspection_run_id', 'current')}"
-                linked_page = st.number_input(
-                    f"Page of linked experiments (showing {page_size} per page)",
-                    min_value=1,
-                    max_value=page_count,
-                    value=min(int(st.session_state.get(page_key, 1)), page_count),
-                    step=1,
-                    key=page_key,
-                )
-                start = (int(linked_page) - 1) * page_size
-                st.caption(f"Showing experiments {start + 1}–{min(start + page_size, len(rows))} of {len(rows)} retrieved.")
-                st.dataframe(
-                    rows[start:start + page_size],
-                    use_container_width=True,
+    st.subheader(f"Assessment · {accession}")
+    if linked_records_error:
+        st.warning("Linked records could not be retrieved. The main assessment is available. See Study & samples for details.")
+    elif linked_records_result and (linked_records_result.get("truncated") or linked_records_result.get("retrieval_errors")):
+        st.warning("Linked study coverage is partial. See Study & samples before applying this result to the whole study.")
+    tabs = st.tabs(["Overview", "Study & samples", "Sequencing", "Experimental design",
+                    "Suitability & readiness", "Data & plan", "Evidence & export"])
+    preflight_rows = []
+    with tabs[0]:
+        overview_slot = st.container()
+        quick_exports = st.container()
+    with overview_slot:
+        file_slot = desk.overview(st, result)
+    with tabs[1]:
+        desk.relationships(st, result, linked_records_result)
+    with tabs[3]:
+        desk.sample_groups(st, sample_evidence_rows)
+    with tabs[4]:
+        desk.guidance(st, result)
+    with tabs[5]:
+        if not check_fastq_files:
+            st.info("To check raw file listings and prepare a sample sheet, enable ENA lookup under Inspection options.")
+    with tabs[6]:
+        st.caption("Scout annotations are automated. Worksheet edits are exported separately and do not constitute independent validation of the report.")
+    with tabs[3]:
+        if sample_evidence_rows:
+            with st.expander("Sample-by-sample design evidence", expanded=True):
+                st.caption("Scout fields are read-only. Add your independent labels and evidence in the reviewer columns; these entries are exported separately and do not alter Scout's result.")
+                reviewer_rows = []
+                for row in sample_evidence_rows:
+                    reviewer_row = {key: value for key, value in row.items() if key != "source_fields"}
+                    reviewer_row.update({
+                        "reviewer_condition": "",
+                        "reviewer_control": "",
+                        "reviewer_treatment": "",
+                        "reviewer_time_point": "",
+                        "reviewer_replicate_status": "",
+                        "reviewer_evidence_note": "",
+                        "reviewer_id": "",
+                        "review_complete": False,
+                    })
+                    reviewer_rows.append(reviewer_row)
+                review_frame = pd.DataFrame(reviewer_rows)
+                scout_columns = [column for column in review_frame.columns if not column.startswith("reviewer_") and column != "review_complete"]
+                editable_review = st.data_editor(
+                    review_frame,
+                    key=f"human_review_{st.session_state.get('_scout_inspection_run_id', 'current')}",
+                    disabled=scout_columns,
+                    num_rows="fixed",
+                    width="stretch",
                     hide_index=True,
+                    column_config={
+                        "reviewer_condition": st.column_config.TextColumn("Reviewer condition"),
+                        "reviewer_control": st.column_config.TextColumn("Reviewer control"),
+                        "reviewer_treatment": st.column_config.TextColumn("Reviewer treatment"),
+                        "reviewer_time_point": st.column_config.TextColumn("Reviewer time point"),
+                        "reviewer_replicate_status": st.column_config.TextColumn("Reviewer replicate status"),
+                        "reviewer_evidence_note": st.column_config.TextColumn("Reviewer evidence note", width="large"),
+                        "reviewer_id": st.column_config.TextColumn("Reviewer ID"),
+                        "review_complete": st.column_config.CheckboxColumn("Reviewed"),
+                    },
                 )
-            else:
-                st.info(
-                    "No experiment records were returned for this parent study."
+                review_csv = editable_review.to_csv(index=False)
+                review_json = editable_review.to_json(orient="records", indent=2, force_ascii=False)
+                download_cols = st.columns(2)
+                download_cols[0].download_button("Download review worksheet (CSV)", review_csv,
+                                                 file_name=f"{accession}_human_review.csv", mime="text/csv")
+                download_cols[1].download_button("Download review worksheet (JSON)", review_json,
+                                                 file_name=f"{accession}_human_review.json", mime="application/json")
+
+    with tabs[6]:
+        ledger_rows = get_value(result, "evidence_ledger", []) or []
+        if ledger_rows:
+            with st.expander("Source-linked evidence ledger", expanded=False):
+                st.caption("Observed repository fields and Scout interpretations are labelled separately. Source links open the corresponding public record where possible.")
+                st.dataframe(
+                    ledger_rows,
+                    width="stretch",
+                    hide_index=True,
+                    column_config={"source_url": st.column_config.LinkColumn("Source record", display_text="Open source")},
+                )
+                ledger_frame = pd.DataFrame(ledger_rows)
+                ledger_download_cols = st.columns(2)
+                ledger_download_cols[0].download_button("Download evidence ledger (CSV)", ledger_frame.to_csv(index=False),
+                                                         file_name=f"{accession}_evidence_ledger.csv", mime="text/csv")
+                ledger_download_cols[1].download_button("Download evidence ledger (JSON)", json.dumps(ledger_rows, indent=2, ensure_ascii=False),
+                                                         file_name=f"{accession}_evidence_ledger.json", mime="application/json")
+
+        completeness = get_value(result, "metadata_completeness", {}) or {}
+        completeness_rows = completeness.get("checks", []) if isinstance(completeness, dict) else []
+        if completeness_rows:
+            with st.expander("Metadata completeness checklist", expanded=False):
+                st.caption(completeness.get("notice", "Planning checklist; not a formal compliance score."))
+                st.dataframe(completeness_rows, width="stretch", hide_index=True)
+                st.download_button("Download metadata checklist (CSV)", pd.DataFrame(completeness_rows).to_csv(index=False),
+                                   file_name=f"{accession}_metadata_checklist.csv", mime="text/csv")
+    with tabs[1]:
+        if explore_linked_records:
+            render_section_title(
+                "Linked SRA Records",
+                "Experiment and run records retrieved through the parent study.",
+            )
+
+            if linked_records_error:
+                st.warning(
+                    "The main dataset inspection succeeded, but linked-record "
+                    "discovery could not be completed."
+                )
+                with st.expander("Linked-record troubleshooting details"):
+                    st.code(linked_records_error)
+
+            elif linked_records_result is not None:
+                linked = linked_records_result
+
+                st.caption(
+                    f"Starting accession: {linked['starting_accession']} · "
+                    f"Parent study: {linked['study_accession']} · "
+                    f"Retrieval scope: {linked.get('retrieval_scope', 'parent_study')}"
                 )
 
-            if linked["truncated"]:
-                if linked.get("retrieval_scope") == "geo_sample_links":
-                    st.warning(
-                        f"GEO sample retrieval is limited to "
-                        f"{linked['max_records']} samples. Additional samples "
-                        "or linked experiments may be available."
+                metric_cols = st.columns(2)
+                metric_cols[0].metric(
+                    "Experiments retrieved",
+                    linked["experiment_count"],
+                )
+                metric_cols[1].metric(
+                    "Unique runs retrieved",
+                    linked["run_count"] if linked["run_count"] is not None else "Unknown",
+
+                )
+
+                if linked.get("retrieval_errors"):
+                    st.warning("Some GEO-to-SRA links could not be retrieved. Counts describe retrieved records only.")
+                    with st.expander("Link retrieval details"):
+                        st.json(linked["retrieval_errors"])
+                rows = []
+                for record in linked["experiments"]:
+                    runs = getattr(record, "run_accessions", []) or []
+                    rows.append({
+                        "Experiment accession": (
+                            getattr(record, "experiment_accession", "") or "—"
+                        ),
+                        "Experiment title": (
+                            getattr(record, "experiment_title", "") or "—"
+                        ),
+                        "Organism": getattr(record, "organism", "") or "—",
+                        "Library strategy": (
+                            getattr(record, "library_strategy", "") or "—"
+                        ),
+                        "Sample accession": (
+                            getattr(record, "sample_accession", "") or "—"
+                        ),
+                        "BioSample": (
+                            getattr(record, "biosample_accession", "") or "—"
+                        ),
+                        "Run accessions": ", ".join(str(run) for run in runs) or "—",
+                    })
+
+                if rows:
+                    page_size = 50
+                    page_count = max(1, (len(rows) + page_size - 1) // page_size)
+                    page_key = f"linked_page_{st.session_state.get('_scout_inspection_run_id', 'current')}"
+                    linked_page = st.number_input(
+                        f"Page of linked experiments (showing {page_size} per page)",
+                        min_value=1,
+                        max_value=page_count,
+                        value=min(int(st.session_state.get(page_key, 1)), page_count),
+                        step=1,
+                        key=page_key,
+                    )
+                    start = (int(linked_page) - 1) * page_size
+                    st.caption(f"Showing experiments {start + 1}–{min(start + page_size, len(rows))} of {len(rows)} retrieved.")
+                    st.dataframe(
+                        rows[start:start + page_size],
+                        width="stretch",
+                        hide_index=True,
                     )
                 else:
-                    st.warning(
-                        f"The display is limited to {linked['max_records']} "
-                        "experiments. Additional experiments may be available."
+                    st.info(
+                        "No experiment records were returned for this parent study."
                     )
 
-            if linked["study_retrieval_cap_reached"]:
-                st.warning(
-                    "The study retrieval reached its configured cap of "
-                    f"{linked['study_retrieval_limit']} records. "
-                    "Additional records may exist; this does not prove that "
-                    "the study contains more records."
+                if linked["truncated"]:
+                    if linked.get("retrieval_scope") == "geo_sample_links":
+                        st.warning(
+                            f"GEO sample retrieval is limited to "
+                            f"{linked['max_records']} samples. Additional samples "
+                            "or linked experiments may be available."
+                        )
+                    else:
+                        st.warning(
+                            f"The display is limited to {linked['max_records']} "
+                            "experiments. Additional experiments may be available."
+                        )
+
+                if linked["study_retrieval_cap_reached"]:
+                    st.warning(
+                        "The study retrieval reached its configured cap of "
+                        f"{linked['study_retrieval_limit']} records. "
+                        "Additional records may exist; this does not prove that "
+                        "the study contains more records."
+                    )
+
+                st.caption(
+                    "Counts cover only the retrieved subset, not the complete study or independent biological replicates. "
+                    "Complete coverage of all links shown by NCBI has not been verified."
                 )
 
-            st.caption(
-                "Counts cover only the retrieved subset, not the complete study or independent biological replicates. "
-                "Complete coverage of all links shown by NCBI has not been verified."
+
+        # ======================================================
+        # FASTQ Preflight and Draft Analysis Handoff
+        # ======================================================
+
+    with tabs[5]:
+        if check_fastq_files:
+            render_section_title(
+                "FASTQ preflight and draft sample sheet",
+                "Repository-reported file listings, checksums, sizes, and a starting nf-core/rnaseq sample sheet.",
             )
+            run_records = list(get_value(linked_records_result, "experiments", []) or [])
+            if not run_records:
+                run_records = list(get_value(get_value(result, "experiment_at_glance", None), "study_experiments", []) or [])
+            run_accessions = list(dict.fromkeys(
+                str(run).strip().upper()
+                for record in run_records
+                for run in (get_value(record, "run_accessions", []) or [])
+                if str(run).strip()
+            ))
+            direct_run = get_value(get_value(get_value(result, "metadata", None), "run", None), "accession", "")
+            if direct_run and direct_run not in run_accessions:
+                run_accessions.insert(0, str(direct_run).strip().upper())
+            if not run_accessions:
+                st.info("No run accessions were available for an ENA FASTQ lookup. Try linked-record retrieval for a study accession.")
+            else:
+                st.caption(f"Checking ENA file listings for {len(run_accessions)} run(s). This checks repository metadata only; it does not download files or run read-quality checks.")
+                try:
+                    with st.spinner("Checking ENA FASTQ file listings..."):
+                        file_report = _cached_ena_file_report(tuple(run_accessions))
+                    draft_rows, preflight_rows = build_sample_sheet(result, file_report, linked_records=linked_records_result)
+                    if preflight_rows:
+                        st.dataframe(preflight_rows, width="stretch", hide_index=True)
+                        st.download_button(
+                            "Download FASTQ preflight report (CSV)",
+                            pd.DataFrame(preflight_rows).to_csv(index=False),
+                            file_name=f"{accession}_fastq_preflight.csv",
+                            mime="text/csv",
+                        )
+                    st.warning("Draft only: confirm sample identity, file pairing, strandedness, reference genome, and access from the machine that will run the workflow. The listed MD5 values are supplied by ENA and have not been checked against downloaded files.")
+                    if draft_rows:
+                        edited_sample_sheet = st.data_editor(
+                            pd.DataFrame(draft_rows),
+                            key=f"sample_sheet_{st.session_state.get('_scout_inspection_run_id', 'current')}",
+                            num_rows="fixed",
+                            width="stretch",
+                            hide_index=True,
+                            column_config={
+                                "sample": st.column_config.TextColumn("sample", required=True),
+                                "fastq_1": st.column_config.TextColumn("fastq_1", required=True, width="large"),
+                                "fastq_2": st.column_config.TextColumn("fastq_2", width="large"),
+                                "strandedness": st.column_config.SelectboxColumn("strandedness", options=["auto", "forward", "reverse", "unstranded"], required=True),
+                            },
+                        )
+                        st.download_button(
+                            "Download draft sample sheet (CSV)",
+                            edited_sample_sheet.to_csv(index=False),
+                            file_name=f"{accession}_nfcore_rnaseq_samplesheet.csv",
+                            mime="text/csv",
+                        )
+                except Exception as exc:
+                    st.warning("ENA file preflight could not be completed; the metadata inspection remains available.")
+                    with st.expander("ENA lookup details"):
+                        st.code(f"{type(exc).__name__}: {exc}")
 
+    with tabs[1]:
 
-    # ======================================================
-    # FASTQ Preflight and Draft Analysis Handoff
-    # ======================================================
+        # ======================================================
+        # Dataset Overview
+        # ======================================================
 
-    if check_fastq_files:
         render_section_title(
-            "FASTQ preflight and draft sample sheet",
-            "Repository-reported file listings, checksums, sizes, and a starting nf-core/rnaseq sample sheet.",
-        )
-        run_records = list(get_value(linked_records_result, "experiments", []) or [])
-        if not run_records:
-            run_records = list(get_value(get_value(result, "experiment_at_glance", None), "study_experiments", []) or [])
-        run_accessions = list(dict.fromkeys(
-            str(run).strip().upper()
-            for record in run_records
-            for run in (get_value(record, "run_accessions", []) or [])
-            if str(run).strip()
-        ))
-        direct_run = get_value(get_value(get_value(result, "metadata", None), "run", None), "accession", "")
-        if direct_run and direct_run not in run_accessions:
-            run_accessions.insert(0, str(direct_run).strip().upper())
-        if not run_accessions:
-            st.info("No run accessions were available for an ENA FASTQ lookup. Try linked-record retrieval for a study accession.")
-        else:
-            st.caption(f"Checking ENA file listings for {len(run_accessions)} run(s). This checks repository metadata only; it does not download files or run read-quality checks.")
-            try:
-                with st.spinner("Checking ENA FASTQ file listings..."):
-                    file_report = _cached_ena_file_report(tuple(run_accessions))
-                draft_rows, preflight_rows = build_sample_sheet(result, file_report, linked_records=linked_records_result)
-                if preflight_rows:
-                    st.dataframe(preflight_rows, use_container_width=True, hide_index=True)
-                    st.download_button(
-                        "Download FASTQ preflight report (CSV)",
-                        pd.DataFrame(preflight_rows).to_csv(index=False),
-                        file_name=f"{accession}_fastq_preflight.csv",
-                        mime="text/csv",
-                    )
-                st.warning("Draft only: confirm sample identity, file pairing, strandedness, reference genome, and access from the machine that will run the workflow. The listed MD5 values are supplied by ENA and have not been checked against downloaded files.")
-                if draft_rows:
-                    edited_sample_sheet = st.data_editor(
-                        pd.DataFrame(draft_rows),
-                        key=f"sample_sheet_{st.session_state.get('_scout_inspection_run_id', 'current')}",
-                        num_rows="fixed",
-                        use_container_width=True,
-                        hide_index=True,
-                        column_config={
-                            "sample": st.column_config.TextColumn("sample", required=True),
-                            "fastq_1": st.column_config.TextColumn("fastq_1", required=True, width="large"),
-                            "fastq_2": st.column_config.TextColumn("fastq_2", width="large"),
-                            "strandedness": st.column_config.SelectboxColumn("strandedness", options=["auto", "forward", "reverse", "unstranded"], required=True),
-                        },
-                    )
-                    st.download_button(
-                        "Download draft sample sheet (CSV)",
-                        edited_sample_sheet.to_csv(index=False),
-                        file_name=f"{accession}_nfcore_rnaseq_samplesheet.csv",
-                        mime="text/csv",
-                    )
-            except Exception as exc:
-                st.warning("ENA file preflight could not be completed; the metadata inspection remains available.")
-                with st.expander("ENA lookup details"):
-                    st.code(f"{type(exc).__name__}: {exc}")
-
-
-    # ======================================================
-    # Dataset Overview
-    # ======================================================
-
-    render_section_title(
-        "Dataset Overview",
-        "Basic identity and biological information.",
-    )
-
-
-    # ------------------------------------------------------
-    # Accession handling
-    # ------------------------------------------------------
-    #
-    # Keep accession types semantically distinct.
-    # An experiment accession must never be displayed as a run.
-    # ------------------------------------------------------
-
-    run = get_value(
-        report,
-        "run",
-        None,
-    )
-
-    study = get_value(
-        report,
-        "study",
-        None,
-    )
-
-    experiment = get_value(
-        report,
-        "experiment",
-        None,
-    )
-
-    organism = get_value(
-        report,
-        "organism",
-        None,
-    )
-
-    project = get_value(
-        report,
-        "project",
-        None,
-    )
-
-
-    # ------------------------------------------------------
-    # Accession-aware overview
-    # ------------------------------------------------------
-    #
-    # The overview reflects the type of accession supplied
-    # by the user. Accession types are never substituted for
-    # one another.
-    # ------------------------------------------------------
-
-    accession_upper = accession.strip().upper()
-
-    if accession_upper.startswith(("SRX", "ERX", "DRX")):
-        primary_label = "Experiment"
-        primary_value = experiment
-    elif accession_upper.startswith(("SRR", "ERR", "DRR")):
-        primary_label = "Run"
-        primary_value = run
-    elif accession_upper.startswith(("SRP", "ERP", "DRP")):
-        primary_label = "Study"
-        primary_value = study
-    elif accession_upper.startswith(("PRJNA", "PRJEB", "PRJDB")):
-        primary_label = "Project"
-        primary_value = project
-    else:
-        primary_label = "Accession"
-        primary_value = accession
-
-    col1, col2, col3, col4 = st.columns(4)
-
-
-    with col1:
-
-        st.metric(
-            primary_label,
-            clean_ui_value(primary_value),
+            "Dataset Overview",
+            "Basic identity and biological information.",
         )
 
 
-    with col2:
-
-        st.metric(
-            "Study",
-            clean_ui_value(study),
-        )
-
-
-    with col3:
-
-        st.metric(
-            "BioProject",
-            clean_ui_value(project),
-        )
-
-
-    with col4:
-
-        st.metric(
-            "Organism",
-            clean_ui_value(organism),
-        )
-
-
-    # ======================================================
-    # Dataset Identity
-    # ======================================================
-
-    render_section_title(
-        "Dataset Identity"
-    )
-
-
-    # ------------------------------------------------------
-    # BioSample
-    # ------------------------------------------------------
-
-    sample = "—"
-
-    if metadata is not None:
-
-        sample_object = get_value(
-            metadata,
-            "sample",
-            None,
-        )
-
-        sample = get_value(
-            sample_object,
-            "accession",
-        )
-
-
-    col1, col2 = st.columns(2)
-
-
-    with col1:
-
-        render_field(
-            "Input accession",
-            accession,
-            accession=True,
-        )
-
-        render_field(
-            "Study accession",
-            study,
-            accession=True,
-        )
-
-        render_field(
-            "Experiment accession",
-            experiment,
-            accession=True,
-        )
-
-
-    with col2:
-
-        render_field(
-            "BioProject",
-            project,
-            accession=True,
-        )
-
-        render_field(
-            "Repository sample accession",
-            sample,
-            accession=True,
-        )
-        render_field(
-            "BioSample accession",
-            get_value(get_value(metadata, "sample", None), "biosample", ""),
-            accession=True,
-        )
-
-        if run:
-
-            render_field(
-                "Run accession",
-                run,
-                accession=True,
-            )
-
-
-    # ======================================================
-    # Experiment Information
-    # ======================================================
-
-    render_section_title(
-        "Experiment Information",
-        "Information describing the sequencing experiment.",
-    )
-
-
-    title = get_value(
-        report,
-        "title",
-    )
-
-    strategy = get_value(
-        report,
-        "strategy",
-    )
-
-    layout = get_value(
-        report,
-        "layout",
-    )
-
-    sequencing_description = get_value(
-        report,
-        "sequencing",
-    )
-
-
-    col1, col2 = st.columns(2)
-
-
-    with col1:
-
-        render_field(
-            "Experiment title",
-            title,
-            long=True,
-        )
-
-        render_field(
-            "Library strategy",
-            strategy,
-        )
-
-
-    with col2:
-
-        render_field(
-            "Layout",
-            layout,
-        )
-
-        render_field(
-            "Sequencing description",
-            sequencing_description,
-            long=True,
-        )
-
-
-    # ======================================================
-    # Sequencing Information
-    # ======================================================
-
-    render_section_title(
-        "Sequencing Information"
-    )
-
-
-    platform = get_value(
-        report,
-        "platform",
-    )
-
-    instrument = get_value(
-        report,
-        "instrument",
-    )
-
-
-    col1, col2, col3 = st.columns(3)
-
-
-    with col1:
-
-        st.metric(
-            "Platform",
-            clean_ui_value(platform),
-        )
-
-
-    with col2:
-
-        st.metric(
-            "Instrument",
-            clean_ui_value(instrument),
-        )
-
-
-    with col3:
-
-        st.metric(
-            "Layout",
-            clean_ui_value(layout),
-        )
-
-
-    # ======================================================
-    # Dataset Statistics
-    # ======================================================
-
-    render_section_title(
-        "Dataset Statistics",
-        "Sequencing statistics reported for the run.",
-    )
-
-
-    total_spots = get_value(
-        report,
-        "total_spots",
-        None,
-    )
-
-    total_bases = get_value(
-        report,
-        "total_bases",
-        None,
-    )
-
-
-    # ------------------------------------------------------
-    # Public status
-    # ------------------------------------------------------
-
-    public = "—"
-
-    # GEO Series records represent public study-level records.
-    # They should not be forced through SRA run-level public status.
-    if str(get_value(metadata, "study", None)).strip():
-        study_object = get_value(
-            metadata,
-            "study",
-            None,
-        )
-
-        study_accession = get_value(
-            study_object,
-            "accession",
-            "",
-        )
-
-        if str(study_accession).upper().startswith("GSE"):
-            public = "Yes (GEO)"
-
-    if metadata is not None and public == "—":
-
-        run_object = get_value(
-            metadata,
+        # ------------------------------------------------------
+        # Accession handling
+        # ------------------------------------------------------
+        #
+        # Keep accession types semantically distinct.
+        # An experiment accession must never be displayed as a run.
+        # ------------------------------------------------------
+
+        run = get_value(
+            report,
             "run",
             None,
         )
 
-        public_value = get_value(
-            run_object,
-            "public",
+        study = get_value(
+            report,
+            "study",
             None,
         )
 
-        if public_value is not None:
+        experiment = get_value(
+            report,
+            "experiment",
+            None,
+        )
 
-            if isinstance(
-                public_value,
-                bool,
-            ):
+        organism = get_value(
+            report,
+            "organism",
+            None,
+        )
 
-                public = (
-                    "Yes"
-                    if public_value
-                    else "No"
-                )
-
-            else:
-
-                public = str(
-                    public_value
-                )
-
-
-    col1, col2, col3 = st.columns(3)
-
-
-    with col1:
-
-        st.metric(
-            "Reported spots",
-            format_number(total_spots),
+        project = get_value(
+            report,
+            "project",
+            None,
         )
 
 
-    with col2:
+        # ------------------------------------------------------
+        # Accession-aware overview
+        # ------------------------------------------------------
+        #
+        # The overview reflects the type of accession supplied
+        # by the user. Accession types are never substituted for
+        # one another.
+        # ------------------------------------------------------
 
-        st.metric(
-            "Bases",
-            format_number(total_bases),
-        )
+        accession_upper = accession.strip().upper()
 
-
-    with col3:
-
-        st.metric(
-            "Public",
-            clean_ui_value(public),
-        )
-
-
-    # ======================================================
-    # Experiment at a Glance
-    # ======================================================
-    #
-    # Study-level context retrieved by the navigator.
-    # This section is available for study accessions such as
-    # GSE, SRP, ERP, and DRP. Individual run/experiment
-    # accessions intentionally do not trigger study-wide retrieval.
-
-    experiment_at_glance = get_value(
-        result,
-        "experiment_at_glance",
-        None,
-    )
-
-    if experiment_at_glance is not None:
-
-        render_section_title(
-            "Experiment at a Glance",
-            "Study-level context for rapid understanding of the experiment collection.",
-        )
-
-        study_title = get_value(
-            experiment_at_glance,
-            "study_title",
-            "",
-        )
-
-        study_description = get_value(
-            experiment_at_glance,
-            "study_description",
-            "",
-        )
-
-        unique_sample_count = get_value(
-            experiment_at_glance,
-            "unique_sample_count",
-            0,
-        )
-
-        unique_biosample_count = get_value(
-            experiment_at_glance,
-            "unique_biosample_count",
-            0,
-        )
-
-        experiment_count = get_value(
-            experiment_at_glance,
-            "experiment_count",
-            0,
-        )
-
-        run_count = get_value(
-            experiment_at_glance,
-            "run_count",
-            0,
-        )
-
-        if study_title:
-
-            st.subheader(
-                clean_ui_value(study_title)
-            )
+        if accession_upper.startswith(("SRX", "ERX", "DRX")):
+            primary_label = "Experiment"
+            primary_value = experiment
+        elif accession_upper.startswith(("SRR", "ERR", "DRR")):
+            primary_label = "Run"
+            primary_value = run
+        elif accession_upper.startswith(("SRP", "ERP", "DRP")):
+            primary_label = "Study"
+            primary_value = study
+        elif accession_upper.startswith(("PRJNA", "PRJEB", "PRJDB")):
+            primary_label = "Project"
+            primary_value = project
+        else:
+            primary_label = "Accession"
+            primary_value = accession
 
         col1, col2, col3, col4 = st.columns(4)
 
+
         with col1:
 
-            sample_label = (
-                "GEO samples"
-                if accession_upper.startswith("GSE")
-                else "SRA samples"
+            st.metric(
+                primary_label,
+                clean_ui_value(primary_value),
             )
 
-            st.metric(
-                sample_label,
-                clean_ui_value(
-                    unique_sample_count
-                ),
-            )
 
         with col2:
 
             st.metric(
-                "BioSamples",
-                clean_ui_value(
-                    unique_biosample_count
-                ),
+                "Study",
+                clean_ui_value(study),
             )
+
 
         with col3:
 
-            total_experiments = get_value(
-                experiment_at_glance, "total_experiment_count", None
-            )
-            truncated = get_value(
-                experiment_at_glance, "experiments_truncated", False
-            )
-            experiment_display = (
-                f"{experiment_count:,} of {total_experiments:,}"
-                if truncated and total_experiments is not None
-                else clean_ui_value(experiment_count)
-            )
-            experiment_label = (
-                "GEO sample records retrieved"
-                if accession_upper.startswith("GSE")
-                else "SRA experiments retrieved"
-            )
             st.metric(
-                experiment_label,
-                experiment_display,
+                "BioProject",
+                clean_ui_value(project),
             )
+
 
         with col4:
 
             st.metric(
-                "SRA runs",
-                clean_ui_value(
-                    run_count if run_count is not None else "Unknown — not fully retrieved"
-                ),
+                "Organism",
+                clean_ui_value(organism),
             )
 
-        for retrieval_warning in get_value(experiment_at_glance, "retrieval_warnings", []) or []:
-            st.warning(str(retrieval_warning))
-        if study_description:
 
-            with st.expander(
-                "Study description",
-                expanded=False,
-            ):
+        # ======================================================
+        # Dataset Identity
+        # ======================================================
 
-                st.write(
-                    clean_ui_value(
-                        study_description
-                    )
+        render_section_title(
+            "Dataset Identity"
+        )
+
+
+        # ------------------------------------------------------
+        # BioSample
+        # ------------------------------------------------------
+
+        sample = "—"
+
+        if metadata is not None:
+
+            sample_object = get_value(
+                metadata,
+                "sample",
+                None,
+            )
+
+            sample = get_value(
+                sample_object,
+                "accession",
+            )
+
+
+        col1, col2 = st.columns(2)
+
+
+        with col1:
+
+            render_field(
+                "Input accession",
+                accession,
+                accession=True,
+            )
+
+            render_field(
+                "Study accession",
+                study,
+                accession=True,
+            )
+
+            render_field(
+                "Experiment accession",
+                experiment,
+                accession=True,
+            )
+
+
+        with col2:
+
+            render_field(
+                "BioProject",
+                project,
+                accession=True,
+            )
+
+            render_field(
+                "Repository sample accession",
+                sample,
+                accession=True,
+            )
+            render_field(
+                "BioSample accession",
+                get_value(get_value(metadata, "sample", None), "biosample", ""),
+                accession=True,
+            )
+
+            if run:
+
+                render_field(
+                    "Run accession",
+                    run,
+                    accession=True,
                 )
 
 
-        # --------------------------------------------------
-        # Study BioSample Evidence
-        # --------------------------------------------------
-        #
-        # This section reports retrieved BioSample metadata
-        # as observed evidence. It does not infer biological
-        # conditions, controls, replicates, or contrasts.
+        # ======================================================
+        # Experiment Information
+        # ======================================================
 
-        study_biosample_evidence = get_value(
-            result,
-            "study_biosample_evidence",
+    with tabs[2]:
+        render_section_title(
+            "Experiment Information",
+            "Information describing the sequencing experiment.",
+        )
+
+
+        title = get_value(
+            report,
+            "title",
+        )
+
+        strategy = get_value(
+            report,
+            "strategy",
+        )
+
+        layout = get_value(
+            report,
+            "layout",
+        )
+
+        sequencing_description = get_value(
+            report,
+            "sequencing",
+        )
+
+
+        col1, col2 = st.columns(2)
+
+
+        with col1:
+
+            render_field(
+                "Experiment title",
+                title,
+                long=True,
+            )
+
+            render_field(
+                "Library strategy",
+                strategy,
+            )
+
+
+        with col2:
+
+            render_field(
+                "Layout",
+                layout,
+            )
+
+            render_field(
+                "Sequencing description",
+                sequencing_description,
+                long=True,
+            )
+
+
+        # ======================================================
+        # Sequencing Information
+        # ======================================================
+
+        render_section_title(
+            "Sequencing Information"
+        )
+
+
+        platform = get_value(
+            report,
+            "platform",
+        )
+
+        instrument = get_value(
+            report,
+            "instrument",
+        )
+
+
+        col1, col2, col3 = st.columns(3)
+
+
+        with col1:
+
+            st.metric(
+                "Platform",
+                clean_ui_value(platform),
+            )
+
+
+        with col2:
+
+            st.metric(
+                "Instrument",
+                clean_ui_value(instrument),
+            )
+
+
+        with col3:
+
+            st.metric(
+                "Layout",
+                clean_ui_value(layout),
+            )
+
+
+        # ======================================================
+        # Dataset Statistics
+        # ======================================================
+
+        render_section_title(
+            "Dataset Statistics",
+            "Sequencing statistics reported for the run.",
+        )
+
+
+        total_spots = get_value(
+            report,
+            "total_spots",
             None,
         )
 
-        if study_biosample_evidence is not None:
+        total_bases = get_value(
+            report,
+            "total_bases",
+            None,
+        )
 
-            render_section_title(
-                "Study BioSample Evidence",
-                "Observed BioSample metadata retrieved across the study.",
+
+        # ------------------------------------------------------
+        # Public status
+        # ------------------------------------------------------
+
+        public = "—"
+
+        # GEO Series records represent public study-level records.
+        # They should not be forced through SRA run-level public status.
+        if str(get_value(metadata, "study", None)).strip():
+            study_object = get_value(
+                metadata,
+                "study",
+                None,
             )
 
-            total_study_experiments = get_value(
-                study_biosample_evidence,
-                "total_study_experiments",
+            study_accession = get_value(
+                study_object,
+                "accession",
+                "",
+            )
+
+            if str(study_accession).upper().startswith("GSE"):
+                public = "Yes (GEO)"
+
+        if metadata is not None and public == "—":
+
+            run_object = get_value(
+                metadata,
+                "run",
+                None,
+            )
+
+            public_value = get_value(
+                run_object,
+                "public",
+                None,
+            )
+
+            if public_value is not None:
+
+                if isinstance(
+                    public_value,
+                    bool,
+                ):
+
+                    public = (
+                        "Yes"
+                        if public_value
+                        else "No"
+                    )
+
+                else:
+
+                    public = str(
+                        public_value
+                    )
+
+
+        col1, col2, col3 = st.columns(3)
+
+
+        with col1:
+
+            st.metric(
+                "Reported spots",
+                format_number(total_spots),
+            )
+
+
+        with col2:
+
+            st.metric(
+                "Bases",
+                format_number(total_bases),
+            )
+
+
+        with col3:
+
+            st.metric(
+                "Public",
+                clean_ui_value(public),
+            )
+
+
+        # ======================================================
+        # Experiment at a Glance
+        # ======================================================
+        #
+        # Study-level context retrieved by the navigator.
+        # This section is available for study accessions such as
+        # GSE, SRP, ERP, and DRP. Individual run/experiment
+        # accessions intentionally do not trigger study-wide retrieval.
+
+    with tabs[1]:
+        experiment_at_glance = get_value(
+            result,
+            "experiment_at_glance",
+            None,
+        )
+
+        if experiment_at_glance is not None:
+
+            render_section_title(
+                "Experiment at a Glance",
+                "Study-level context for rapid understanding of the experiment collection.",
+            )
+
+            study_title = get_value(
+                experiment_at_glance,
+                "study_title",
+                "",
+            )
+
+            study_description = get_value(
+                experiment_at_glance,
+                "study_description",
+                "",
+            )
+
+            unique_sample_count = get_value(
+                experiment_at_glance,
+                "unique_sample_count",
                 0,
             )
 
             unique_biosample_count = get_value(
-                study_biosample_evidence,
+                experiment_at_glance,
                 "unique_biosample_count",
                 0,
             )
 
-            retrieved_biosample_count = get_value(
-                study_biosample_evidence,
-                "retrieved_biosample_count",
+            experiment_count = get_value(
+                experiment_at_glance,
+                "experiment_count",
                 0,
             )
 
-            failed_biosample_count = get_value(
-                study_biosample_evidence,
-                "failed_biosample_count",
+            run_count = get_value(
+                experiment_at_glance,
+                "run_count",
                 0,
             )
 
-            missing_biosample_count = get_value(
-                study_biosample_evidence,
-                "missing_biosample_count",
-                0,
-            )
+            if study_title:
 
-            evidence_columns = st.columns(5)
+                st.subheader(
+                    clean_ui_value(study_title)
+                )
 
-            with evidence_columns[0]:
+            col1, col2, col3, col4 = st.columns(4)
+
+            with col1:
+
+                sample_label = (
+                    "GEO samples"
+                    if accession_upper.startswith("GSE")
+                    else "SRA samples"
+                )
+
                 st.metric(
-                    "Study experiments",
+                    sample_label,
                     clean_ui_value(
-                        total_study_experiments
+                        unique_sample_count
                     ),
                 )
 
-            with evidence_columns[1]:
+            with col2:
+
                 st.metric(
-                    "Unique BioSamples",
+                    "BioSamples",
                     clean_ui_value(
                         unique_biosample_count
                     ),
                 )
 
-            with evidence_columns[2]:
+            with col3:
+
+                total_experiments = get_value(
+                    experiment_at_glance, "total_experiment_count", None
+                )
+                truncated = get_value(
+                    experiment_at_glance, "experiments_truncated", False
+                )
+                experiment_display = (
+                    f"{experiment_count:,} of {total_experiments:,}"
+                    if truncated and total_experiments is not None
+                    else clean_ui_value(experiment_count)
+                )
+                experiment_label = (
+                    "GEO sample records retrieved"
+                    if accession_upper.startswith("GSE")
+                    else "SRA experiments retrieved"
+                )
                 st.metric(
-                    "Retrieved",
+                    experiment_label,
+                    experiment_display,
+                )
+
+            with col4:
+
+                st.metric(
+                    "SRA runs",
                     clean_ui_value(
-                        retrieved_biosample_count
+                        run_count if run_count is not None else "Unknown — not fully retrieved"
                     ),
                 )
 
-            with evidence_columns[3]:
-                st.metric(
-                    "Failed",
-                    clean_ui_value(
-                        failed_biosample_count
-                    ),
+            for retrieval_warning in get_value(experiment_at_glance, "retrieval_warnings", []) or []:
+                st.warning(str(retrieval_warning))
+            if study_description:
+
+                with st.expander(
+                    "Study description",
+                    expanded=False,
+                ):
+
+                    st.write(
+                        clean_ui_value(
+                            study_description
+                        )
+                    )
+
+
+            # --------------------------------------------------
+            # Study BioSample Evidence
+            # --------------------------------------------------
+            #
+            # This section reports retrieved BioSample metadata
+            # as observed evidence. It does not infer biological
+            # conditions, controls, replicates, or contrasts.
+
+            study_biosample_evidence = get_value(
+                result,
+                "study_biosample_evidence",
+                None,
+            )
+
+            if study_biosample_evidence is not None:
+
+                render_section_title(
+                    "Study BioSample Evidence",
+                    "Observed BioSample metadata retrieved across the study.",
                 )
 
-            with evidence_columns[4]:
-                st.metric(
-                    "Missing",
-                    clean_ui_value(
-                        missing_biosample_count
-                    ),
+                total_study_experiments = get_value(
+                    study_biosample_evidence,
+                    "total_study_experiments",
+                    0,
                 )
 
-            samples = get_value(
-                study_biosample_evidence,
-                "samples",
+                unique_biosample_count = get_value(
+                    study_biosample_evidence,
+                    "unique_biosample_count",
+                    0,
+                )
+
+                retrieved_biosample_count = get_value(
+                    study_biosample_evidence,
+                    "retrieved_biosample_count",
+                    0,
+                )
+
+                failed_biosample_count = get_value(
+                    study_biosample_evidence,
+                    "failed_biosample_count",
+                    0,
+                )
+
+                missing_biosample_count = get_value(
+                    study_biosample_evidence,
+                    "missing_biosample_count",
+                    0,
+                )
+
+                evidence_columns = st.columns(5)
+
+                with evidence_columns[0]:
+                    st.metric(
+                        "Study experiments",
+                        clean_ui_value(
+                            total_study_experiments
+                        ),
+                    )
+
+                with evidence_columns[1]:
+                    st.metric(
+                        "Unique BioSamples",
+                        clean_ui_value(
+                            unique_biosample_count
+                        ),
+                    )
+
+                with evidence_columns[2]:
+                    st.metric(
+                        "Retrieved",
+                        clean_ui_value(
+                            retrieved_biosample_count
+                        ),
+                    )
+
+                with evidence_columns[3]:
+                    st.metric(
+                        "Failed",
+                        clean_ui_value(
+                            failed_biosample_count
+                        ),
+                    )
+
+                with evidence_columns[4]:
+                    st.metric(
+                        "Missing",
+                        clean_ui_value(
+                            missing_biosample_count
+                        ),
+                    )
+
+                samples = get_value(
+                    study_biosample_evidence,
+                    "samples",
+                    [],
+                )
+
+                if samples:
+
+                    for sample in samples:
+
+                        biosample_accession = get_value(
+                            sample,
+                            "biosample_accession",
+                            "",
+                        )
+
+                        sample_accession = get_value(
+                            sample,
+                            "sample_accession",
+                            "",
+                        )
+
+                        organism = get_value(
+                            sample,
+                            "organism",
+                            "",
+                        )
+
+                        retrieval_status = get_value(
+                            sample,
+                            "retrieval_status",
+                            "",
+                        )
+
+                        experiment_accessions = get_value(
+                            sample,
+                            "experiment_accessions",
+                            [],
+                        )
+
+                        run_accessions = get_value(
+                            sample,
+                            "run_accessions",
+                            [],
+                        )
+
+                        attributes = get_value(
+                            sample,
+                            "attributes",
+                            [],
+                        )
+
+                        label = (
+                            biosample_accession
+                            or sample_accession
+                            or "BioSample"
+                        )
+
+                        with st.expander(
+                            f"BioSample {clean_ui_value(label)}",
+                            expanded=False,
+                        ):
+
+                            sample_columns = st.columns(4)
+
+                            with sample_columns[0]:
+                                st.metric(
+                                    "BioSample",
+                                    clean_ui_value(
+                                        biosample_accession
+                                    ),
+                                )
+
+                            with sample_columns[1]:
+                                st.metric(
+                                    "SRA sample",
+                                    clean_ui_value(
+                                        sample_accession
+                                    ),
+                                )
+
+                            with sample_columns[2]:
+                                st.metric(
+                                    "Experiments",
+                                    clean_ui_value(
+                                        len(
+                                            experiment_accessions
+                                            or []
+                                        )
+                                    ),
+                                )
+
+                            with sample_columns[3]:
+                                st.metric(
+                                    "Runs",
+                                    clean_ui_value(
+                                        len(
+                                            run_accessions
+                                            or []
+                                        )
+                                    ),
+                                )
+
+                            if organism:
+                                st.write(
+                                    f"**Organism:** "
+                                    f"{escape(clean_ui_value(organism))}",
+                                )
+
+                            if retrieval_status:
+                                st.write(
+                                    f"**Retrieval status:** "
+                                    f"{escape(clean_ui_value(retrieval_status))}",
+                                )
+
+                            if attributes:
+
+                                st.subheader(
+                                    "Observed BioSample attributes"
+                                )
+
+                                attribute_rows = []
+
+                                for attribute in attributes:
+
+                                    name = get_value(
+                                        attribute,
+                                        "display_name",
+                                        "",
+                                    ) or get_value(
+                                        attribute,
+                                        "name",
+                                        "",
+                                    )
+
+                                    value = get_value(
+                                        attribute,
+                                        "value",
+                                        "",
+                                    )
+
+                                    if name or value:
+                                        attribute_rows.append(
+                                            {
+                                                "Attribute": clean_ui_value(
+                                                    name
+                                                ),
+                                                "Observed value": clean_ui_value(
+                                                    value
+                                                ),
+                                            }
+                                        )
+
+                                if attribute_rows:
+                                    st.dataframe(
+                                        attribute_rows,
+                                        width="stretch",
+                                        hide_index=True,
+                                    )
+
+                warnings = get_value(
+                    study_biosample_evidence,
+                    "warnings",
+                    [],
+                )
+
+                if warnings:
+
+                    st.warning(
+                        "Some study BioSample evidence could not be "
+                        "retrieved completely."
+                    )
+
+                    for warning in warnings:
+                        st.markdown(
+                            f"- {escape(clean_ui_value(warning))}",
+                            unsafe_allow_html=True,
+                        )
+
+
+        # ======================================================
+        # Metadata Checks
+        # ======================================================
+
+    with tabs[6]:
+        render_section_title(
+            "Metadata checks",
+            "Rule-based checks for expected identifiers, metadata fields and normalization. These checks do not measure biological quality or prove that an analysis is valid.",
+        )
+
+
+        validation_score = get_value(
+            report,
+            "validation_score",
+            None,
+        )
+
+        normalization_changes = get_value(
+            report,
+            "normalization_changes",
+            None,
+        )
+
+
+        col1, col2 = st.columns(2)
+
+
+        with col1:
+
+            st.subheader(
+                "Validation"
+            )
+
+            st.metric(
+                "Rule-check score",
+                (
+                    clean_ui_value(validation_score)
+                    if validation_score is not None
+                    else "—"
+                ),
+            )
+
+            st.caption(
+                "This score reflects metadata validation rules only; it is not a biological quality score."
+            )
+
+            if validation is not None:
+
+                issues = get_value(
+                    validation,
+                    "issues",
+                    None,
+                )
+
+                if issues is not None:
+
+                    try:
+                        issue_count = len(issues)
+                    except TypeError:
+                        issue_count = 0
+
+                    st.write(
+                        f"Issues reported: {issue_count}"
+                    )
+
+
+        with col2:
+
+            st.subheader(
+                "Normalization"
+            )
+
+            st.metric(
+                "Normalization changes",
+                (
+                    clean_ui_value(normalization_changes)
+                    if normalization_changes is not None
+                    else "—"
+                ),
+            )
+
+
+        # ======================================================
+        # Dataset Report
+        # ======================================================
+
+
+    render_intelligence_details(result, tabs)
+    files = desk.file_note(preflight_rows, check_fastq_files)
+    file_slot.info("Raw files · " + files)
+    with tabs[6]:
+        # ======================================================
+        # Source-Aware Evidence
+        # ======================================================
+
+        source_aware_evidence = get_value(
+            result,
+            "source_aware_evidence",
+            None,
+        )
+
+        if source_aware_evidence is not None:
+            render_section_title(
+                "Source-Aware Evidence",
+                "Public repository and publication evidence discovered for "
+                "this accession. This evidence is retained separately from "
+                "normalized metadata.",
+            )
+
+            status = get_value(
+                source_aware_evidence,
+                "retrieval_status",
+                "—",
+            )
+            publication_count = get_value(
+                source_aware_evidence,
+                "publication_count",
+                0,
+            )
+            pmc_count = get_value(
+                source_aware_evidence,
+                "pmc_count",
+                0,
+            )
+
+            c1, c2, c3 = st.columns(3)
+
+            with c1:
+                st.metric(
+                    "Enrichment status",
+                    clean_ui_value(status),
+                )
+
+            with c2:
+                st.metric(
+                    "PubMed records",
+                    clean_ui_value(publication_count),
+                )
+
+            with c3:
+                st.metric(
+                    "PMC records",
+                    clean_ui_value(pmc_count),
+                )
+
+            items = get_value(
+                source_aware_evidence,
+                "items",
                 [],
             )
 
-            if samples:
+            searched = get_value(source_aware_evidence, "searched_accessions", [])
+            if searched:
+                st.caption("Publication searches: " + ", ".join(searched))
+            for conflict in get_value(source_aware_evidence, "source_conflicts", []):
+                st.warning(conflict)
 
-                for sample in samples:
+            for item in items:
+                source_type = get_value(
+                    item,
+                    "source_type",
+                    "Source",
+                )
+                source_name = get_value(
+                    item,
+                    "source_name",
+                    "",
+                )
+                identifier = get_value(
+                    item,
+                    "identifier",
+                    "",
+                )
+                title = get_value(
+                    item,
+                    "title",
+                    "",
+                )
+                url = get_value(
+                    item,
+                    "url",
+                    "",
+                )
+                details = get_value(
+                    item,
+                    "details",
+                    {},
+                )
 
-                    biosample_accession = get_value(
-                        sample,
-                        "biosample_accession",
+                label = " · ".join(
+                    value
+                    for value in [
+                        clean_ui_value(source_type),
+                        clean_ui_value(source_name),
+                        clean_ui_value(identifier),
+                    ]
+                    if value not in ("", "—")
+                )
+
+                with st.expander(
+                    label or "Source evidence",
+                    expanded=False,
+                ):
+                    if title:
+                        st.markdown(
+                            f"**Title:** {escape(clean_ui_value(title))}",
+                            unsafe_allow_html=True,
+                        )
+
+                    journal = get_value(
+                        details,
+                        "journal",
                         "",
                     )
-
-                    sample_accession = get_value(
-                        sample,
-                        "sample_accession",
+                    pubdate = get_value(
+                        details,
+                        "pubdate",
                         "",
                     )
-
-                    organism = get_value(
-                        sample,
-                        "organism",
-                        "",
-                    )
-
-                    retrieval_status = get_value(
-                        sample,
-                        "retrieval_status",
-                        "",
-                    )
-
-                    experiment_accessions = get_value(
-                        sample,
-                        "experiment_accessions",
+                    authors = get_value(
+                        details,
+                        "authors",
                         [],
                     )
 
-                    run_accessions = get_value(
-                        sample,
-                        "run_accessions",
-                        [],
-                    )
+                    st.write("Evidence link: " + str(get_value(details, "link_basis", "Repository record")))
+                    scope = get_value(details, "scope", "")
+                    if scope:
+                        st.info(scope)
+                    linked = get_value(details, "linked_accessions", [])
+                    if linked:
+                        st.write("Accessions verified in article text: " + ", ".join(linked))
+                    for evidence in get_value(details, "methods_evidence", []):
+                        st.write("; ".join(evidence.get("observations", [])))
+                        st.caption("Source section: " + evidence.get("section", "Methods"))
+                        st.text(evidence.get("excerpt", ""))
 
-                    attributes = get_value(
-                        sample,
-                        "attributes",
-                        [],
-                    )
+                    if journal:
+                        st.write(
+                            f"**Journal:** "
+                            f"{escape(clean_ui_value(journal))}"
+                        )
 
-                    label = (
-                        biosample_accession
-                        or sample_accession
-                        or "BioSample"
-                    )
+                    if pubdate:
+                        st.write(
+                            f"**Publication date:** "
+                            f"{escape(clean_ui_value(pubdate))}"
+                        )
 
-                    with st.expander(
-                        f"BioSample {clean_ui_value(label)}",
-                        expanded=False,
-                    ):
+                    if authors:
+                        st.write(
+                            f"**Authors:** "
+                            f"{escape(clean_ui_value(', '.join(authors)))}"
+                        )
 
-                        sample_columns = st.columns(4)
-
-                        with sample_columns[0]:
-                            st.metric(
-                                "BioSample",
-                                clean_ui_value(
-                                    biosample_accession
-                                ),
-                            )
-
-                        with sample_columns[1]:
-                            st.metric(
-                                "SRA sample",
-                                clean_ui_value(
-                                    sample_accession
-                                ),
-                            )
-
-                        with sample_columns[2]:
-                            st.metric(
-                                "Experiments",
-                                clean_ui_value(
-                                    len(
-                                        experiment_accessions
-                                        or []
-                                    )
-                                ),
-                            )
-
-                        with sample_columns[3]:
-                            st.metric(
-                                "Runs",
-                                clean_ui_value(
-                                    len(
-                                        run_accessions
-                                        or []
-                                    )
-                                ),
-                            )
-
-                        if organism:
-                            st.write(
-                                f"**Organism:** "
-                                f"{escape(clean_ui_value(organism))}",
-                            )
-
-                        if retrieval_status:
-                            st.write(
-                                f"**Retrieval status:** "
-                                f"{escape(clean_ui_value(retrieval_status))}",
-                            )
-
-                        if attributes:
-
-                            st.subheader(
-                                "Observed BioSample attributes"
-                            )
-
-                            attribute_rows = []
-
-                            for attribute in attributes:
-
-                                name = get_value(
-                                    attribute,
-                                    "display_name",
-                                    "",
-                                ) or get_value(
-                                    attribute,
-                                    "name",
-                                    "",
-                                )
-
-                                value = get_value(
-                                    attribute,
-                                    "value",
-                                    "",
-                                )
-
-                                if name or value:
-                                    attribute_rows.append(
-                                        {
-                                            "Attribute": clean_ui_value(
-                                                name
-                                            ),
-                                            "Observed value": clean_ui_value(
-                                                value
-                                            ),
-                                        }
-                                    )
-
-                            if attribute_rows:
-                                st.dataframe(
-                                    attribute_rows,
-                                    width="stretch",
-                                    hide_index=True,
-                                )
+                    if url:
+                        st.markdown(
+                            f"[Open source record]"
+                            f"({escape(clean_ui_value(url))})"
+                        )
 
             warnings = get_value(
-                study_biosample_evidence,
+                source_aware_evidence,
                 "warnings",
                 [],
             )
 
             if warnings:
+                with st.expander(
+                    f"Source-enrichment warnings ({len(warnings)})",
+                    expanded=False,
+                ):
+                    for warning in warnings:
+                        st.markdown(
+                            f"- {escape(clean_ui_value(warning))}",
+                            unsafe_allow_html=True,
+                        )
 
-                st.warning(
-                    "Some study BioSample evidence could not be "
-                    "retrieved completely."
-                )
-
-                for warning in warnings:
-                    st.markdown(
-                        f"- {escape(clean_ui_value(warning))}",
-                        unsafe_allow_html=True,
-                    )
-
-
-    # ======================================================
-    # Metadata Checks
-    # ======================================================
-
-    render_section_title(
-        "Metadata checks",
-        "Rule-based checks for expected identifiers, metadata fields and normalization. These checks do not measure biological quality or prove that an analysis is valid.",
-    )
-
-
-    validation_score = get_value(
-        report,
-        "validation_score",
-        None,
-    )
-
-    normalization_changes = get_value(
-        report,
-        "normalization_changes",
-        None,
-    )
-
-
-    col1, col2 = st.columns(2)
-
-
-    with col1:
-
-        st.subheader(
-            "Validation"
-        )
-
-        st.metric(
-            "Rule-check score",
-            (
-                clean_ui_value(validation_score)
-                if validation_score is not None
-                else "—"
-            ),
-        )
-
-        st.caption(
-            "This score reflects metadata validation rules only; it is not a biological quality score."
-        )
-
-        if validation is not None:
-
-            issues = get_value(
-                validation,
-                "issues",
-                None,
-            )
-
-            if issues is not None:
-
-                try:
-                    issue_count = len(issues)
-                except TypeError:
-                    issue_count = 0
-
-                st.write(
-                    f"Issues reported: {issue_count}"
-                )
-
-
-    with col2:
-
-        st.subheader(
-            "Normalization"
-        )
-
-        st.metric(
-            "Normalization changes",
-            (
-                clean_ui_value(normalization_changes)
-                if normalization_changes is not None
-                else "—"
-            ),
-        )
-
-
-    # ======================================================
-    # Dataset Report
-    # ======================================================
-
-    with st.expander("Detailed interpretation and workflow", expanded=False):
-        render_intelligence_details(result)
-
-    # ======================================================
-    # Source-Aware Evidence
-    # ======================================================
-
-    source_aware_evidence = get_value(
-        result,
-        "source_aware_evidence",
-        None,
-    )
-
-    if source_aware_evidence is not None:
+    with tabs[6], st.expander("Full narrative report"):
         render_section_title(
-            "Source-Aware Evidence",
-            "Public repository and publication evidence discovered for "
-            "this accession. This evidence is retained separately from "
-            "normalized metadata.",
-        )
-
-        status = get_value(
-            source_aware_evidence,
-            "retrieval_status",
-            "—",
-        )
-        publication_count = get_value(
-            source_aware_evidence,
-            "publication_count",
-            0,
-        )
-        pmc_count = get_value(
-            source_aware_evidence,
-            "pmc_count",
-            0,
-        )
-
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-            st.metric(
-                "Enrichment status",
-                clean_ui_value(status),
-            )
-
-        with c2:
-            st.metric(
-                "PubMed records",
-                clean_ui_value(publication_count),
-            )
-
-        with c3:
-            st.metric(
-                "PMC records",
-                clean_ui_value(pmc_count),
-            )
-
-        items = get_value(
-            source_aware_evidence,
-            "items",
-            [],
-        )
-
-        searched = get_value(source_aware_evidence, "searched_accessions", [])
-        if searched:
-            st.caption("Publication searches: " + ", ".join(searched))
-        for conflict in get_value(source_aware_evidence, "source_conflicts", []):
-            st.warning(conflict)
-
-        for item in items:
-            source_type = get_value(
-                item,
-                "source_type",
-                "Source",
-            )
-            source_name = get_value(
-                item,
-                "source_name",
-                "",
-            )
-            identifier = get_value(
-                item,
-                "identifier",
-                "",
-            )
-            title = get_value(
-                item,
-                "title",
-                "",
-            )
-            url = get_value(
-                item,
-                "url",
-                "",
-            )
-            details = get_value(
-                item,
-                "details",
-                {},
-            )
-
-            label = " · ".join(
-                value
-                for value in [
-                    clean_ui_value(source_type),
-                    clean_ui_value(source_name),
-                    clean_ui_value(identifier),
-                ]
-                if value not in ("", "—")
-            )
-
-            with st.expander(
-                label or "Source evidence",
-                expanded=False,
-            ):
-                if title:
-                    st.markdown(
-                        f"**Title:** {escape(clean_ui_value(title))}",
-                        unsafe_allow_html=True,
-                    )
-
-                journal = get_value(
-                    details,
-                    "journal",
-                    "",
-                )
-                pubdate = get_value(
-                    details,
-                    "pubdate",
-                    "",
-                )
-                authors = get_value(
-                    details,
-                    "authors",
-                    [],
-                )
-
-                st.write("Evidence link: " + str(get_value(details, "link_basis", "Repository record")))
-                scope = get_value(details, "scope", "")
-                if scope:
-                    st.info(scope)
-                linked = get_value(details, "linked_accessions", [])
-                if linked:
-                    st.write("Accessions verified in article text: " + ", ".join(linked))
-                for evidence in get_value(details, "methods_evidence", []):
-                    st.write("; ".join(evidence.get("observations", [])))
-                    st.caption("Source section: " + evidence.get("section", "Methods"))
-                    st.text(evidence.get("excerpt", ""))
-
-                if journal:
-                    st.write(
-                        f"**Journal:** "
-                        f"{escape(clean_ui_value(journal))}"
-                    )
-
-                if pubdate:
-                    st.write(
-                        f"**Publication date:** "
-                        f"{escape(clean_ui_value(pubdate))}"
-                    )
-
-                if authors:
-                    st.write(
-                        f"**Authors:** "
-                        f"{escape(clean_ui_value(', '.join(authors)))}"
-                    )
-
-                if url:
-                    st.markdown(
-                        f"[Open source record]"
-                        f"({escape(clean_ui_value(url))})"
-                    )
-
-        warnings = get_value(
-            source_aware_evidence,
-            "warnings",
-            [],
-        )
-
-        if warnings:
-            with st.expander(
-                f"Source-enrichment warnings ({len(warnings)})",
-                expanded=False,
-            ):
-                for warning in warnings:
-                    st.markdown(
-                        f"- {escape(clean_ui_value(warning))}",
-                        unsafe_allow_html=True,
-                    )
-
-    render_section_title(
-        "Dataset Report",
-        "Integrated information available from the reporting layer.",
-    )
-
-
-    # ------------------------------------------------------
-    # Summary
-    # ------------------------------------------------------
-
-    summary = get_value(
-        report,
-        "summary",
-        "",
-    )
-
-    if summary:
-
-        st.subheader(
-            "Summary"
-        )
-
-        st.markdown(
-            f"""
-            <div class="report-text">
-                {escape(clean_ui_value(summary))}
-            </div>
-            """,
-            unsafe_allow_html=True,
+            "Dataset Report",
+            "Integrated information available from the reporting layer.",
         )
 
 
-    # ------------------------------------------------------
-    # Sequencing interpretation
-    # ------------------------------------------------------
+        # ------------------------------------------------------
+        # Summary
+        # ------------------------------------------------------
 
-    sequencing = get_value(
-        report,
-        "sequencing",
-        "",
-    )
-
-    if sequencing:
-
-        st.subheader(
-            "Sequencing interpretation"
-        )
-
-        st.markdown(
-            f"""
-            <div class="report-text">
-                {escape(clean_ui_value(sequencing))}
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-
-    # ------------------------------------------------------
-    # Technical characteristics
-    # ------------------------------------------------------
-
-    technical_characteristics = []
-
-    library_strategy = clean_ui_value(
-        get_value(
-            metadata.experiment,
-            "library_strategy",
+        summary = get_value(
+            report,
+            "summary",
             "",
         )
-    )
 
-    library_layout = clean_ui_value(
-        get_value(
-            metadata.experiment,
-            "library_layout",
-            "",
-        )
-    )
+        if summary:
 
-    platform = clean_ui_value(
-        get_value(
-            metadata.experiment,
-            "platform",
-            "",
-        )
-    )
-
-    instrument = clean_ui_value(
-        get_value(
-            metadata.experiment,
-            "instrument",
-            "",
-        )
-    )
-
-    if library_strategy not in ("", "—"):
-        technical_characteristics.append(
-            f"Library strategy: {library_strategy}"
-        )
-
-    if library_layout not in ("", "—"):
-        technical_characteristics.append(
-            f"Read layout: {library_layout}"
-        )
-
-    if platform not in ("", "—"):
-        technical_characteristics.append(
-            f"Platform: {platform}"
-        )
-
-    if instrument not in ("", "—"):
-        technical_characteristics.append(
-            f"Instrument: {instrument}"
-        )
-
-    total_spots = get_value(
-        metadata.run,
-        "total_spots",
-        None,
-    )
-
-    if total_spots is not None:
-        technical_characteristics.append(
-            f"Reported spots: {format_number(total_spots)}"
-        )
-
-    public = get_value(
-        metadata.run,
-        "public",
-        None,
-    )
-
-    # GEO Series records are public repository records even when the
-    # representative run-level metadata object has no SRR/public flag.
-    input_accession = str(
-        get_value(
-            result,
-            "accession",
-            "",
-        )
-        or ""
-    ).strip().upper()
-
-    if input_accession.startswith("GSE"):
-        public = True
-
-
-    # GEO Series records are public repository records even when representative SRA run-level metadata does not expose the public flag directly.
-    if str(getattr(result, "accession", "")).upper().startswith("GSE"):
-        public = True
-
-    if isinstance(public, bool):
-        technical_characteristics.append(
-            f"Public: {'Yes (GEO)' if input_accession.startswith('GSE') else ('Yes' if public else 'No')}"
-        )
-
-    if technical_characteristics:
-
-        st.subheader(
-            "Technical characteristics"
-        )
-
-        for characteristic in technical_characteristics:
+            st.subheader(
+                "Summary"
+            )
 
             st.markdown(
-                f"- {escape(characteristic)}",
+                f"""
+                <div class="report-text">
+                    {escape(clean_ui_value(summary))}
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
 
 
-    # ------------------------------------------------------
-    # Limitations
-    # ------------------------------------------------------
+        # ------------------------------------------------------
+        # Sequencing interpretation
+        # ------------------------------------------------------
 
-    limitations = get_value(
-        report,
-        "limitations",
-        [],
-    )
-
-    if limitations:
-
-        st.subheader(
-            "Limitations"
+        sequencing = get_value(
+            report,
+            "sequencing",
+            "",
         )
 
-        for limitation in limitations:
+        if sequencing:
+
+            st.subheader(
+                "Sequencing interpretation"
+            )
 
             st.markdown(
-                f"- {escape(clean_ui_value(limitation))}",
+                f"""
+                <div class="report-text">
+                    {escape(clean_ui_value(sequencing))}
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
 
 
-    # ======================================================
-    # Structured Metadata
-    # ======================================================
+        # ------------------------------------------------------
+        # Technical characteristics
+        # ------------------------------------------------------
 
-    with st.expander(
-        "View structured metadata"
-    ):
+        technical_characteristics = []
 
-        metadata_dict = object_to_dict(
-            metadata
+        library_strategy = clean_ui_value(
+            get_value(
+                metadata.experiment,
+                "library_strategy",
+                "",
+            )
         )
 
-        st.json(
-            metadata_dict
+        library_layout = clean_ui_value(
+            get_value(
+                metadata.experiment,
+                "library_layout",
+                "",
+            )
         )
 
-
-    # ======================================================
-    # Normalization Details
-    # ======================================================
-
-    with st.expander(
-        "View normalization details"
-    ):
-
-        normalization_dict = object_to_dict(
-            normalization
+        platform = clean_ui_value(
+            get_value(
+                metadata.experiment,
+                "platform",
+                "",
+            )
         )
 
-        st.json(
-            normalization_dict
+        instrument = clean_ui_value(
+            get_value(
+                metadata.experiment,
+                "instrument",
+                "",
+            )
         )
 
+        if library_strategy not in ("", "—"):
+            technical_characteristics.append(
+                f"Library strategy: {library_strategy}"
+            )
 
-    # ======================================================
-    # Validation Details
-    # ======================================================
+        if library_layout not in ("", "—"):
+            technical_characteristics.append(
+                f"Read layout: {library_layout}"
+            )
 
-    with st.expander(
-        "View validation details"
-    ):
+        if platform not in ("", "—"):
+            technical_characteristics.append(
+                f"Platform: {platform}"
+            )
 
-        validation_dict = object_to_dict(
-            validation
+        if instrument not in ("", "—"):
+            technical_characteristics.append(
+                f"Instrument: {instrument}"
+            )
+
+        total_spots = get_value(
+            metadata.run,
+            "total_spots",
+            None,
         )
 
-        st.json(
-            validation_dict
+        if total_spots is not None:
+            technical_characteristics.append(
+                f"Reported spots: {format_number(total_spots)}"
+            )
+
+        public = get_value(
+            metadata.run,
+            "public",
+            None,
         )
 
+        # GEO Series records are public repository records even when the
+        # representative run-level metadata object has no SRR/public flag.
+        input_accession = str(
+            get_value(
+                result,
+                "accession",
+                "",
+            )
+            or ""
+        ).strip().upper()
 
-    # ======================================================
-    # Complete Inspection Result
-    # ======================================================
+        if input_accession.startswith("GSE"):
+            public = True
 
-    with st.expander(
-        "View complete inspection result"
-    ):
+
+        # GEO Series records are public repository records even when representative SRA run-level metadata does not expose the public flag directly.
+        if str(getattr(result, "accession", "")).upper().startswith("GSE"):
+            public = True
+
+        if isinstance(public, bool):
+            technical_characteristics.append(
+                f"Public: {'Yes (GEO)' if input_accession.startswith('GSE') else ('Yes' if public else 'No')}"
+            )
+
+        if technical_characteristics:
+
+            st.subheader(
+                "Technical characteristics"
+            )
+
+            for characteristic in technical_characteristics:
+
+                st.markdown(
+                    f"- {escape(characteristic)}",
+                    unsafe_allow_html=True,
+                )
+
+
+        # ------------------------------------------------------
+        # Limitations
+        # ------------------------------------------------------
+
+        limitations = get_value(
+            report,
+            "limitations",
+            [],
+        )
+
+        if limitations:
+
+            st.subheader(
+                "Limitations"
+            )
+
+            for limitation in limitations:
+
+                st.markdown(
+                    f"- {escape(clean_ui_value(limitation))}",
+                    unsafe_allow_html=True,
+                )
+
+
+        # ======================================================
+        # Structured Metadata
+        # ======================================================
+
+    with tabs[6]:
+        with st.expander(
+            "View structured metadata"
+        ):
+
+            metadata_dict = object_to_dict(
+                metadata
+            )
+
+            st.json(
+                metadata_dict
+            )
+
+
+        # ======================================================
+        # Normalization Details
+        # ======================================================
+
+        with st.expander(
+            "View normalization details"
+        ):
+
+            normalization_dict = object_to_dict(
+                normalization
+            )
+
+            st.json(
+                normalization_dict
+            )
+
+
+        # ======================================================
+        # Validation Details
+        # ======================================================
+
+        with st.expander(
+            "View validation details"
+        ):
+
+            validation_dict = object_to_dict(
+                validation
+            )
+
+            st.json(
+                validation_dict
+            )
+
+
+        # ======================================================
+        # Complete Inspection Result
+        # ======================================================
+
+        with st.expander(
+            "View complete inspection result"
+        ):
+
+            result_dict = object_to_dict(
+                result
+            )
+
+            st.json(
+                result_dict
+            )
+
+
+        # ======================================================
+        # Export
+        # ======================================================
+
+        render_section_title(
+            "Export"
+        )
+
 
         result_dict = object_to_dict(
             result
         )
 
-        st.json(
-            result_dict
+
+        # ------------------------------------------------------
+        # JSON
+        # ------------------------------------------------------
+
+        json_data = json.dumps(
+            result_dict,
+            indent=2,
+            ensure_ascii=False,
+            default=str,
         )
 
 
-    # ======================================================
-    # Export
-    # ======================================================
+        col1, col2 = st.columns(2)
+        quick_json, quick_pdf = quick_exports.columns(2)
+        quick_json.download_button("Save full record · JSON", json_data, f"{accession}_inspection.json",
+                                   "application/json", key="quick_json", width="stretch")
 
-    render_section_title(
-        "Export"
-    )
-
-
-    result_dict = object_to_dict(
-        result
-    )
-
-
-    # ------------------------------------------------------
-    # JSON
-    # ------------------------------------------------------
-
-    json_data = json.dumps(
-        result_dict,
-        indent=2,
-        ensure_ascii=False,
-        default=str,
-    )
-
-
-    col1, col2 = st.columns(2)
-
-
-    with col1:
-
-        st.download_button(
-            label="⬇️ Download inspection result (JSON)",
-            data=json_data,
-            file_name=f"{accession}_inspection.json",
-            mime="application/json",
-            width="stretch",
-        )
-
-
-    # ------------------------------------------------------
-    # PDF
-    # ------------------------------------------------------
-
-    with col2:
-
-        try:
-
-            pdf_data = build_pdf(
-                result,
-                accession,
-            )
-
+        with col1:
             st.download_button(
-                label="⬇️ Download inspection report (PDF)",
-                data=pdf_data,
-                file_name=f"{accession}_inspection.pdf",
-                mime="application/pdf",
+                label="⬇️ Download inspection result (JSON)",
+                data=json_data,
+                file_name=f"{accession}_inspection.json",
+                mime="application/json",
                 width="stretch",
             )
 
-        except RuntimeError as exc:
 
-            st.warning(
-                str(exc)
-            )
+        # ------------------------------------------------------
+        # PDF
+        # ------------------------------------------------------
 
-        except Exception as exc:
+        with col2:
 
-            logging.exception(
-                "PDF report generation failed for accession %s",
-                accession,
-            )
+            try:
 
-            st.error(
-                f"PDF report could not be generated ({type(exc).__name__}): {exc}"
-            )
+                pdf_data = build_pdf(
+                    result,
+                    accession,
+                    files=files,
+                )
 
+                quick_pdf.download_button("Save report · PDF", pdf_data, f"{accession}_inspection.pdf",
+                                          "application/pdf", key="quick_pdf", width="stretch")
+                st.download_button(
+                    label="Download inspection report (PDF)",
+                    data=pdf_data,
+                    file_name=f"{accession}_inspection.pdf",
+                    mime="application/pdf",
+                    width="stretch",
+                )
 
-# ==========================================================
-# Initial State
-# ==========================================================
+            except RuntimeError as exc:
 
-else:
+                st.warning(
+                    str(exc)
+                )
 
-    # Keep the landing state clean; actionable status messages are rendered
-    # only after the user starts an inspection workflow.
-    pass
+            except Exception as exc:
 
+                logging.exception(
+                    "PDF report generation failed for accession %s",
+                    accession,
+                )
 
+                st.error(
+                    f"PDF report could not be generated ({type(exc).__name__}): {exc}"
+                )
 
 # ==========================================================
 # Application Footer

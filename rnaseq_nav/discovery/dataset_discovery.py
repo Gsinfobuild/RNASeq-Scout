@@ -636,11 +636,19 @@ class DatasetDiscovery:
         metadata_list = []
 
         for summary in summaries:
-            try:
-                metadata = self.parser.parse(summary)
-                metadata_list.append(metadata)
-            except Exception:
-                continue
+            # Entrez ESummary returns a list of documents for each search hit.
+            records = summary if isinstance(summary, (list, tuple)) else [summary]
+            for record in records:
+                try:
+                    if isinstance(record, dict):
+                        metadata = self.parser.parse(record["ExpXml"], record.get("Runs", ""))
+                    else:
+                        metadata = self.parser.parse(record)
+                    metadata_list.append(metadata)
+                except (KeyError, TypeError, ValueError, ET.ParseError):
+                    continue
+        if summaries and not metadata_list:
+            raise ValueError("SRA returned records, but none could be read. Try a known accession.")
 
         filters = (
             ("layout", layout),

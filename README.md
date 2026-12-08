@@ -125,7 +125,15 @@ Launch the application from the project directory with:
 venv/bin/python -m streamlit run rnaseq_nav/ui/app.py
 ```
 
-The web application presents the inspection results as a structured workflow, including metadata intelligence, modality and workflow classification, experimental design, dataset suitability, analysis planning, metadata quality, and dataset reporting.
+Choose a starting point in the web application.
+
+- **Inspect** checks one SRA accession or GEO series. Open Inspection options for linked records, BioSample attributes or ENA file listings.
+- **Compare** screens up to 50 accessions. Filter the results, shortlist candidates and export the comparison before closing the session. Batch checkpoints are session-specific.
+- **Discover** searches SRA by organism and submitted library strategy. Open a candidate in Inspect to assess its compatibility.
+
+Start with **Overview**. A library can be compatible with conventional bulk RNA-seq even when the sample groups are unclear. Check the linked records in **Study & samples**, the assay in **Sequencing**, and sample labels in **Experimental design**. Review **Suitability & readiness** for remaining questions and **Data & plan** for file listings and suggested next steps. The planning guide provides prompts for review and adds no new benchmarked predictions.
+
+Download the PDF or JSON from Overview. **Evidence & export** includes source details and additional exports when available. Download edited worksheets separately before leaving the inspection.
 
 Optional workflow aids include a source-linked evidence ledger, a MINSEQE-inspired metadata checklist, an editable human-review worksheet, paged linked-study results with configurable retrieval caps up to 500, and a cached ENA FASTQ file preflight. The preflight can draft an nf-core/rnaseq sample sheet with repository-listed file locations and metadata. It does not download reads, check the listed MD5 values against downloaded files, run quality control, or determine strandedness. Reviewers' labels are kept separate from Scout's output.
 
