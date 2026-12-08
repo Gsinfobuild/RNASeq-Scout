@@ -2166,9 +2166,10 @@ def render_intelligence_details(result, tabs):
             sample_evidence = []
             sample_condition = get_value(design_insight, "sample_condition", "")
             if sample_condition:
-                sample_evidence.append(("Observed sample condition", sample_condition))
+                sample_evidence.append(("Candidate sample condition", sample_condition))
             for key, label in (("sample_control", "Observed sample control"),
                                ("sample_replicate_status", "Observed sample replicate"),
+                               ("sample_time_context", "Meaning of timing label"),
                                ("sample_age", "Reported sample age"),
                                ("sample_developmental_stage", "Reported developmental stage")):
                 value = get_value(design_insight, key, "")
@@ -2180,7 +2181,7 @@ def render_intelligence_details(result, tabs):
                 )
             if sample_time_point:
                 sample_evidence.append(
-                    ("Observed sample time point", sample_time_point)
+                    ("Reported timing or interval", sample_time_point)
                 )
 
             if sample_evidence:

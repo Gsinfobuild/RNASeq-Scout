@@ -108,12 +108,13 @@ def build_evidence_ledger(
                 f"sample_attribute:{item.get('field', 'reported attribute')}",
                 item.get("value"), item.get("source") or sample_source, "Sample",
             )
-        for field in ("condition", "control", "treatment", "time_point", "replicate_status"):
+        for field in ("condition", "control", "treatment", "time_point", "time_context", "age", "developmental_stage", "review_notes", "replicate_status"):
             add(f"sample_{field}", row.get(field), sample_source, "Sample", "Scout interpretation")
 
     for insight, fields, scope in (
         (modality_insight, ("modality", "workflow_family", "rna_seq_compatible", "compatibility_status", "classification_confidence", "observed_evidence", "warnings", "rationale"), "Experiment"),
-        (design_insight, ("condition", "control", "treatment", "time_point", "sample_condition", "sample_control", "sample_treatment", "sample_time_point", "replicate_information", "design_confidence", "confidence_explanation"), "Study/experiment interpretation"),
+        (design_insight, ("condition", "control", "treatment", "time_point", "replicate_information", "design_confidence", "confidence_explanation"), "Study/experiment interpretation"),
+        (design_insight, ("sample_condition", "sample_control", "sample_treatment", "sample_time_point", "sample_time_context", "sample_age", "sample_developmental_stage", "sample_replicate_status"), "Sample"),
         (suitability_insight, ("overall", "score", "rationale", "observed_evidence", "warnings", "missing_information"), "Analysis-specific interpretation"),
     ):
         if insight is None:

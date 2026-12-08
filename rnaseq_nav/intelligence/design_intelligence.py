@@ -75,6 +75,7 @@ class ExperimentalDesignInsight:
     sample_treatment: str = ""
 
     sample_time_point: str = ""
+    sample_time_context: str = ""
 
     replicate_information: str = ""
 
@@ -800,78 +801,73 @@ def _detect_time_point(title, protocol=""):
 # ==========================================================
 
 
+_TREATMENT_KEYS = {"treatment", "treatment group", "drug treatment", "treatment agent",
+                   "intervention", "stimulus", "stimulation", "exposure", "drug"}
+_TIME_KEYS = {"time", "timepoint", "time point", "sampling time", "collection time",
+              "harvest time", "sampling time point", "time of collection", "time after treatment",
+              "time post treatment", "differentiation day", "collection day", "sampling day"}
+_GROUP_KEYS = {"condition", "experimental condition", "experimental group", "study group",
+               "group", "sample group", "biological condition", "phenotype group"}
+
+
+def _mixed_assignment(value):
+    return bool(re.search(r"\s+or\s+|\b(?:pooled|mixed)\s+(?:groups|conditions|treatments)\b", value, re.I))
+
+
 def _biosample_sample_design_values(metadata):
-    """
-    Return explicit sample-level treatment and time-point annotations.
-
-    These values describe the inspected BioSample only; they do not
-    establish study-level groups or the complete experimental design.
-    """
-
-    sample = _get_sample(metadata)
-    if sample is None:
-        return "", ""
-
-    treatment = ""
-    time_point = ""
-
-    ambiguous_treatments = {
-        "control",
-        "none",
-        "none (parental control)",
-        "parental control",
-        "not applicable",
-        "not specified",
-        "untreated",
-        "unknown",
-    }
-
-    for attribute in getattr(sample, "attributes", []) or []:
-        names = {
-            str(getattr(attribute, field, "") or "").strip().lower()
-            for field in ("name", "harmonized_name", "display_name")
-        }
-        value = _clean(getattr(attribute, "value", ""))
-
-        if not value:
-            continue
-
-        if (
-            not treatment
-            and names.intersection({"treatment"})
-            and value.casefold() not in ambiguous_treatments
-            and not re.search(r"\b(?:no treatment|control)\b", value, re.I)
-            and not re.search(
-                r"\b(?:control group|control samples?|parental control)\b",
-                value,
-                flags=re.IGNORECASE,
-            )
-        ):
-            treatment = value
-
-        if (
-            not time_point
-            and names.intersection({"time", "timepoint", "time point", "time_point"})
-            and re.fullmatch(
-                r"(?:differentiation\s+)?(?:(?:day|week|month|hour|hr|h|d|wk)\s*[-_ ]?\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:minutes?|min|hours?|hrs?|h|days?|weeks?|wk|months?))",
-                value,
-                flags=re.IGNORECASE,
-            )
-        ):
-            time_point = value
-
-    if not time_point:
-        days = _sample_attribute_values(metadata, {"days in vitro"})
-        if len(days) == 1 and re.fullmatch(r"\d+(?:\.\d+)?", days[0]):
-            time_point = days[0] + " days in vitro"
-    if not time_point:
-        injection = _sample_attribute_values(metadata, {"pre or post injection"})
-        if len(injection) == 1 and injection[0].lower() in {"pre", "post"}:
-            time_point = injection[0].lower() + "-injection"
+    """Prefer an explicit sample time. Keep age, stage and exposure distinct."""
+    treatments = _sample_attribute_values(metadata, _TREATMENT_KEYS)
+    treatment = treatments[0] if len(treatments) == 1 else ""
+    phase = treatment if re.fullmatch(
+        r"(?i:pre)[- ](?:(?i:treatment|dose|infusion|injection)|[A-Z]{2,}[A-Za-z0-9-]*)", treatment
+    ) else ""
+    if (phase or _mixed_assignment(treatment)
+            or re.fullmatch(r"(?:none(?: \(parental control\))?|mock untreated|unexposed|no|nil|ctrl|"
+                            r"untreated(?: cells?| control)?|no treatment(?: \(control\))?|"
+                            r"(?:parental |healthy |vehicle )?control(?: \d+)?|unsorted|sorted|"
+                            r".+ staining and (?:FACS )?sorting|.+ na[iï]ve)", treatment, re.I)
+            or (re.search(r"\bcontrol\b", treatment, re.I) and ";" not in treatment)):
+        treatment = ""
+    if not treatments:
+        diet = _sample_attribute_values(metadata, {"diet"})
+        injury = _sample_attribute_values(metadata, {"injury"})
+        if len(diet) == len(injury) == 1:
+            treatment = f"{diet[0]} diet and {injury[0]}"
+    times = _sample_attribute_values(metadata, _TIME_KEYS)
+    if len(times) > 1:
+        return treatment, ""
+    time_point = times[0] if times and not _mixed_assignment(times[0]) else ""
+    if times:
+        return treatment, time_point
+    if phase:
+        return treatment, phase
+    clocks = _sample_attribute_values(metadata, {"zeitgeber time", "zeitgeber time (zt)", "zt"})
+    if len(clocks) == 1 and re.fullmatch(r"\d+(?:\.\d+)?", clocks[0]):
+        return treatment, "ZT" + clocks[0]
+    days = _sample_attribute_values(metadata, {"days in vitro"})
+    if len(days) == 1 and re.fullmatch(r"\d+(?:\.\d+)?", days[0]):
+        time_point = days[0] + " days in vitro"
+    injection = _sample_attribute_values(metadata, {"pre or post injection"})
+    if not time_point and len(injection) == 1 and injection[0].lower() in {"pre", "post"}:
+        time_point = injection[0].lower() + "-injection"
+    title = _clean(getattr(_get_experiment(metadata), "title", ""))
     if not time_point and treatment:
-        duration = re.search(r"\b(\d+(?:\.\d+)?\s*(?:hours?|hrs?|h))\s*\)?$", treatment, re.I)
-        if duration:
-            time_point = duration[1]
+        durations = re.findall(r"(?<![\w.])\d+(?:\.\d+)?\s*(?:hours?|hrs?|h|minutes?|min)(?![a-z0-9])", treatment, re.I)
+        if len(set(durations)) == 1:
+            time_point = durations[0]
+    if not time_point and not re.search(r"\b(?:ligation|incubation|digestion|fixation|crosslinking)\b", title, re.I):
+        hits = re.findall(r"(?<![A-Za-z0-9])(?:\d+(?:\.\d+)?\s*(?:hours?|hrs?|h|minutes?|min)|"
+                          r"(?:day|week)\s+\d+(?:\.\d+)?)(?![A-Za-z0-9])", title, re.I)
+        if len(set(hits)) == 1:
+            time_point = hits[0]
+    if not time_point:
+        # A stage is useful timing context only when the sample title
+        # independently identifies the same stage. Keep the context explicit.
+        stages = _sample_attribute_values(metadata, {"developmental stage","dev stage","age"})
+        named = [v for v in stages if re.fullmatch(r"(?:E|P)\d+(?:\.\d+)?",v,re.I)
+                 and re.search(r"(?<![a-z0-9])"+re.escape(v)+r"(?![a-z0-9])",title,re.I)]
+        if len(named) == 1:
+            time_point = named[0]
     return treatment, time_point
 
 
@@ -978,18 +974,40 @@ def _sample_design_labels(metadata):
     title = _clean(getattr(_get_experiment(metadata), "title", ""))
     # Prefer a deposited group or phenotype. If the title identifies a genotype,
     # preserve that identity separately from an intervention on the same sample.
-    for keys in ({"condition", "experimental condition", "experimental group"},
-                 {"disease state"}, {"injury"}):
+    for keys in (_GROUP_KEYS, {"disease state", "disease status", "disease"}, {"injury"}, {"phenotype", "response", "response status"}):
         values = _sample_attribute_values(metadata, keys)
+        if "phenotype" in keys:
+            # A species name sometimes occupies the phenotype column.
+            species = {"mouse", "human", "rat", "mus musculus", "homo sapiens"}
+            species.update(x.casefold() for x in _sample_attribute_values(metadata, {"scientific name", "common name", "organism"}))
+            values = [v for v in values if v.casefold() not in species]
         if values:
-            condition = values[0] if len(values) == 1 else ""
+            condition = values[0] if len(values) == 1 and not _mixed_assignment(values[0]) else ""
             break
     else:
         genotypes = _sample_attribute_values(metadata, {"genotype"})
-        interventions = _sample_attribute_values(metadata, {"treatment"})
-        if len(genotypes) == 1 and not interventions:
+        interventions = _sample_attribute_values(metadata, _TREATMENT_KEYS)
+        # A genotype repeated in the title is a stronger group cue than
+        # a reagent. Preserve the unmodified treatment in its own column.
+        if len(genotypes) == 1:
+            allele = re.search(r"\[([^\[\]\s]+\([^)]+\))(?:\s+[IVX]+)?\]", genotypes[0])
+            if allele and allele[1].casefold() in title.casefold():
+                condition = allele[1]
+            elif re.search(r"\bfl/fl\b", genotypes[0], re.I) and re.search(r"\bfloxed(?=\W|_|$)", title, re.I):
+                condition = genotypes[0]
+            elif re.search(r"(?:knockdown|knockout)$", genotypes[0], re.I):
+                short = re.sub("knockdown$", "KD", genotypes[0], flags=re.I)
+                short = re.sub("knockout$", "KO", short, flags=re.I)
+                if short.casefold() in title.casefold():
+                    condition = genotypes[0]
+            elif "::" in genotypes[0]:
+                segment = genotypes[0].split("::")[-1]
+                stem = re.sub(r"\s+(?:overexpression|knockdown|knockout)$","",segment,flags=re.I)
+                if stem and re.search(re.escape(stem).replace(r"\ ",r"[._ -]+"),title,re.I):
+                    condition = segment
+        if len(genotypes) == 1 and not interventions and not condition:
             condition = genotypes[0]
-        for keys in ({"genotype"}, {"cell line"}, {"ecotype"}, {"dev stage", "developmental stage"}):
+        for keys in ({"genotype"}, {"ecotype"}, {"dev stage", "developmental stage"}):
             if condition:
                 break
             values = _sample_attribute_values(metadata, keys)
@@ -998,23 +1016,86 @@ def _sample_design_labels(metadata):
                 if re.search(r"(?<![A-Za-z0-9])"+token+r"(?=$|[^A-Za-z]|\d)", title, re.I):
                     condition = values[0]
                     break
+        lines = _sample_attribute_values(metadata, {"cell line"})
+        if not condition and len(lines) == 1:
+            # Retain a line explicitly used as the title's group label.
+            # A recognizable engineered line can also be abbreviated there.
+            line = lines[0]
+            stem = line.split("-")[0]
+            if re.search(r"(?:^|:\s*)"+re.escape(line)+r"_(?=[A-Za-z])",title,re.I):
+                condition = line
+            elif "-" in line and len(stem) >= 5 and re.search(r"(?<!\w)"+re.escape(stem)+r"_",title,re.I):
+                condition = line
         if not condition:
-            for keys in ({"treatment"}, {"genotype"}):
+            for keys in (_TREATMENT_KEYS, {"genotype"}):
                 values = _sample_attribute_values(metadata, keys)
                 if values:
-                    condition = values[0] if len(values) == 1 else ""
+                    condition = values[0] if len(values) == 1 and not _mixed_assignment(values[0]) else ""
                     break
+        if not condition and not interventions and not genotypes:
+            varieties = _sample_attribute_values(metadata, {"variety", "cultivar"})
+            if len(varieties) == 1:
+                condition = varieties[0]
+            lines = _sample_attribute_values(metadata, {"cell line"})
+            if not condition and len(lines) == 1 and lines[0].casefold() in title.casefold():
+                condition = lines[0]
+            if not condition and len(lines) == 1 and re.search(r"\b(?:neg|pos)\.?\s+sort\b",lines[0],re.I):
+                condition = lines[0]
+        if not condition and not interventions and not genotypes:
+            cohorts = _sample_attribute_values(metadata, {"cohort"})
+            studies = _sample_attribute_values(metadata, {"experiment"})
+            strains = _sample_attribute_values(metadata, {"strain"})
+            accessions = _sample_attribute_values(metadata, {"accession"})
+            if len(cohorts) == 1:
+                condition = (studies[0] + " cohort " if len(studies) == 1 else "") + cohorts[0]
+            elif len(accessions) == 1 and re.search(r"\bacc(?:ession)?[. _:-]+" + re.escape(accessions[0]) + r"\b", title, re.I):
+                condition = "accession " + accessions[0]
+            elif len(strains) == 1:
+                stem = re.split(r"[-_/]|(?<=[A-Za-z])(?=\d)", strains[0])[0]
+                if strains[0].lower() not in {"mouse","human","rat","wild type","unknown"} and (strains[0].casefold() in title.casefold() or (len(stem) >= 4 and re.search(r"\b"+re.escape(stem)+r"\b",title,re.I))):
+                    condition = strains[0]
+        # A named fraction can distinguish samples sharing the same cell line.
+        marker = re.search(r"(?:^|,\s*)([A-Za-z][\w-]*\s+(?:pos|neg|positive|negative))(?=\s*[,;]|$)",title,re.I)
+        if marker and not interventions:
+            condition = marker[1]
+        # A source description may confirm a diagnosis appearing verbatim
+        # in the title after a local specimen identifier.
+        sources = _sample_attribute_values(metadata, {"source name", "source name ch1"})
+        diagnosis = re.fullmatch(r"[A-Za-z]*\d+\s+(.{4,100})",title)
+        if diagnosis and any(("with "+diagnosis[1]).casefold() in v.casefold() for v in sources):
+            condition = diagnosis[1]
+        # Recognize a named sorted population or a factor-specific condition.
+        fractions = _sample_attribute_values(metadata, {"cell type"})
+        if len(fractions)==1 and re.search(r"\bfraction$",fractions[0],re.I) and fractions[0][:-9].lower() in title.lower():
+            condition = fractions[0]
+        named_keys = {str(getattr(a,"name","")).strip().lower().replace("_"," ")
+                      for a in getattr(_get_sample(metadata),"attributes",[]) or []
+                      if str(getattr(a,"name","")).lower().replace("_"," ").endswith(" condition")}
+        named_values = _sample_attribute_values(metadata,named_keys)
+        if len(named_values)==1:
+            condition=named_values[0]
+        # Prefer a compact title label when it independently names the
+        # same intervention. Do not discard dose or timing from treatment.
+        dose = re.fullmatch(r"[\d.]+\s*(?:mg|ug|µg|g)/kg\s+([\w-]+)\s*[-,]\s*day\s*\d+",condition,re.I)
+        if dose and re.search(r"(?<![a-z0-9])"+re.escape(dose[1])+r"(?![a-z0-9])", title,re.I):
+            condition = dose[1]
+        condition = re.sub(r"(\bcontrol)\s+\d+$",r"\1",condition,flags=re.I)
     injection = _sample_attribute_values(metadata, {"pre or post injection"})
     if len(injection) == 1 and injection[0].lower() in {"pre", "post"}:
         if condition in _sample_attribute_values(metadata, {"treatment"}):
             condition = injection[0].lower() + "-injection"
 
-    roles = _sample_attribute_values(metadata, {"sample role", "experimental group", "treatment", "genotype", "disease state"})
+    roles = _sample_attribute_values(metadata, _GROUP_KEYS | {"sample role", "treatment", "genotype", "disease state", "control", "control status"})
+    if not condition and not _sample_attribute_values(metadata, _GROUP_KEYS | _TREATMENT_KEYS):
+        if re.search(r"(?:^|:\s*)\d*\s*(control|ctrl)(?:\s*\d+)?(?:;|,|$)",title,re.I):
+            condition = "Control"
+    if re.search(r"(?:^|[\s,;:_-])(?:healthy |untreated |vehicle )?control(?:$|[\s,;:_-]|\d)",title,re.I) and not re.search(r"\b(?:quality|positive|negative|input|no|non)[ -]control\b|\bcontrol\s+(?:antibody|region|gene|probe)\b",title,re.I):
+        control = "control"
     for role in roles:
         if re.fullmatch(r"sham[- ]operated", role, re.I):
             control = "sham-operated"
             break
-        if re.fullmatch(r"(?:control|ctrl|no treatment\s*\(control\)|euthermic control(?:\s+\d+)?)", role, re.I):
+        if re.fullmatch(r"(?:healthy control(?: .*)?|control|ctrl|no treatment\s*\(control\)|euthermic control(?:\s+\d+)?)", role, re.I):
             control = "control"
 
     if re.fullmatch(r"no treatment\s*\(control\)", condition, re.I):
@@ -1041,13 +1122,28 @@ def _sample_design_labels(metadata):
             else:
                 replicate = f"{prefix} replicate {value}"
         break
-    if not replicate:
+    if not replicate and not _sample_attribute_values(metadata, {"biological replicate", "technical replicate", "replicate", "replication", "replicate number"}):
         for text in [title, *_sample_attribute_values(metadata, {"source name"})]:
             typed = re.search(r"(?:^|[\s,;:_-])(biol(?:ogical)?|tech(?:nical)?)\.?[ _-]+rep(?:licate)?[ ._-]*(\d+)\b", text, re.I)
             if typed:
                 kind = "Biological" if typed[1].lower().startswith("biol") else "Technical"
                 replicate = f"{kind} replicate {typed[2]}"
                 break
+    if not replicate and not role_labels and not _sample_attribute_values(metadata, {"biological replicate", "technical replicate", "replicate number"}):
+        identifiers = re.findall(r"(?:^|[\s,;:_(.-])rep(?:licate|l)?[ ._#-]*(\d+)(?![a-z0-9])", title, re.I)
+        if len(set(identifiers)) == 1:
+            replicate = f"Replicate {identifiers[0]}; type unspecified"
+    # Never promote a mixed group, a negated role or conflicting replicate
+    # identifiers to a single definite assignment.
+    groups = _sample_attribute_values(metadata, _GROUP_KEYS)
+    if len(groups) > 1 or any(_mixed_assignment(v) for v in groups):
+        condition = control = ""
+    flags = _sample_attribute_values(metadata, {"control", "control status", "is control"})
+    if any(re.fullmatch(r"no|false|not control|non[- ]control|0", v, re.I) for v in flags):
+        control = ""
+    ids = re.findall(r"(?:^|[\s,;:_(.-])rep(?:licate|l)?[ ._#-]*(\d+)(?![a-z0-9])", title, re.I)
+    if len(set(ids)) > 1:
+        replicate = ""
     return condition, control, replicate
 
 
@@ -1570,6 +1666,23 @@ def generate_design_insight(metadata, study_biosample_evidence=None):
     (insight.sample_condition, insight.sample_control,
      insight.sample_replicate_status) = _sample_design_labels(metadata)
 
+    for label, keys in (("condition", _GROUP_KEYS), ("treatment", _TREATMENT_KEYS), ("time", _TIME_KEYS)):
+        values = _sample_attribute_values(metadata, keys)
+        if len(values) > 1 or any(_mixed_assignment(v) for v in values):
+            _append_unique(insight.warnings, f"Multiple or ambiguous sample {label} values. Review the deposited attributes.")
+    if insight.sample_time_point:
+        if _sample_attribute_values(metadata, _TIME_KEYS | {"days in vitro", "pre or post injection"}):
+            insight.sample_time_context = "Reported sample timing. Check the event before comparison."
+        elif re.fullmatch(r"(?:E|P)\d+(?:\.\d+)?", insight.sample_time_point, re.I):
+            insight.sample_time_context = "Developmental stage in title and sample metadata, not elapsed time."
+        elif insight.sample_time_point.startswith("ZT"):
+            insight.sample_time_context = "Reported zeitgeber time."
+        elif insight.sample_time_point.lower().startswith("pre"):
+            insight.sample_time_context = "Reported pre-intervention phase."
+        elif insight.sample_time_point in insight.sample_treatment:
+            insight.sample_time_context = "Exposure duration only. Collection time is unconfirmed."
+        else:
+            insight.sample_time_context = "Interval in the sample title. Collection time is unconfirmed."
     ages = _sample_attribute_values(metadata, {"age", "age at collection"})
     stages = _sample_attribute_values(metadata, {"dev stage", "developmental stage"})
     if len(ages) == 1:
@@ -2018,6 +2131,7 @@ def generate_design_insight(metadata, study_biosample_evidence=None):
         elif (
             insight.sample_treatment
             and insight.sample_time_point
+            and "unconfirmed" not in insight.sample_time_context.lower()
         ):
 
             # Sample-level annotations support partial evidence only.
@@ -2049,6 +2163,7 @@ def generate_design_insight(metadata, study_biosample_evidence=None):
         elif (
             insight.sample_treatment
             and insight.sample_time_point
+            and "unconfirmed" not in insight.sample_time_context.lower()
         ):
 
             # Explicit sample-level annotations support partial
@@ -2103,14 +2218,14 @@ def generate_design_insight(metadata, study_biosample_evidence=None):
 
     sample_evidence = []
     if insight.sample_condition:
-        sample_evidence.append(f"BioSample condition observed: {insight.sample_condition}")
+        sample_evidence.append(f"Sample condition candidate: {insight.sample_condition}")
     if insight.sample_treatment:
         sample_evidence.append(
             f"BioSample treatment observed: {insight.sample_treatment}"
         )
     if insight.sample_time_point:
         sample_evidence.append(
-            f"BioSample time point observed: {insight.sample_time_point}"
+            f"Sample timing: {insight.sample_time_point}. {insight.sample_time_context}"
         )
 
     if sample_evidence:

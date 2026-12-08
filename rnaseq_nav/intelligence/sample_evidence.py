@@ -29,6 +29,10 @@ def build_sample_design_evidence(records, biosample_evidence=None):
             'control': insight.sample_control,
             'treatment': insight.sample_treatment,
             'time_point': insight.sample_time_point,
+            'time_context': insight.sample_time_context,
+            'review_notes': ' '.join(w for w in insight.warnings if w.startswith('Multiple or ambiguous sample')),
+            'age': insight.sample_age,
+            'developmental_stage': insight.sample_developmental_stage,
             'replicate_status': insight.sample_replicate_status,
             'source_fields': [
                 {'source': record.sample_accession, 'field': a.name, 'value': a.value}
