@@ -76,8 +76,47 @@ button[role="tab"] {height:auto;min-height:44px;white-space:nowrap}
 button[role="tab"][aria-selected="true"] {border-bottom:3px solid #00786c!important}
 @media(max-width:700px){.stMain .block-container{width:100%!important;padding-inline:1rem!important}
 div[data-baseweb="tab-list"]{flex-wrap:wrap;height:auto;gap:.25rem .8rem}}
+.sc-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:.4rem 0}
+.sc-stats div {padding:.65rem 1rem;background:#f3f8fa;border:1px solid #c9dce2;border-radius:9px;color:#24435a;font-size:.91rem}
+.sc-stats b {display:block;color:#075e59;font-size:1.6rem;line-height:1.3;font-variant-numeric:tabular-nums}
+@media(max-width:680px){.sc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 """
+
+
+def introduction(st):
+    st.markdown('<div class="sc-brand">RNASeq Scout</div>', unsafe_allow_html=True)
+    st.subheader("Can I use this SRA or GEO dataset for bulk RNA-seq?")
+    st.write(
+        "Before downloading reads, check what was sequenced, which samples belong together "
+        "and whether the study supports your comparison. RNASeq Scout brings library details, "
+        "sample annotations and linked study records into one report. It explains the evidence "
+        "behind its assessment and flags missing or conflicting information."
+    )
+    st.markdown(
+        "**Inspect** one accession, **Compare** up to 50 candidates or **Discover** public SRA experiments. "
+        "You can check available FASTQ listings, review a draft sample sheet and save a PDF or JSON report."
+    )
+    st.caption("Scout screens repository metadata. Read quality and biological replication still need your review.")
+
+
+def usage_display(slot, tracker):
+    fields = [("total_inspections", "Total inspections"),
+              ("successful_inspections", "Successful"),
+              ("failed_inspections", "Failed"),
+              ("unique_accessions", "Unique accessions")]
+    try:
+        counts = tracker.detailed_summary()
+        values = [f"{int(counts[key]):,}" for key, _ in fields]
+        scope = "Shared tracker" if tracker.using_turso else "Local tracker"
+        note = scope + " · Repeat inspections count toward the total. Each accession counts once in the unique count, including failed attempts."
+    except Exception:
+        values = ["—"] * len(fields)
+        note = "Usage counts are temporarily unavailable. You can still inspect datasets."
+    cards = "".join(f"<div>{label}<b>{value}</b></div>"
+                    for (_, label), value in zip(fields, values))
+    slot.markdown('<div class="sc-stats" role="group" aria-label="Inspection statistics">'
+                  + cards + '</div><div class="sc-note">' + note + '</div>', unsafe_allow_html=True)
 
 
 def overview(st, result):

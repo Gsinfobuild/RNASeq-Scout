@@ -4333,10 +4333,14 @@ except Exception:
     # Streamlit Secrets may not be configured during local development.
     pass
 
-usage_tracker = UsageTracker(
-    turso_database_url=_turso_url or None,
-    turso_auth_token=_turso_token or None,
-)
+try:
+    usage_tracker = UsageTracker(
+        turso_database_url=_turso_url or None,
+        turso_auth_token=_turso_token or None,
+    )
+except Exception:
+    # Keep public inspection available when the statistics database is offline.
+    usage_tracker = None
 
 NCBI_EMAIL = os.environ.get(
     "NCBI_EMAIL",
@@ -4348,7 +4352,10 @@ import hashlib
 import tempfile
 
 st.markdown(desk.STYLE, unsafe_allow_html=True)
-st.markdown('<div class="sc-brand">RNASeq Scout</div><div class="sc-note">Can I use this dataset for bulk RNA-seq analysis?</div>', unsafe_allow_html=True)
+desk.introduction(st)
+usage_slot = st.empty()
+desk.usage_display(usage_slot, usage_tracker)
+
 with st.sidebar:
     st.subheader("Reading your result")
     st.write("**Compatibility** checks the type of library.")
@@ -4356,13 +4363,6 @@ with st.sidebar:
     st.write("**Readiness** highlights what you still need to verify.")
     st.caption("A compatible library can still lack the sample information needed for a comparison.")
     st.markdown("[Source code and documentation](https://github.com/Gsinfobuild/RNASeq-Scout)")
-    with st.expander("Usage statistics"):
-        try:
-            counts = usage_tracker.detailed_summary()
-            for key in ("total_inspections", "successful_inspections", "failed_inspections", "unique_accessions"):
-                st.write(key.replace("_", " ").capitalize(), counts[key])
-        except Exception:
-            st.caption("Usage statistics unavailable.")
 
 mode = st.radio("Workspace", ["Inspect", "Compare", "Discover"], horizontal=True, key="workspace_mode")
 inspect_clicked = batch_clicked = False
@@ -4635,6 +4635,7 @@ if batch_clicked:
         # Usage telemetry must never prevent scientific results displaying.
         pass
 
+    desk.usage_display(usage_slot, usage_tracker)
     st.session_state["_last_batch"] = batch_output_dir
     st.session_state["_batch_errors"] = [(item.accession, item.error) for item in batch_result.items if not item.success]
 
@@ -4720,6 +4721,7 @@ if inspect_clicked:
 
             try:
                 usage_tracker.record_failure(accession, source="single")
+                desk.usage_display(usage_slot, usage_tracker)
             except Exception:
                 pass
 
@@ -4742,7 +4744,9 @@ if inspect_clicked:
     if not result.success:
 
         try:
-            usage_tracker.record_failure(accession, source="single")
+            if not reuse_cached_result:
+                usage_tracker.record_failure(accession, source="single")
+                desk.usage_display(usage_slot, usage_tracker)
         except Exception:
             pass
 
@@ -4766,6 +4770,7 @@ if inspect_clicked:
     try:
         if not reuse_cached_result:
             usage_tracker.record_success(accession, source="single")
+            desk.usage_display(usage_slot, usage_tracker)
     except Exception:
         pass
 
