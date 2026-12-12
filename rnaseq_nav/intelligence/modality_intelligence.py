@@ -211,16 +211,26 @@ _CELL_ASSAY_WITH_BARCODES = (
 _SPECIALIZED_TITLES = (
     (r"\b(?:direct RNA seq(?:uencing)?|iso[- ]seq|long[- ]read RNA (?:seq|sequencing))\b", "Long-read RNA sequencing"),
     (r"\b(?:Ribo[- ]seq|ribosome profiling)\b", "Ribosome profiling"),
-    (r"\b(?:small[- ]RNA|piRNA|miRNA)[- ]seq(?:uencing)?\b", "Small RNA sequencing"),
+    (r"\b(?:small[- ]RNA|piRNA|miRNA)(?:[- ]seq(?:uencing)?|[- ]librar(?:y|ies))\b", "Small RNA sequencing"),
     (r"(?:^|:\s*)\s*(?:RIP|[a-z]*CLIP|MeRIP)[- ]seq\b", "RNA enrichment sequencing"),
     (r"\b(?:TempO[- ]?seq|AmpliSeq Transcriptome|targeted RNA panel)\b", "Targeted RNA sequencing"),
 )
 _SPECIALIZED_PROTOCOLS = (
+    (r"\bRibosome[- ]Protected Footprint Isolation and Ribo[- ]seq Library Construction\b", "Ribosome profiling"),
+    (r"\b(?:RIP|[a-z]*CLIP|MeRIP)[- ]seq libraries were (?:prepared|generated|constructed)\b", "RNA enrichment sequencing"),
     (r"\bfragments? (?:of|with) the same (?:size|length) as (?:the )?ribosome[- ]protected fragments\b", "Ribosome profiling control library"),
     (r"\bsmall RNA libraries were (?:prepared|produced|constructed|generated)\b", "Small RNA sequencing"),
     (r"\b(?:each (?:sample|fraction) was subjected to [a-z]*CLIP|immunoprecipitated with [^.;\n]{0,150}\. (?:The )?beads were washed[^.;\n]{0,150}bound material was eluted)\b", "RNA enrichment sequencing"),
 )
-_NUCLEAR_LIBRARY_PREP = r"\bsingle[- ]nucle(?:us|i) (?:capture|libraries were prepared|library preparation)\b"
+_NUCLEAR_LIBRARY_PREP = (
+    r"\bsingle[- ]nucle(?:us|i) (?:capture|libraries were prepared|library preparation)\b|"
+    r"\bRNA was (?:obtained|isolated) from single nuclei using (?:the )?Fluidigm C1\b|"
+    r"\bsingle[- ]nuclei experiments were performed using [^.;\n]{0,160}\bto encapsulate nuclei\b"
+)
+_CHROMIUM_CELL_LIBRARY = (
+    r"\bChromium Single Cell [35]['′’] Library & Gel Bead Kit[^;\n]{0,85}"
+    r"\bChromium Single Cell [35]['′’] Chip\b"
+)
 _SINGLE_CELL_CAPTURE = (
     r"\bsingle (?:[a-z]+ )?cells were captured with (?:the )?C1\b|"
     r"\bsingle cells\s*:\s*10x Chromium\b"
@@ -282,7 +292,7 @@ def _linked_geo_cell_assay(metadata):
             protocol_signals = ""
         nuclear = re.search(_NUCLEAR_ASSAY, sample_labels + "\n" + protocol_signals, re.I)
         cellular = re.search(_CELL_ASSAY, sample_labels + "\n" + protocol_signals, re.I)
-        barcodes = re.search(_CELL_ASSAY_WITH_BARCODES, protocol_signals, re.I)
+        barcodes = re.search(_CELL_ASSAY_WITH_BARCODES + "|" + _CHROMIUM_CELL_LIBRARY, protocol_signals, re.I)
         nuclear_preparation = re.search(r"\bsingle[- ]nucle(?:us|i) libraries were [^.;\n]{0,80}\bICELL8\b", protocol_signals, re.I)
         if nuclear or nuclear_preparation or re.search(_NUCLEAR_LIBRARY_PREP, protocol_signals, re.I) or (barcodes and re.search(r"\bnucle(?:us|i)\b", sample_labels.replace("_", " "), re.I)):
             return context, "Single-nucleus RNA-seq", "High"
@@ -405,20 +415,23 @@ def generate_modality_insight(metadata) -> ModalityInsight:
     if strategy in {"FL_CDNA", "FULL_LENGTH_CDNA"} and (long_platform or re.search(r"\bIso[- ]Seq\b", title, re.I)):
         return _assay_result(result, "Long-read RNA sequencing", "The full-length cDNA record identifies a long-read sequencing workflow.")
 
-    if strategy == "RNA_SEQ":
-        protocol = _clean(getattr(experiment, "construction_protocol", ""))
-        for pattern, label in _SPECIALIZED_TITLES:
-            if (re.search(pattern, title, re.I) and not re.search(_BULK_ASSAY, title, re.I)
-                    and not re.search(r"\binput\b", title.replace("_", " "), re.I)):
-                return _assay_result(result, label, f"The indexed experiment title identifies {label}.", "Moderate")
+    protocol = _clean(getattr(experiment, "construction_protocol", ""))
+    bulk_title = bool(re.search(_BULK_ASSAY + r"|\bbulk\b", title, re.I))
+    transcriptomic_other = strategy == "OTHER" and source == "TRANSCRIPTOMIC"
+    if strategy == "RNA_SEQ" or transcriptomic_other:
+        indexed_control = re.search(r"\binput\b", title.replace("_", " "), re.I)
         if long_platform:
             return _assay_result(result, "Long-read RNA sequencing", "The deposited sequencing platform requires a long-read workflow.")
+        if not bulk_title and not indexed_control:
+            for pattern, label in _SPECIALIZED_TITLES:
+                if re.search(pattern, title, re.I):
+                    return _assay_result(result, label, f"The indexed experiment title identifies {label}.", "Moderate")
+            if not re.search(_SHARED_BULK_PROTOCOL + "|" + _BULK_ASSAY, protocol, re.I):
+                for pattern, label in _SPECIALIZED_PROTOCOLS:
+                    if re.search(pattern, protocol, re.I):
+                        return _assay_result(result, label, f"The indexed experiment protocol supports {label}.", "Moderate")
 
-        bulk_title = bool(re.search(_BULK_ASSAY + r"|\bbulk\b", title, re.I))
-        if not bulk_title and not re.search(r"\binput\b", title.replace("_", " "), re.I):
-            for pattern, label in _SPECIALIZED_PROTOCOLS:
-                if re.search(pattern, protocol, re.I):
-                    return _assay_result(result, label, f"The indexed experiment protocol supports {label}.", "Moderate")
+    if strategy == "RNA_SEQ":
         shared_bulk_protocol = bool(re.search(_SHARED_BULK_PROTOCOL + r"|\b(?:the other|another|a separate) (?:arm|assay)\b", protocol, re.I))
         for pattern, modality in ((_NUCLEAR_ASSAY, "Single-nucleus RNA-seq"), (_CELL_ASSAY, "Single-cell RNA-seq")):
             title_match = re.search(r"(?:^|:\s*|[\[(]\s*)" + pattern + r"\b", title, re.I)
