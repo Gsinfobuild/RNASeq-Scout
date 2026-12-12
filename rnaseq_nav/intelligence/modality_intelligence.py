@@ -222,6 +222,24 @@ _SPECIALIZED_PROTOCOLS = (
     (r"\bsmall RNA libraries were (?:prepared|produced|constructed|generated)\b", "Small RNA sequencing"),
     (r"\b(?:each (?:sample|fraction) was subjected to [a-z]*CLIP|immunoprecipitated with [^.;\n]{0,150}\. (?:The )?beads were washed[^.;\n]{0,150}bound material was eluted)\b", "RNA enrichment sequencing"),
 )
+_TARGETED_LIBRARIES = (
+    r"\b(?:Ion\s+)?AmpliSeq(?:[™®]|\(TM\))?\s+Transcriptome(?:\s+\w+){0,5}\s+(?:panel|sequencing|kit)\b|"
+    r"\b(?:libraries (?:were|are) (?:generated|constructed|prepared) (?:with|using) (?:the )?)"
+    r"TempO[- ]?Seq\b"
+)
+_REPERTOIRE_LABEL = r"(?<![\w])V\s*\(?D\)?\s*J(?![\w])|\b(?:TCR|BCR)[- ]seq\b"
+_REPERTOIRE_CAPTURE = r"\b(?:V\(?D\)?J (?:Enrichment|Reagent) Kit|immune repertoire (?:library|sequencing))\b"
+
+
+def _indexed_protocols(metadata, experiment):
+    protocol = _clean(getattr(experiment, "construction_protocol", ""))
+    yield _clean(getattr(experiment, "title", "")), protocol
+    for context in getattr(metadata, "assay_context_evidence", []) or []:
+        if isinstance(context, dict) and context.get("relationship_verified"):
+            title = " ".join(_clean(context.get(key)) for key in ("sample_title", "sample_description"))
+            yield title, _clean(context.get("sample_protocol"))
+
+
 _NUCLEAR_LIBRARY_PREP = (
     r"\bsingle[- ]nucle(?:us|i) (?:capture|libraries were prepared|library preparation)\b|"
     r"\bRNA was (?:obtained|isolated) from single nuclei using (?:the )?Fluidigm C1\b|"
@@ -418,8 +436,28 @@ def generate_modality_insight(metadata) -> ModalityInsight:
     protocol = _clean(getattr(experiment, "construction_protocol", ""))
     bulk_title = bool(re.search(_BULK_ASSAY + r"|\bbulk\b", title, re.I))
     transcriptomic_other = strategy == "OTHER" and source == "TRANSCRIPTOMIC"
+    vague_other = strategy == "OTHER" and source in {"", "OTHER", "TRANSCRIPTOMIC"}
+    indexed_control = re.search(r"\binput\b", title.replace("_", " "), re.I)
+    if (strategy == "RNA_SEQ" or vague_other) and not bulk_title and not indexed_control:
+        for library_label, indexed_protocol in _indexed_protocols(metadata, experiment):
+            if re.search(_REPERTOIRE_LABEL, library_label + " " + title, re.I) and re.search(
+                _REPERTOIRE_CAPTURE, indexed_protocol, re.I
+            ):
+                return _assay_result(result, "Targeted immune repertoire sequencing",
+                                     "The indexed library label and protocol identify V(D)J enrichment.")
+            if re.search(_BULK_ASSAY + "|" + _SHARED_BULK_PROTOCOL, indexed_protocol, re.I):
+                continue
+            if re.search(_TARGETED_LIBRARIES, indexed_protocol, re.I):
+                return _assay_result(result, "Targeted RNA sequencing",
+                                     "The indexed library protocol identifies a targeted transcript panel.")
+            if vague_other and re.search(r"\b(?:ribosome profiling|Ribo[- ]seq)\b", title, re.I) and re.search(
+                r"\b(?:ribosome[- ]protected|ribosome footprints?|polysome extraction)\b",
+                indexed_protocol, re.I,
+            ):
+                return _assay_result(result, "Ribosome profiling",
+                                     "The indexed title and protocol identify ribosome footprint sequencing.")
+
     if strategy == "RNA_SEQ" or transcriptomic_other:
-        indexed_control = re.search(r"\binput\b", title.replace("_", " "), re.I)
         if long_platform:
             return _assay_result(result, "Long-read RNA sequencing", "The deposited sequencing platform requires a long-read workflow.")
         if not bulk_title and not indexed_control:

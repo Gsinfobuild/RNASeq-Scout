@@ -30,6 +30,7 @@ Version: 1.1
 
 from rnaseq_nav.intelligence.modality_intelligence import CELL_RESOLVED_MODALITIES
 from dataclasses import dataclass, field
+import re
 from typing import List
 
 
@@ -309,6 +310,9 @@ def _assess_run(metadata):
         None,
     )
 
+    if public is False:
+        return False, ""
+
     if accession:
 
         return (
@@ -316,7 +320,7 @@ def _assess_run(metadata):
             f"Sequencing run identified: {accession}.",
         )
 
-    if total_spots is not None:
+    if total_spots and total_spots > 0:
 
         return (
             True,
@@ -324,7 +328,7 @@ def _assess_run(metadata):
             f"with {total_spots} spots.",
         )
 
-    if total_bases is not None:
+    if total_bases and total_bases > 0:
 
         return (
             True,
@@ -463,6 +467,36 @@ def _replication_unestablished(text):
         "biological replicate status is not established",
         "biological replication is not established",
     ))
+
+
+def _documented_design(metadata, design):
+    """Require evidence of plurality beyond an index or a count of runs."""
+    if design is None:
+        return False
+    experiment = _get_experiment(metadata)
+    protocol = _clean(getattr(experiment, "construction_protocol", ""))
+    title = _clean(getattr(experiment, "title", ""))
+    evidence = [(protocol, False)]
+    for context in getattr(metadata, "assay_context_evidence", []) or []:
+        if isinstance(context, dict) and context.get("relationship_verified"):
+            evidence.append((_clean(context.get("sample_protocol")), False))
+            evidence.append((_clean(context.get("series_description")), True))
+
+    count = r"(?:[2-9]|[1-9]\d+|two|three|four|five|six|seven|eight|nine|ten)"
+    units = rf"\b{count}\s+(?:independent\s+)?biological\s+(?:replicates|samples)\b"
+    per_group = r"\b(?:per|for each|in each|from each)\s+(?:experimental\s+|treatment\s+)?(?:group|condition|time\s*point|genotype)\b"
+    for text, series_scope in evidence:
+        if not text or re.search(r"\b(?:technical replicates only|single biological replicate)\b", text, re.I):
+            continue
+        multi_assay = re.search(r"\b(?:single[- ]cell|single[- ]nucleus|ATAC[- ]seq|ChIP[- ]seq|Ribo[- ]seq|MeRIP[- ]seq)\b", text, re.I)
+        explicit_bulk = re.search(r"\bbulk[- ]*RNA[- ]*seq\b", title, re.I)
+        if multi_assay and (series_scope or not explicit_bulk):
+            continue
+        for sentence in re.split(r"(?<=[.!?])\s+|\n", text):
+            if re.search(units, sentence, re.I) and re.search(per_group, sentence, re.I):
+                if not re.search(r"\b(?:if|at most|up to|fewer than|only one|planned|pooled into)\b", sentence, re.I):
+                    return True
+    return False
 
 
 def generate_suitability_insight(
@@ -964,56 +998,35 @@ def generate_suitability_insight(
     # Design limitations affect suitability
     # ======================================================
 
-    design_has_major_gap = False
+    design_supported = _documented_design(metadata, design_insight)
+    if not design_supported:
+        insight.missing_information.append("Independent biological replication by group")
 
-    if design_insight is not None:
-
-        control = _clean(
-            getattr(
-                design_insight,
-                "control",
-                "",
-            )
-        )
-
-        replicate_information = _clean(
-            getattr(
-                design_insight,
-                "replicate_information",
-                "",
-            )
-        )
-
-        if not control:
-
-            design_has_major_gap = True
-
-        if (
-            _replication_unestablished(replicate_information.lower())
-        ):
-
-            design_has_major_gap = True
+    run = _get_run(metadata)
+    named_run = bool(_clean(getattr(run, "accession", ""))) and getattr(run, "public", None) is not False
+    organism_known = _assess_organism(metadata)[0]
+    layout_known = _assess_layout(metadata)[0]
+    core_supported = named_run and organism_known and layout_known
 
 
     # ======================================================
     # Final classification
     # ======================================================
 
-    if evidence_count >= 5 and not design_has_major_gap:
+    if evidence_count >= 5 and core_supported and design_supported:
 
         insight.overall = (
             "Suitable"
         )
 
         insight.rationale = (
-            "The available metadata provides a strong "
-            "basic foundation for downstream RNA-seq "
-            "analysis. Experimental design should still "
-            "be confirmed before statistical testing."
+            "The deposited metadata identify a linked sequencing run, organism, and layout. "
+            "The indexed protocol or verified study design documents biological replication by group. "
+            "Confirm sample assignments and inspect read quality before statistical testing."
         )
 
 
-    elif evidence_count >= 3:
+    elif evidence_count >= 3 and _assess_run(metadata)[0] and organism_known:
 
         insight.overall = (
             "Potentially suitable"
