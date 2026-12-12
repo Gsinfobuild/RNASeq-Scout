@@ -21,7 +21,9 @@ search(query)
 
 from __future__ import annotations
 
+import re
 import time
+import xml.etree.ElementTree as ET
 from typing import List
 
 from Bio import Entrez
@@ -136,6 +138,29 @@ class NCBIClient:
                 f"Failed to retrieve '{accession}'. "
                 f"{type(error).__name__}: {error}"
             ) from error
+
+    def fetch_experiment_methods(self, accession: str) -> str:
+        """Retrieve the protocol and design text from one exact SRA experiment package."""
+        if not re.fullmatch(r"(?:SRX|ERX|DRX)\d+", accession):
+            raise ValueError("Expected an SRA experiment accession")
+        with Entrez.esearch(db="sra", term=f"{accession}[ACCN]", retmode="xml") as handle:
+            ids = Entrez.read(handle).get("IdList", [])
+        if not ids:
+            return ""
+        with Entrez.efetch(db="sra", id=",".join(ids[:5]), rettype="full", retmode="xml") as handle:
+            root = ET.parse(handle).getroot()
+        for experiment in root.iter("EXPERIMENT"):
+            if experiment.get("accession") != accession:
+                continue
+            design = experiment.find("DESIGN")
+            if design is None:
+                return ""
+            methods = (
+                design.findtext("DESIGN_DESCRIPTION", "").strip(),
+                design.findtext("LIBRARY_DESCRIPTOR/LIBRARY_CONSTRUCTION_PROTOCOL", "").strip(),
+            )
+            return "\n".join(dict.fromkeys(method for method in methods if method))
+        return ""
 
     def fetch_many(self, accessions: list[str], batch_size: int = 200) -> dict:
         """Fetch SRA experiment records for several accessions in batches.

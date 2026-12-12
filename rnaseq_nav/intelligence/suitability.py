@@ -469,8 +469,75 @@ def _replication_unestablished(text):
     ))
 
 
+_COUNT_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+}
+_COUNT = r"(?:[1-9]\d*|" + "|".join(_COUNT_WORDS) + r")"
+_BIOLOGICAL_UNITS = r"(?:independent\s+)?biological\s+(?:replicates|samples)"
+_GROUP = r"(?:experimental\s+|treatment\s+)?(?:groups?|conditions?|time\s*points?|genotypes?|treatments?|doses?)"
+_QUALIFIED_REPLICATION = (
+    r"\b(?:if|at most|up to|fewer than|only one|planned|pooled into|"
+    r"technical replicates only|single biological replicate)\b"
+)
+
+
+def _replication_is_documented(sentence):
+    """Recognize per-group, explicitly enumerated and cross-checked factorial designs."""
+    if re.search(_QUALIFIED_REPLICATION, sentence, re.I):
+        return False
+    replicate = rf"\b(?:n\s*=\s*)?(?P<count>{_COUNT})(?:\s*[-–]\s*{_COUNT})?\s+{_BIOLOGICAL_UNITS}\b"
+    group_scope = rf"\b(?:per|(?:for|in|from|of)\s+each)\s+{_GROUP}\b"
+    reported = list(re.finditer(replicate, sentence, re.I))
+    if any(_count(item["count"]) < 2 for item in reported):
+        return False
+    if reported and re.search(group_scope, sentence, re.I):
+        return True
+    if reported and re.search(r"\breplicates\s+each\b", sentence, re.I) and re.search(rf"\b{_GROUP}\b", sentence, re.I):
+        return True
+
+    if len(reported) >= 2:
+        roles = set()
+        for i, item in enumerate(reported):
+            boundary = reported[i + 1].start() if i + 1 < len(reported) else len(sentence)
+            label = sentence[item.end():boundary]
+            if re.search(r"\bfrom (?:the )?(?:untreated|control|vehicle)\b", label, re.I):
+                roles.add("control")
+            if re.search(r"\bfrom (?:the )?(?:\w+[- ]{1,2})?treated\b", label, re.I):
+                roles.add("treatment")
+        if roles == {"control", "treatment"}:
+            return True
+
+    total = re.search(r"(?:\btotal(?:ing|ling)?\s+(?:of\s+)?|=\s*)([1-9]\d*)\s+samples?\b", sentence, re.I)
+    if not total:
+        return False
+    factors = [_count(group[1]) for group in re.finditer(
+        rf"\b(?:n\s*=\s*)?({_COUNT})\s+(?:different\s+)?{_GROUP}\b", sentence, re.I
+    )]
+    if not factors or any(count < 2 for count in factors):
+        return False
+    if reported:
+        units = _count(reported[0]["count"])
+    else:
+        independent = re.search(
+            rf"\b(?:n\s*=\s*)?({_COUNT})\s+(?:individual|independent)\s+"
+            r"(?:animals|donors|participants|organisms|patients|cultures)\b",
+            sentence, re.I,
+        )
+        units = _count(independent[1]) if independent else 0
+    if units < 2:
+        return False
+    for factor in factors:
+        units *= factor
+    return units == int(total[1])
+
+
+def _count(token):
+    return int(token) if token.isdecimal() else _COUNT_WORDS[token.lower()]
+
+
 def _documented_design(metadata, design):
-    """Require evidence of plurality beyond an index or a count of runs."""
+    """Use explicit design evidence scoped to the indexed bulk experiment."""
     if design is None:
         return False
     experiment = _get_experiment(metadata)
@@ -482,20 +549,15 @@ def _documented_design(metadata, design):
             evidence.append((_clean(context.get("sample_protocol")), False))
             evidence.append((_clean(context.get("series_description")), True))
 
-    count = r"(?:[2-9]|[1-9]\d+|two|three|four|five|six|seven|eight|nine|ten)"
-    units = rf"\b{count}\s+(?:independent\s+)?biological\s+(?:replicates|samples)\b"
-    per_group = r"\b(?:per|for each|in each|from each)\s+(?:experimental\s+|treatment\s+)?(?:group|condition|time\s*point|genotype)\b"
+    explicit_bulk = re.search(r"\bbulk[- ]*RNA[- ]*seq\b", title, re.I)
     for text, series_scope in evidence:
         if not text or re.search(r"\b(?:technical replicates only|single biological replicate)\b", text, re.I):
             continue
         multi_assay = re.search(r"\b(?:single[- ]cell|single[- ]nucleus|ATAC[- ]seq|ChIP[- ]seq|Ribo[- ]seq|MeRIP[- ]seq)\b", text, re.I)
-        explicit_bulk = re.search(r"\bbulk[- ]*RNA[- ]*seq\b", title, re.I)
         if multi_assay and (series_scope or not explicit_bulk):
             continue
-        for sentence in re.split(r"(?<=[.!?])\s+|\n", text):
-            if re.search(units, sentence, re.I) and re.search(per_group, sentence, re.I):
-                if not re.search(r"\b(?:if|at most|up to|fewer than|only one|planned|pooled into)\b", sentence, re.I):
-                    return True
+        if any(_replication_is_documented(line) for line in re.split(r"(?<=[.!?])\s+|\n", text)):
+            return True
     return False
 
 

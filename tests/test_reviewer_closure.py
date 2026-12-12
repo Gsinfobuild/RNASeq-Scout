@@ -22,7 +22,7 @@ def make_metadata(title, protocol="", strategy="RNA_SEQ", source="TRANSCRIPTOMIC
 
 @pytest.mark.parametrize(("title", "protocol", "strategy", "source", "expected"), [
     ("Ribosome profiling", "Polysome extraction was used for the indexed library.", "OTHER", "OTHER", "Ribosome profiling"),
-    ("Sample: VDJ", "Constructed with the V(D)J Enrichment Kit.", "RNA_SEQ", "TRANSCRIPTOMIC", "Targeted immune repertoire sequencing"),
+    ("Sample: VDJ", "Constructed with the V(D)J Enrichment Kits.", "RNA_SEQ", "TRANSCRIPTOMIC", "Targeted immune repertoire sequencing"),
     ("Sample A", "Sequenced using the Ion AmpliSeq Transcriptome Human Gene Expression Panel.", "RNA_SEQ", "TRANSCRIPTOMIC", "Targeted RNA sequencing"),
     ("Bulk RNA-seq", "The companion library used Ion AmpliSeq Transcriptome Sequencing.", "RNA_SEQ", "TRANSCRIPTOMIC", "RNA-seq"),
     ("Input RNA-seq", "Captured material was sequenced with AmpliSeq Transcriptome Sequencing.", "RNA_SEQ", "TRANSCRIPTOMIC", "RNA-seq"),
@@ -51,6 +51,13 @@ def test_targeted_protocol_requires_verified_geo_link(verified):
     ("Three biological replicates per group were sequenced.", False, "SRR1234", "Insufficient information"),
     ("Three biological replicates per group were sequenced.", True, "", "Potentially suitable"),
     ("Three biological replicates per group were sequenced by single-cell RNA-seq.", True, "SRR1234", "Potentially suitable"),
+    ("Two biological replicates of each genotype were sequenced.", True, "SRR1234", "Suitable"),
+    ("Two genotypes used three biological replicates each, giving six samples.", True, "SRR1234", "Suitable"),
+    ("Three genotypes, three biological replicates, two time points (=18 samples).", True, "SRR1234", "Suitable"),
+    ("Three genotypes, three biological replicates, two time points (=14 samples).", True, "SRR1234", "Potentially suitable"),
+    ("Six biological replicates from control samples and five biological replicates from drug-treated samples were sequenced.", True, "SRR1234", "Suitable"),
+    ("Six biological replicates from control samples and one biological replicate from drug-treated samples were sequenced.", True, "SRR1234", "Potentially suitable"),
+    ("n=3 independent cultures from n=3 individual animals were used for n=4 different treatments (=12 samples).", True, "SRR1234", "Suitable"),
 ])
 def test_suitability_requires_documented_biological_units_and_addressable_run(
     protocol, run_public, run_accession, expected
@@ -68,3 +75,22 @@ def test_suitability_preserves_uncertainty_without_design_assessment():
     metadata = make_metadata("RNA transcript profiling")
     modality = generate_modality_insight(metadata)
     assert generate_suitability_insight(metadata, None, modality).overall == "Potentially suitable"
+
+
+def test_targeted_study_name_triggers_exact_experiment_lookup():
+    from rnaseq_nav.discovery.dataset_discovery import DatasetDiscovery
+
+    metadata = make_metadata("Generic indexed library")
+    metadata.experiment.accession = "ERX12345"
+    metadata.study.title = "Mixed conventional RNA-seq and TempO-Seq project"
+    requested = []
+
+    def fetch_methods(accession):
+        requested.append(accession)
+        return "TempO-Seq library"
+
+    discovery = SimpleNamespace(client=SimpleNamespace(fetch_experiment_methods=fetch_methods))
+    assert generate_modality_insight(metadata).rna_seq_compatible is True
+    DatasetDiscovery.recover_targeted_library_methods(discovery, metadata)
+    assert requested == ["ERX12345"]
+    assert generate_modality_insight(metadata).modality == "Targeted RNA sequencing"

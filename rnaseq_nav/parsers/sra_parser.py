@@ -308,6 +308,7 @@ class SRAParser:
             metadata.study.accession = (
                 study.attrib.get("acc", "")
             )
+            metadata.study.title = study.attrib.get("name", "")
 
         # ----------------------------------------------------------
         # Experiment

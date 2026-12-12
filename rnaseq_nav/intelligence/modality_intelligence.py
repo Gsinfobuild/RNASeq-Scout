@@ -225,10 +225,10 @@ _SPECIALIZED_PROTOCOLS = (
 _TARGETED_LIBRARIES = (
     r"\b(?:Ion\s+)?AmpliSeq(?:[™®]|\(TM\))?\s+Transcriptome(?:\s+\w+){0,5}\s+(?:panel|sequencing|kit)\b|"
     r"\b(?:libraries (?:were|are) (?:generated|constructed|prepared) (?:with|using) (?:the )?)"
-    r"TempO[- ]?Seq\b"
+    r"TempO[- ]?Seq\b|\bTempO[- ]?Seq\s+(?:librar(?:y|ies)|assay)\b"
 )
 _REPERTOIRE_LABEL = r"(?<![\w])V\s*\(?D\)?\s*J(?![\w])|\b(?:TCR|BCR)[- ]seq\b"
-_REPERTOIRE_CAPTURE = r"\b(?:V\(?D\)?J (?:Enrichment|Reagent) Kit|immune repertoire (?:library|sequencing))\b"
+_REPERTOIRE_CAPTURE = r"\b(?:V\(?D\)?J (?:Enrichment|Reagent) Kits?|immune repertoire (?:library|sequencing))\b"
 
 
 def _indexed_protocols(metadata, experiment):

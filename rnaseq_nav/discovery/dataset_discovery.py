@@ -116,6 +116,22 @@ class DatasetDiscovery:
             runs = ET.tostring(matching[0], encoding="unicode")
         return self.parser.parse(record["ExpXml"], runs)
 
+    def recover_targeted_library_methods(self, metadata):
+        """Use a study hint to look up missing methods for the indexed experiment."""
+        experiment = metadata.experiment
+        strategy = str(experiment.library_strategy or "").upper().replace("-", "_")
+        if experiment.construction_protocol or strategy not in {"RNA_SEQ", "OTHER"}:
+            return
+        study_title = str(getattr(metadata.study, "title", "") or "")
+        if not re.search(r"TempO[- ]?Seq|AmpliSeq\s+Transcriptome|targeted\s+transcript(?:ome)?\s+panel",
+                         study_title, re.I):
+            return
+        accession = experiment.accession
+        if re.fullmatch(r"(?:SRX|ERX|DRX)\d+", accession):
+            methods = self.client.fetch_experiment_methods(accession)
+            if methods:
+                experiment.construction_protocol = methods
+
     def fetch_linked_geo_assay_context(self, metadata):
         """Resolve a GEO sample explicitly named by an SRA experiment title.
 
