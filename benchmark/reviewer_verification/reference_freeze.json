@@ -1,0 +1,19 @@
+{
+  "status": "Provisional evidence rubric. Independent reviewer adjudication pending.",
+  "reference_sha256": "260ea4ef3f175818d80e4d2267e67b4cb136746e3ce42787d654e98a61862f7b",
+  "source_panel": {
+    "bulk": 165,
+    "long_read": 24,
+    "ribosome": 24,
+    "rna_ip": 24,
+    "single_cell": 24,
+    "single_nucleus": 24,
+    "small_rna": 24,
+    "targeted": 24
+  },
+  "near_neighbors_assessable": 112,
+  "suitability_reference_distribution": {
+    "potentially_suitable": 91,
+    "suitable": 9
+  }
+}

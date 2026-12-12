@@ -1,0 +1,29 @@
+{
+  "frozen_cases": 333,
+  "filled_rows_in_original_reviewer_packets": {
+    "reviewer_1.zip": 0,
+    "reviewer_2.zip": 0
+  },
+  "pending_rows_in_original_adjudication_template": 999,
+  "distinct_disputed_accessions": 57,
+  "differences_by_endpoint_and_stratum": {
+    "modality_group": {
+      "long_read": 21,
+      "single_cell": 12,
+      "ribosome": 7,
+      "small_rna": 3,
+      "single_nucleus": 8,
+      "targeted": 3,
+      "rna_ip": 3
+    },
+    "bulk_compatibility": {
+      "long_read": 21,
+      "single_cell": 12,
+      "ribosome": 7,
+      "small_rna": 3,
+      "single_nucleus": 8,
+      "targeted": 3,
+      "rna_ip": 3
+    }
+  }
+}

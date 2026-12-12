@@ -1,0 +1,30 @@
+{
+  "n": 6050,
+  "inspection_successes": 6050,
+  "manifest_sha256": "eeeb58ff49936ad957735474bb1dff750fd8acd86a710365ee8abd10c588246b",
+  "package_sha256": "a094fd64d19af3c1196b9f54352d2471a503fa780be72fed17e200fc09c59c9e",
+  "commit": "7118a97536307574fdf0b61ecf81cd2acaddfde3",
+  "geo_coverage": {
+    "samples_requested": 4410,
+    "samples_available": 4406,
+    "series_requested": 4402,
+    "series_available": 4402,
+    "errors": {
+      "GSM10218941": "ValueError: GEO did not return the requested accession",
+      "GSM10218990": "ValueError: GEO did not return the requested accession",
+      "GSM3402697": "ValueError: GEO did not return the requested accession",
+      "GSM4006959": "ValueError: GEO did not return the requested accession"
+    }
+  },
+  "bulk_compatibility": {
+    "compatible": 5328,
+    "incompatible": 685,
+    "uncertain": 37
+  },
+  "suitability": {
+    "potentially_suitable": 5309,
+    "out_of_scope": 685,
+    "uncertain": 37,
+    "suitable": 19
+  }
+}

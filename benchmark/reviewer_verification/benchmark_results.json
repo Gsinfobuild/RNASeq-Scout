@@ -1,0 +1,842 @@
+{
+  "reference_status": "Provisional source rubric applied without prediction columns. Independent reviewer TSVs pending.",
+  "n_replayed": 6050,
+  "benchmark_source_cases": 268,
+  "assay_assessable": 212,
+  "near_neighbors_eligible": 168,
+  "near_neighbors_assessable": 112,
+  "assay_endpoints": {
+    "modality_group": {
+      "reference": {
+        "bulk_rna": 102,
+        "other_specialized_rna": 61,
+        "cell_resolved_rna": 30,
+        "small_or_noncoding_rna": 19
+      },
+      "models": {
+        "structured": {
+          "matches": 136,
+          "n": 212,
+          "confusion": {
+            "bulk_rna": {
+              "bulk_rna": 102
+            },
+            "cell_resolved_rna": {
+              "bulk_rna": 22,
+              "cell_resolved_rna": 7,
+              "other_specialized_rna": 1
+            },
+            "other_specialized_rna": {
+              "bulk_rna": 25,
+              "other_assay": 2,
+              "other_specialized_rna": 18,
+              "unresolved": 16
+            },
+            "small_or_noncoding_rna": {
+              "bulk_rna": 9,
+              "small_or_noncoding_rna": 9,
+              "unresolved": 1
+            }
+          }
+        },
+        "original": {
+          "matches": 137,
+          "n": 212,
+          "confusion": {
+            "bulk_rna": {
+              "bulk_rna": 101,
+              "cell_resolved_rna": 1
+            },
+            "cell_resolved_rna": {
+              "bulk_rna": 6,
+              "cell_resolved_rna": 24
+            },
+            "other_specialized_rna": {
+              "bulk_rna": 26,
+              "other_assay": 2,
+              "other_specialized_rna": 3,
+              "unresolved": 30
+            },
+            "small_or_noncoding_rna": {
+              "bulk_rna": 10,
+              "small_or_noncoding_rna": 9
+            }
+          }
+        },
+        "previous": {
+          "matches": 176,
+          "n": 212,
+          "confusion": {
+            "bulk_rna": {
+              "bulk_rna": 102
+            },
+            "cell_resolved_rna": {
+              "bulk_rna": 7,
+              "cell_resolved_rna": 23
+            },
+            "other_specialized_rna": {
+              "bulk_rna": 18,
+              "other_assay": 2,
+              "other_specialized_rna": 39,
+              "unresolved": 2
+            },
+            "small_or_noncoding_rna": {
+              "bulk_rna": 7,
+              "small_or_noncoding_rna": 12
+            }
+          }
+        },
+        "revised": {
+          "matches": 177,
+          "n": 212,
+          "confusion": {
+            "bulk_rna": {
+              "bulk_rna": 102
+            },
+            "cell_resolved_rna": {
+              "bulk_rna": 7,
+              "cell_resolved_rna": 23
+            },
+            "other_specialized_rna": {
+              "bulk_rna": 17,
+              "other_assay": 2,
+              "other_specialized_rna": 40,
+              "unresolved": 2
+            },
+            "small_or_noncoding_rna": {
+              "bulk_rna": 7,
+              "small_or_noncoding_rna": 12
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "both_agree": 135,
+          "revised_only": 42,
+          "neither_agrees": 34,
+          "comparison_only": 1
+        },
+        "original": {
+          "both_agree": 135,
+          "revised_only": 42,
+          "neither_agrees": 33,
+          "comparison_only": 2
+        },
+        "previous": {
+          "both_agree": 176,
+          "neither_agrees": 35,
+          "revised_only": 1
+        }
+      }
+    },
+    "bulk_compatibility": {
+      "reference": {
+        "compatible": 102,
+        "incompatible": 110
+      },
+      "models": {
+        "structured": {
+          "matches": 139,
+          "n": 212,
+          "confusion": {
+            "compatible": {
+              "compatible": 102
+            },
+            "incompatible": {
+              "compatible": 56,
+              "incompatible": 37,
+              "uncertain": 17
+            }
+          }
+        },
+        "original": {
+          "matches": 139,
+          "n": 212,
+          "confusion": {
+            "compatible": {
+              "compatible": 101,
+              "incompatible": 1
+            },
+            "incompatible": {
+              "compatible": 42,
+              "incompatible": 38,
+              "uncertain": 30
+            }
+          }
+        },
+        "previous": {
+          "matches": 178,
+          "n": 212,
+          "confusion": {
+            "compatible": {
+              "compatible": 102
+            },
+            "incompatible": {
+              "compatible": 32,
+              "incompatible": 76,
+              "uncertain": 2
+            }
+          }
+        },
+        "revised": {
+          "matches": 179,
+          "n": 212,
+          "confusion": {
+            "compatible": {
+              "compatible": 102
+            },
+            "incompatible": {
+              "compatible": 31,
+              "incompatible": 77,
+              "uncertain": 2
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "both_agree": 137,
+          "revised_only": 42,
+          "neither_agrees": 31,
+          "comparison_only": 2
+        },
+        "original": {
+          "both_agree": 137,
+          "revised_only": 42,
+          "neither_agrees": 31,
+          "comparison_only": 2
+        },
+        "previous": {
+          "both_agree": 178,
+          "neither_agrees": 33,
+          "revised_only": 1
+        }
+      }
+    }
+  },
+  "suitability_endpoint": {
+    "reference": {
+      "potentially_suitable": 91,
+      "suitable": 9
+    },
+    "models": {
+      "original": {
+        "matches": 88,
+        "n": 100,
+        "confusion": {
+          "potentially_suitable": {
+            "out_of_scope": 1,
+            "potentially_suitable": 88,
+            "suitable": 2
+          },
+          "suitable": {
+            "potentially_suitable": 9
+          }
+        }
+      },
+      "previous": {
+        "matches": 90,
+        "n": 100,
+        "confusion": {
+          "potentially_suitable": {
+            "potentially_suitable": 90,
+            "suitable": 1
+          },
+          "suitable": {
+            "potentially_suitable": 9
+          }
+        }
+      },
+      "revised": {
+        "matches": 94,
+        "n": 100,
+        "confusion": {
+          "potentially_suitable": {
+            "potentially_suitable": 91
+          },
+          "suitable": {
+            "potentially_suitable": 6,
+            "suitable": 3
+          }
+        }
+      }
+    },
+    "paired": {
+      "original": {
+        "both_agree": 88,
+        "neither_agrees": 6,
+        "revised_only": 6
+      },
+      "previous": {
+        "both_agree": 90,
+        "neither_agrees": 6,
+        "revised_only": 4
+      }
+    }
+  },
+  "compatibility_by_stratum": {
+    "bulk": {
+      "reference": {
+        "compatible": 100
+      },
+      "models": {
+        "structured": {
+          "matches": 100,
+          "n": 100,
+          "confusion": {
+            "compatible": {
+              "compatible": 100
+            }
+          }
+        },
+        "original": {
+          "matches": 99,
+          "n": 100,
+          "confusion": {
+            "compatible": {
+              "compatible": 99,
+              "incompatible": 1
+            }
+          }
+        },
+        "previous": {
+          "matches": 100,
+          "n": 100,
+          "confusion": {
+            "compatible": {
+              "compatible": 100
+            }
+          }
+        },
+        "revised": {
+          "matches": 100,
+          "n": 100,
+          "confusion": {
+            "compatible": {
+              "compatible": 100
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "both_agree": 100
+        },
+        "original": {
+          "both_agree": 99,
+          "revised_only": 1
+        },
+        "previous": {
+          "both_agree": 100
+        }
+      }
+    },
+    "long_read": {
+      "reference": {
+        "incompatible": 16
+      },
+      "models": {
+        "structured": {
+          "matches": 1,
+          "n": 16,
+          "confusion": {
+            "incompatible": {
+              "compatible": 6,
+              "incompatible": 1,
+              "uncertain": 9
+            }
+          }
+        },
+        "original": {
+          "matches": 1,
+          "n": 16,
+          "confusion": {
+            "incompatible": {
+              "compatible": 7,
+              "incompatible": 1,
+              "uncertain": 8
+            }
+          }
+        },
+        "previous": {
+          "matches": 16,
+          "n": 16,
+          "confusion": {
+            "incompatible": {
+              "incompatible": 16
+            }
+          }
+        },
+        "revised": {
+          "matches": 16,
+          "n": 16,
+          "confusion": {
+            "incompatible": {
+              "incompatible": 16
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "revised_only": 15,
+          "both_agree": 1
+        },
+        "original": {
+          "revised_only": 15,
+          "both_agree": 1
+        },
+        "previous": {
+          "both_agree": 16
+        }
+      }
+    },
+    "ribosome": {
+      "reference": {
+        "incompatible": 18,
+        "compatible": 1
+      },
+      "models": {
+        "structured": {
+          "matches": 1,
+          "n": 19,
+          "confusion": {
+            "compatible": {
+              "compatible": 1
+            },
+            "incompatible": {
+              "compatible": 11,
+              "uncertain": 7
+            }
+          }
+        },
+        "original": {
+          "matches": 1,
+          "n": 19,
+          "confusion": {
+            "compatible": {
+              "compatible": 1
+            },
+            "incompatible": {
+              "compatible": 11,
+              "uncertain": 7
+            }
+          }
+        },
+        "previous": {
+          "matches": 8,
+          "n": 19,
+          "confusion": {
+            "compatible": {
+              "compatible": 1
+            },
+            "incompatible": {
+              "compatible": 10,
+              "incompatible": 7,
+              "uncertain": 1
+            }
+          }
+        },
+        "revised": {
+          "matches": 8,
+          "n": 19,
+          "confusion": {
+            "compatible": {
+              "compatible": 1
+            },
+            "incompatible": {
+              "compatible": 10,
+              "incompatible": 7,
+              "uncertain": 1
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "neither_agrees": 11,
+          "revised_only": 7,
+          "both_agree": 1
+        },
+        "original": {
+          "neither_agrees": 11,
+          "revised_only": 7,
+          "both_agree": 1
+        },
+        "previous": {
+          "neither_agrees": 11,
+          "both_agree": 8
+        }
+      }
+    },
+    "rna_ip": {
+      "reference": {
+        "incompatible": 18,
+        "compatible": 1
+      },
+      "models": {
+        "structured": {
+          "matches": 16,
+          "n": 19,
+          "confusion": {
+            "compatible": {
+              "compatible": 1
+            },
+            "incompatible": {
+              "compatible": 3,
+              "incompatible": 15
+            }
+          }
+        },
+        "original": {
+          "matches": 1,
+          "n": 19,
+          "confusion": {
+            "compatible": {
+              "compatible": 1
+            },
+            "incompatible": {
+              "compatible": 3,
+              "uncertain": 15
+            }
+          }
+        },
+        "previous": {
+          "matches": 15,
+          "n": 19,
+          "confusion": {
+            "compatible": {
+              "compatible": 1
+            },
+            "incompatible": {
+              "compatible": 3,
+              "incompatible": 14,
+              "uncertain": 1
+            }
+          }
+        },
+        "revised": {
+          "matches": 15,
+          "n": 19,
+          "confusion": {
+            "compatible": {
+              "compatible": 1
+            },
+            "incompatible": {
+              "compatible": 3,
+              "incompatible": 14,
+              "uncertain": 1
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "both_agree": 15,
+          "comparison_only": 1,
+          "neither_agrees": 3
+        },
+        "original": {
+          "revised_only": 14,
+          "neither_agrees": 4,
+          "both_agree": 1
+        },
+        "previous": {
+          "both_agree": 15,
+          "neither_agrees": 4
+        }
+      }
+    },
+    "single_cell": {
+      "reference": {
+        "incompatible": 14
+      },
+      "models": {
+        "structured": {
+          "matches": 0,
+          "n": 14,
+          "confusion": {
+            "incompatible": {
+              "compatible": 14
+            }
+          }
+        },
+        "original": {
+          "matches": 10,
+          "n": 14,
+          "confusion": {
+            "incompatible": {
+              "compatible": 4,
+              "incompatible": 10
+            }
+          }
+        },
+        "previous": {
+          "matches": 9,
+          "n": 14,
+          "confusion": {
+            "incompatible": {
+              "compatible": 5,
+              "incompatible": 9
+            }
+          }
+        },
+        "revised": {
+          "matches": 9,
+          "n": 14,
+          "confusion": {
+            "incompatible": {
+              "compatible": 5,
+              "incompatible": 9
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "revised_only": 9,
+          "neither_agrees": 5
+        },
+        "original": {
+          "both_agree": 8,
+          "neither_agrees": 3,
+          "comparison_only": 2,
+          "revised_only": 1
+        },
+        "previous": {
+          "both_agree": 9,
+          "neither_agrees": 5
+        }
+      }
+    },
+    "single_nucleus": {
+      "reference": {
+        "incompatible": 16
+      },
+      "models": {
+        "structured": {
+          "matches": 8,
+          "n": 16,
+          "confusion": {
+            "incompatible": {
+              "compatible": 8,
+              "incompatible": 8
+            }
+          }
+        },
+        "original": {
+          "matches": 14,
+          "n": 16,
+          "confusion": {
+            "incompatible": {
+              "compatible": 2,
+              "incompatible": 14
+            }
+          }
+        },
+        "previous": {
+          "matches": 14,
+          "n": 16,
+          "confusion": {
+            "incompatible": {
+              "compatible": 2,
+              "incompatible": 14
+            }
+          }
+        },
+        "revised": {
+          "matches": 14,
+          "n": 16,
+          "confusion": {
+            "incompatible": {
+              "compatible": 2,
+              "incompatible": 14
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "revised_only": 7,
+          "comparison_only": 1,
+          "both_agree": 7,
+          "neither_agrees": 1
+        },
+        "original": {
+          "both_agree": 14,
+          "neither_agrees": 2
+        },
+        "previous": {
+          "both_agree": 14,
+          "neither_agrees": 2
+        }
+      }
+    },
+    "small_rna": {
+      "reference": {
+        "incompatible": 19
+      },
+      "models": {
+        "structured": {
+          "matches": 9,
+          "n": 19,
+          "confusion": {
+            "incompatible": {
+              "compatible": 9,
+              "incompatible": 9,
+              "uncertain": 1
+            }
+          }
+        },
+        "original": {
+          "matches": 9,
+          "n": 19,
+          "confusion": {
+            "incompatible": {
+              "compatible": 10,
+              "incompatible": 9
+            }
+          }
+        },
+        "previous": {
+          "matches": 12,
+          "n": 19,
+          "confusion": {
+            "incompatible": {
+              "compatible": 7,
+              "incompatible": 12
+            }
+          }
+        },
+        "revised": {
+          "matches": 12,
+          "n": 19,
+          "confusion": {
+            "incompatible": {
+              "compatible": 7,
+              "incompatible": 12
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "neither_agrees": 7,
+          "both_agree": 9,
+          "revised_only": 3
+        },
+        "original": {
+          "neither_agrees": 7,
+          "both_agree": 9,
+          "revised_only": 3
+        },
+        "previous": {
+          "neither_agrees": 7,
+          "both_agree": 12
+        }
+      }
+    },
+    "targeted": {
+      "reference": {
+        "incompatible": 9
+      },
+      "models": {
+        "structured": {
+          "matches": 4,
+          "n": 9,
+          "confusion": {
+            "incompatible": {
+              "compatible": 5,
+              "incompatible": 4
+            }
+          }
+        },
+        "original": {
+          "matches": 4,
+          "n": 9,
+          "confusion": {
+            "incompatible": {
+              "compatible": 5,
+              "incompatible": 4
+            }
+          }
+        },
+        "previous": {
+          "matches": 4,
+          "n": 9,
+          "confusion": {
+            "incompatible": {
+              "compatible": 5,
+              "incompatible": 4
+            }
+          }
+        },
+        "revised": {
+          "matches": 5,
+          "n": 9,
+          "confusion": {
+            "incompatible": {
+              "compatible": 4,
+              "incompatible": 5
+            }
+          }
+        }
+      },
+      "paired": {
+        "structured": {
+          "both_agree": 4,
+          "revised_only": 1,
+          "neither_agrees": 4
+        },
+        "original": {
+          "both_agree": 4,
+          "revised_only": 1,
+          "neither_agrees": 4
+        },
+        "previous": {
+          "both_agree": 4,
+          "revised_only": 1,
+          "neither_agrees": 4
+        }
+      }
+    }
+  },
+  "revised_replay": {
+    "n": 6050,
+    "inspection_successes": 6050,
+    "manifest_sha256": "eeeb58ff49936ad957735474bb1dff750fd8acd86a710365ee8abd10c588246b",
+    "package_sha256": "22e2ee78516e1d7486217d4229ec4c6a145d5599a8416fe9d714d24a66a2e6dd",
+    "commit": "562b8ff6a217d0b2f3438b522eb7031c59fef71b",
+    "geo_coverage": {
+      "samples_requested": 4410,
+      "samples_available": 4406,
+      "series_requested": 4402,
+      "series_available": 4402,
+      "errors": {
+        "GSM10218941": "ValueError: GEO did not return the requested accession",
+        "GSM10218990": "ValueError: GEO did not return the requested accession",
+        "GSM3402697": "ValueError: GEO did not return the requested accession",
+        "GSM4006959": "ValueError: GEO did not return the requested accession"
+      }
+    },
+    "bulk_compatibility": {
+      "compatible": 5311,
+      "incompatible": 703,
+      "uncertain": 36
+    },
+    "suitability": {
+      "potentially_suitable": 5098,
+      "out_of_scope": 703,
+      "suitable": 213,
+      "uncertain": 36
+    },
+    "exact_sra_methods_requested": {
+      "ERX7250282": true,
+      "ERX4786846": true,
+      "ERX7325507": true,
+      "ERX7306867": true,
+      "ERX7313701": true
+    }
+  }
+}

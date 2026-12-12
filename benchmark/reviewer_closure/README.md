@@ -1,0 +1,7 @@
+# Reviewer follow-up benchmark
+
+The [complete scorecard](../SCORECARD.md) covers earlier checks and the final verification. The [benchmark findings](benchmark_findings.md) map the expanded evaluation to the five reviewer concerns.
+
+The [development scores](benchmark_results.json) cover the first 100-case suitability comparison. The [disjoint verification scores](../reviewer_verification/benchmark_results.json) report the final comparison. The 6,050-project [final replay summary](../expanded_6050/predictions/closure_final_run.json) identifies Scout revision `562b8ff` and the frozen archive manifest. That replay completed 6,050 inspections. On the provisional verification labels, broad modality agreement was 177/212, compatibility agreement was 179/212, and suitability agreement was 94/100. Independent human adjudication is pending.
+
+The scripts operate on the corresponding local frozen archives. Use `source_panel.py` to lock reserved-project selection, `source_reference.py` to construct the provisional source rubric, `replay_final.py` with the prior and expanded archives to run Scout, and `score.py` to compare the saved outputs. The selection and reference digests identify the saved inputs. `prepare_review.py` creates the blinded worksheets for independent adjudication. Raw archive snapshots, pending case-level review materials and review-linked predictions are held with the local evaluation archive.

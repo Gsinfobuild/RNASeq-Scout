@@ -1,0 +1,38 @@
+{
+  "status": "preliminary_post_run_source_audit",
+  "n": 49,
+  "outcomes": {
+    "neither": 7,
+    "baseline": 24,
+    "unresolved": 1,
+    "scout": 17
+  },
+  "by_stratum": {
+    "long_read": {
+      "neither": 2
+    },
+    "ribosome": {
+      "baseline": 2,
+      "neither": 1
+    },
+    "rna_ip": {
+      "baseline": 14,
+      "neither": 3,
+      "unresolved": 1
+    },
+    "single_cell": {
+      "baseline": 7,
+      "scout": 6
+    },
+    "single_nucleus": {
+      "scout": 11,
+      "baseline": 1
+    },
+    "small_rna": {
+      "neither": 1
+    }
+  },
+  "source_supported_bulk_compatible_in_disagreements": 11,
+  "scout_cells_called_from_linked_geo": 8,
+  "scout_cells_called_from_title": 9
+}

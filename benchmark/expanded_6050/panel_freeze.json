@@ -1,0 +1,33 @@
+{
+  "n": 6050,
+  "original_n": 1210,
+  "added_n": 4840,
+  "cohorts": {
+    "reserved": 3638,
+    "development": 1202,
+    "original": 1210
+  },
+  "strata": {
+    "bulk": 5000,
+    "small_rna": 157,
+    "targeted": 158,
+    "single_nucleus": 158,
+    "rna_ip": 158,
+    "single_cell": 158,
+    "long_read": 103,
+    "ribosome": 158
+  },
+  "targets_added": {
+    "single_cell": 120,
+    "single_nucleus": 120,
+    "small_rna": 120,
+    "targeted": 120,
+    "ribosome": 120,
+    "rna_ip": 120,
+    "long_read": 120,
+    "bulk": 4000
+  },
+  "frozen_manifest_sha256": "eeeb58ff49936ad957735474bb1dff750fd8acd86a710365ee8abd10c588246b",
+  "historical_unresolved_prior_aliases": 275,
+  "new_source_decisions": "selection strata are provisional and were frozen before model scoring"
+}

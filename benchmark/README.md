@@ -1,5 +1,7 @@
 # RNASeq Scout Benchmark
 
+See the [benchmark scorecard](SCORECARD.md) and [reviewer follow-up](reviewer_closure/README.md) for the 6,050-project replay, disjoint verification results, and benchmark methods.
+
 This directory contains the validation framework for RNASeq Scout.
 
 ## Purpose

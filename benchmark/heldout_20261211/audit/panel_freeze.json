@@ -1,0 +1,34 @@
+{
+  "frozen_utc": "2026-12-11T15:53:53.429969+00:00",
+  "targets": {
+    "single_cell": 30,
+    "single_nucleus": 30,
+    "small_rna": 30,
+    "targeted": 30,
+    "ribosome": 30,
+    "rna_ip": 30,
+    "long_read": 30,
+    "bulk": 1000
+  },
+  "counts": {
+    "single_cell": 30,
+    "single_nucleus": 30,
+    "small_rna": 30,
+    "targeted": 30,
+    "ribosome": 30,
+    "rna_ip": 30,
+    "long_read": 30,
+    "bulk": 1000
+  },
+  "near_neighbor_quota_shortfalls": {},
+  "manifest_sha256": "efdf4d29ca069ec60c1e2deaa78530235723714f9d5b6464d6a8f03ba6e86264",
+  "project_overlap_with_prior": 0,
+  "within_panel_duplicate_projects": 0,
+  "prior_crosswalk_unresolved": 2525,
+  "post_lookup_rejections": {
+    "outside_population_scope": 111,
+    "no_exact_sra_package": 9,
+    "organism_conflict_or_no_public_run": 2,
+    "matching_study_title": 2
+  }
+}

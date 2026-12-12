@@ -1,0 +1,6 @@
+{
+  "n": 333,
+  "selection": "First 165 bulk and up to 24 per near-neighbor stratum in a fixed BioProject hash order, from the reserved cohort excluding all earlier source audits",
+  "candidate_manifest_sha256": "722cdf031a692ed329d8993edd674ece09545a7ef5fa17785199137e67ec442a",
+  "candidate_sources_sha256": "bc256b2dc2db8c8d8e6249a24fd2f925d7071974f2053c11f574911dd17d26ea"
+}

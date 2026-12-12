@@ -1,0 +1,570 @@
+{
+  "bulk-3702-2022-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2022/01/01\"[PDAT]:\"2022/06/30\"[PDAT])",
+    "matches": 11336,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-3702-2022-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2022/07/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 8803,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-4577-2022-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4577[Organism] AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 6436,
+    "returned": 6436,
+    "sampled": 340
+  },
+  "bulk-4932-2022-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4932[Organism] AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 3000,
+    "returned": 3000,
+    "sampled": 340
+  },
+  "bulk-7227-2022-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7227[Organism] AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 7741,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-6239-2022-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid6239[Organism] AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 2955,
+    "returned": 2955,
+    "sampled": 340
+  },
+  "bulk-4530-2022-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4530[Organism] AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 5751,
+    "returned": 5751,
+    "sampled": 340
+  },
+  "bulk-9606-2022-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2022/01/01\"[PDAT]:\"2022/06/30\"[PDAT])",
+    "matches": 108870,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-10090-2022-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2022/01/01\"[PDAT]:\"2022/06/30\"[PDAT])",
+    "matches": 75241,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-9606-2022-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2022/07/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 119986,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-7955-2022-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7955[Organism] AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 4072,
+    "returned": 4072,
+    "sampled": 340
+  },
+  "cell-2022": {
+    "query": "((\"scRNA-seq\"[Title] OR \"single-cell RNA\"[Title] OR \"single cell transcriptome\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 19380,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "nucleus-2022": {
+    "query": "((\"snRNA-seq\"[Title] OR \"single nucleus\"[Title] OR \"single nuclei\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 1543,
+    "returned": 1543,
+    "sampled": 160
+  },
+  "small-2022": {
+    "query": "(\"miRNA-Seq\"[Strategy] OR \"ncRNA-Seq\"[Strategy] OR \"small RNA\"[Title] OR \"piRNA-seq\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 16130,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "bulk-10090-2022-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2022/07/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 69615,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "long-2022": {
+    "query": "(\"Iso-Seq\"[Title] OR \"direct RNA sequencing\"[Title] OR \"long-read RNA\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 294,
+    "returned": 294,
+    "sampled": 160
+  },
+  "ip-2022": {
+    "query": "(\"CLIP-seq\"[Title] OR \"RIP-seq\"[Title] OR \"MeRIP-seq\"[Title] OR \"eCLIP\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 3924,
+    "returned": 3924,
+    "sampled": 160
+  },
+  "ribosome-2022": {
+    "query": "(\"Ribo-seq\"[Title] OR \"ribosome profiling\"[Title] OR \"ribosome footprints\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 973,
+    "returned": 973,
+    "sampled": 160
+  },
+  "bulk-3702-2023-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2023/07/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 6395,
+    "returned": 6395,
+    "sampled": 340
+  },
+  "targeted-2022": {
+    "query": "(\"AmpliSeq\"[Title] OR \"TempO-Seq\"[Title] OR \"targeted RNA\"[Title] OR \"RNA panel\"[Title] OR ((\"AMPLICON\"[Strategy] OR \"Targeted-Capture\"[Strategy]) AND \"TRANSCRIPTOMIC\"[Source])) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2022/01/01\"[PDAT]:\"2022/12/31\"[PDAT])",
+    "matches": 6664,
+    "returned": 6500,
+    "sampled": 420
+  },
+  "bulk-4932-2023-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4932[Organism] AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 5103,
+    "returned": 5103,
+    "sampled": 340
+  },
+  "bulk-3702-2023-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2023/01/01\"[PDAT]:\"2023/06/30\"[PDAT])",
+    "matches": 6626,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-7227-2023-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7227[Organism] AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 5760,
+    "returned": 5760,
+    "sampled": 340
+  },
+  "bulk-6239-2023-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid6239[Organism] AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 2087,
+    "returned": 2087,
+    "sampled": 340
+  },
+  "bulk-4577-2023-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4577[Organism] AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 4442,
+    "returned": 4442,
+    "sampled": 340
+  },
+  "bulk-9606-2023-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2023/07/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 86138,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-10090-2023-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2023/01/01\"[PDAT]:\"2023/06/30\"[PDAT])",
+    "matches": 75650,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-7955-2023-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7955[Organism] AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 2944,
+    "returned": 2944,
+    "sampled": 340
+  },
+  "cell-2023": {
+    "query": "((\"scRNA-seq\"[Title] OR \"single-cell RNA\"[Title] OR \"single cell transcriptome\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 18678,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "bulk-4530-2023-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4530[Organism] AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 4093,
+    "returned": 4093,
+    "sampled": 340
+  },
+  "targeted-2023": {
+    "query": "(\"AmpliSeq\"[Title] OR \"TempO-Seq\"[Title] OR \"targeted RNA\"[Title] OR \"RNA panel\"[Title] OR ((\"AMPLICON\"[Strategy] OR \"Targeted-Capture\"[Strategy]) AND \"TRANSCRIPTOMIC\"[Source])) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 10079,
+    "returned": 6500,
+    "sampled": 420
+  },
+  "small-2023": {
+    "query": "(\"miRNA-Seq\"[Strategy] OR \"ncRNA-Seq\"[Strategy] OR \"small RNA\"[Title] OR \"piRNA-seq\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 23698,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "long-2023": {
+    "query": "(\"Iso-Seq\"[Title] OR \"direct RNA sequencing\"[Title] OR \"long-read RNA\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 299,
+    "returned": 299,
+    "sampled": 160
+  },
+  "ip-2023": {
+    "query": "(\"CLIP-seq\"[Title] OR \"RIP-seq\"[Title] OR \"MeRIP-seq\"[Title] OR \"eCLIP\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 3392,
+    "returned": 3392,
+    "sampled": 160
+  },
+  "nucleus-2023": {
+    "query": "((\"snRNA-seq\"[Title] OR \"single nucleus\"[Title] OR \"single nuclei\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 7678,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "bulk-3702-2024-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2024/01/01\"[PDAT]:\"2024/06/30\"[PDAT])",
+    "matches": 3758,
+    "returned": 3758,
+    "sampled": 340
+  },
+  "ribosome-2023": {
+    "query": "(\"Ribo-seq\"[Title] OR \"ribosome profiling\"[Title] OR \"ribosome footprints\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2023/01/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 1051,
+    "returned": 1051,
+    "sampled": 160
+  },
+  "bulk-3702-2024-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2024/07/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 5793,
+    "returned": 5793,
+    "sampled": 340
+  },
+  "bulk-4577-2024-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4577[Organism] AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 4529,
+    "returned": 4529,
+    "sampled": 340
+  },
+  "bulk-10090-2023-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2023/07/01\"[PDAT]:\"2023/12/31\"[PDAT])",
+    "matches": 52758,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-4932-2024-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4932[Organism] AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 3542,
+    "returned": 3542,
+    "sampled": 340
+  },
+  "bulk-7227-2024-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7227[Organism] AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 5036,
+    "returned": 5036,
+    "sampled": 340
+  },
+  "bulk-4530-2024-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4530[Organism] AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 4420,
+    "returned": 4420,
+    "sampled": 340
+  },
+  "bulk-7955-2024-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7955[Organism] AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 5851,
+    "returned": 5851,
+    "sampled": 340
+  },
+  "bulk-9606-2024-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2024/01/01\"[PDAT]:\"2024/06/30\"[PDAT])",
+    "matches": 98065,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-10090-2024-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2024/01/01\"[PDAT]:\"2024/06/30\"[PDAT])",
+    "matches": 75433,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-10090-2024-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2024/07/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 57004,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-6239-2024-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid6239[Organism] AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 2212,
+    "returned": 2212,
+    "sampled": 340
+  },
+  "bulk-9606-2024-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2024/07/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 103486,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-9606-2023-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2023/01/01\"[PDAT]:\"2023/06/30\"[PDAT])",
+    "matches": 79751,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "small-2024": {
+    "query": "(\"miRNA-Seq\"[Strategy] OR \"ncRNA-Seq\"[Strategy] OR \"small RNA\"[Title] OR \"piRNA-seq\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 20456,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "targeted-2024": {
+    "query": "(\"AmpliSeq\"[Title] OR \"TempO-Seq\"[Title] OR \"targeted RNA\"[Title] OR \"RNA panel\"[Title] OR ((\"AMPLICON\"[Strategy] OR \"Targeted-Capture\"[Strategy]) AND \"TRANSCRIPTOMIC\"[Source])) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 12004,
+    "returned": 6500,
+    "sampled": 420
+  },
+  "ip-2024": {
+    "query": "(\"CLIP-seq\"[Title] OR \"RIP-seq\"[Title] OR \"MeRIP-seq\"[Title] OR \"eCLIP\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 4489,
+    "returned": 4489,
+    "sampled": 160
+  },
+  "long-2024": {
+    "query": "(\"Iso-Seq\"[Title] OR \"direct RNA sequencing\"[Title] OR \"long-read RNA\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 665,
+    "returned": 665,
+    "sampled": 160
+  },
+  "cell-2024": {
+    "query": "((\"scRNA-seq\"[Title] OR \"single-cell RNA\"[Title] OR \"single cell transcriptome\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 14715,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "bulk-4530-2025-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4530[Organism] AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 7586,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "nucleus-2024": {
+    "query": "((\"snRNA-seq\"[Title] OR \"single nucleus\"[Title] OR \"single nuclei\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 2300,
+    "returned": 2300,
+    "sampled": 160
+  },
+  "bulk-4577-2025-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4577[Organism] AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 6493,
+    "returned": 6493,
+    "sampled": 340
+  },
+  "bulk-7227-2025-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7227[Organism] AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 5028,
+    "returned": 5028,
+    "sampled": 340
+  },
+  "bulk-3702-2025-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2025/07/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 6255,
+    "returned": 6255,
+    "sampled": 340
+  },
+  "ribosome-2024": {
+    "query": "(\"Ribo-seq\"[Title] OR \"ribosome profiling\"[Title] OR \"ribosome footprints\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2024/01/01\"[PDAT]:\"2024/12/31\"[PDAT])",
+    "matches": 940,
+    "returned": 940,
+    "sampled": 160
+  },
+  "bulk-6239-2025-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid6239[Organism] AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 3622,
+    "returned": 3622,
+    "sampled": 340
+  },
+  "bulk-9606-2025-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2025/01/01\"[PDAT]:\"2025/06/30\"[PDAT])",
+    "matches": 154353,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-4932-2025-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4932[Organism] AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 2556,
+    "returned": 2556,
+    "sampled": 340
+  },
+  "bulk-9606-2025-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2025/07/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 180975,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-10090-2025-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2025/07/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 88680,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-7955-2025-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7955[Organism] AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 8086,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "nucleus-2025": {
+    "query": "((\"snRNA-seq\"[Title] OR \"single nucleus\"[Title] OR \"single nuclei\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 3414,
+    "returned": 3414,
+    "sampled": 160
+  },
+  "small-2025": {
+    "query": "(\"miRNA-Seq\"[Strategy] OR \"ncRNA-Seq\"[Strategy] OR \"small RNA\"[Title] OR \"piRNA-seq\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 19902,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "cell-2025": {
+    "query": "((\"scRNA-seq\"[Title] OR \"single-cell RNA\"[Title] OR \"single cell transcriptome\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 21905,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "ip-2025": {
+    "query": "(\"CLIP-seq\"[Title] OR \"RIP-seq\"[Title] OR \"MeRIP-seq\"[Title] OR \"eCLIP\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 3748,
+    "returned": 3748,
+    "sampled": 160
+  },
+  "long-2025": {
+    "query": "(\"Iso-Seq\"[Title] OR \"direct RNA sequencing\"[Title] OR \"long-read RNA\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 396,
+    "returned": 396,
+    "sampled": 160
+  },
+  "bulk-3702-2026-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2026/01/01\"[PDAT]:\"2026/06/30\"[PDAT])",
+    "matches": 9047,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-3702-2026-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2026/07/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 11459,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "ribosome-2025": {
+    "query": "(\"Ribo-seq\"[Title] OR \"ribosome profiling\"[Title] OR \"ribosome footprints\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 1656,
+    "returned": 1656,
+    "sampled": 160
+  },
+  "bulk-10090-2025-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2025/01/01\"[PDAT]:\"2025/06/30\"[PDAT])",
+    "matches": 64015,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-4932-2026-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4932[Organism] AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 2848,
+    "returned": 2848,
+    "sampled": 340
+  },
+  "bulk-4530-2026-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4530[Organism] AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 5902,
+    "returned": 5902,
+    "sampled": 340
+  },
+  "bulk-7227-2026-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7227[Organism] AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 5022,
+    "returned": 5022,
+    "sampled": 340
+  },
+  "bulk-3702-2025-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid3702[Organism] AND (\"2025/01/01\"[PDAT]:\"2025/06/30\"[PDAT])",
+    "error": "HTTP 429: b'{\"error\":\"API rate limit exceeded\",\"api-key\":\"152.58.154.203\",\"count\":\"4\",\"limit\":\"3\"}\\n'"
+  },
+  "targeted-2025": {
+    "query": "(\"AmpliSeq\"[Title] OR \"TempO-Seq\"[Title] OR \"targeted RNA\"[Title] OR \"RNA panel\"[Title] OR ((\"AMPLICON\"[Strategy] OR \"Targeted-Capture\"[Strategy]) AND \"TRANSCRIPTOMIC\"[Source])) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2025/01/01\"[PDAT]:\"2025/12/31\"[PDAT])",
+    "matches": 32153,
+    "returned": 6500,
+    "sampled": 420
+  },
+  "bulk-7955-2026-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid7955[Organism] AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 5777,
+    "returned": 5777,
+    "sampled": 340
+  },
+  "bulk-9606-2026-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2026/01/01\"[PDAT]:\"2026/06/30\"[PDAT])",
+    "matches": 145083,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-6239-2026-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid6239[Organism] AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 3316,
+    "returned": 3316,
+    "sampled": 340
+  },
+  "cell-2026": {
+    "query": "((\"scRNA-seq\"[Title] OR \"single-cell RNA\"[Title] OR \"single cell transcriptome\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 17536,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "bulk-10090-2026-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2026/01/01\"[PDAT]:\"2026/06/30\"[PDAT])",
+    "matches": 101085,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "nucleus-2026": {
+    "query": "((\"snRNA-seq\"[Title] OR \"single nucleus\"[Title] OR \"single nuclei\"[Title]) AND \"RNA-Seq\"[Strategy]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 7891,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "small-2026": {
+    "query": "(\"miRNA-Seq\"[Strategy] OR \"ncRNA-Seq\"[Strategy] OR \"small RNA\"[Title] OR \"piRNA-seq\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 21718,
+    "returned": 6500,
+    "sampled": 160
+  },
+  "targeted-2026": {
+    "query": "(\"AmpliSeq\"[Title] OR \"TempO-Seq\"[Title] OR \"targeted RNA\"[Title] OR \"RNA panel\"[Title] OR ((\"AMPLICON\"[Strategy] OR \"Targeted-Capture\"[Strategy]) AND \"TRANSCRIPTOMIC\"[Source])) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 12836,
+    "returned": 6500,
+    "sampled": 420
+  },
+  "long-2026": {
+    "query": "(\"Iso-Seq\"[Title] OR \"direct RNA sequencing\"[Title] OR \"long-read RNA\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 529,
+    "returned": 529,
+    "sampled": 160
+  },
+  "ribosome-2026": {
+    "query": "(\"Ribo-seq\"[Title] OR \"ribosome profiling\"[Title] OR \"ribosome footprints\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 1541,
+    "returned": 1541,
+    "sampled": 160
+  },
+  "ip-2026": {
+    "query": "(\"CLIP-seq\"[Title] OR \"RIP-seq\"[Title] OR \"MeRIP-seq\"[Title] OR \"eCLIP\"[Title]) AND (txid3702[Organism] OR txid4530[Organism] OR txid4577[Organism] OR txid4932[Organism] OR txid7227[Organism] OR txid6239[Organism] OR txid7955[Organism] OR txid9606[Organism] OR txid10090[Organism]) AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 5303,
+    "returned": 5303,
+    "sampled": 160
+  },
+  "bulk-9606-2026-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid9606[Organism] AND (\"2026/07/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 109981,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-10090-2026-1": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid10090[Organism] AND (\"2026/07/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 73783,
+    "returned": 6500,
+    "sampled": 340
+  },
+  "bulk-4577-2026-0": {
+    "query": "(\"RNA-Seq\"[Strategy] AND \"TRANSCRIPTOMIC\"[Source] AND illumina[Platform]) AND txid4577[Organism] AND (\"2026/01/01\"[PDAT]:\"2026/12/11\"[PDAT])",
+    "matches": 7379,
+    "returned": 6500,
+    "sampled": 340
+  }
+}

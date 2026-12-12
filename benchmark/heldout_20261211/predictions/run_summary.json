@@ -1,0 +1,34 @@
+{
+  "scout_commit": "df951cfbf08a0fb51a8072ffd7379088e9626b69",
+  "package_sha256": "fbd76276692ef6b82893d2a19673aa7a77d938db502b4a32c05d9551ffd4b4fb",
+  "manifest_sha256": "efdf4d29ca069ec60c1e2deaa78530235723714f9d5b6464d6a8f03ba6e86264",
+  "n": 1210,
+  "sra_summaries": 1210,
+  "geo": {
+    "gsm_requested": 786,
+    "gsm_archived": 786,
+    "gse_requested": 786,
+    "gse_archived": 786
+  },
+  "status_counts": {
+    "Scout inspections succeeded": 1210
+  },
+  "prediction_files_sha256": {
+    "paired_disagreement.tsv": "be2604f6717cc8dec9395334634a94a48db98e0ab75f1fd142a3de1bfe431b3f",
+    "scout.tsv": "35ba09eab11f832d72aa972888824484b370752f7a6181da6e1c1c61b6dcf40a",
+    "scout_details.tsv": "35a7555fcfc489d4fe47cc90f96ba08799f75f0ed2aee9df969c96cff82dfd8f",
+    "structured_baseline.tsv": "db0684d48dfa4def0e6ed72eafdef8aa3c59d814cb2bf614f0e7be7abdd3f9f9",
+    "structured_details.tsv": "823b4c163d858b5310802d0591b3d27d2fe8df0a8f8824e4a18560ed95f7030c"
+  },
+  "scout_prediction_rows": 3630,
+  "baseline_prediction_rows": 2420,
+  "shared_endpoint_disagreements": {
+    "modality_group": 49,
+    "bulk_compatibility": 49
+  },
+  "structured_fields": [
+    "LIBRARY_STRATEGY",
+    "LIBRARY_SOURCE",
+    "LIBRARY_SELECTION"
+  ]
+}

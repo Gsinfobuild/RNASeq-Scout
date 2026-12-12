@@ -1,0 +1,32 @@
+{
+  "available": {
+    "bulk": 4030,
+    "long_read": 76,
+    "ribosome": 357,
+    "rna_ip": 714,
+    "single_cell": 635,
+    "single_nucleus": 198,
+    "small_rna": 657,
+    "targeted": 167
+  },
+  "selected": {
+    "long_read": 71,
+    "targeted": 129,
+    "single_nucleus": 128,
+    "ribosome": 128,
+    "single_cell": 128,
+    "small_rna": 128,
+    "rna_ip": 128,
+    "bulk": 3988
+  },
+  "target": {
+    "single_cell": 120,
+    "single_nucleus": 120,
+    "small_rna": 120,
+    "targeted": 120,
+    "ribosome": 120,
+    "rna_ip": 120,
+    "long_read": 120,
+    "bulk": 4000
+  }
+}

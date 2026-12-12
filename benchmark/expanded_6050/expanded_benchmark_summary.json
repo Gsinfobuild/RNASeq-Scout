@@ -1,0 +1,493 @@
+{
+  "benchmark_cases": 6050,
+  "distinct_projects": 6050,
+  "reused_original_cases": 1210,
+  "original_replay_matches_saved_predictions": {
+    "modality_group": 1210,
+    "bulk_compatibility": 1210,
+    "bulk_suitability": 1210
+  },
+  "cohorts": {
+    "original": {
+      "n": 1210,
+      "original_baseline_modality_group_disagreements": 49,
+      "fixed_baseline_modality_group_disagreements": 75,
+      "modality_group_changed": 81,
+      "original_baseline_bulk_compatibility_disagreements": 49,
+      "fixed_baseline_bulk_compatibility_disagreements": 75,
+      "bulk_compatibility_changed": 81,
+      "bulk_suitability_changed": 102,
+      "raw_modality_changed": 88,
+      "original_incompatible": 86,
+      "fixed_incompatible": 148,
+      "baseline_incompatible": 81,
+      "original_suitability_out_of_scope": 86,
+      "fixed_suitability_out_of_scope": 148,
+      "original_compatible": 1082,
+      "baseline_compatible": 1103,
+      "original_suitability_potentially_suitable": 1056,
+      "fixed_compatible": 1051,
+      "fixed_suitability_potentially_suitable": 1046,
+      "baseline_uncertain": 26,
+      "original_suitability_suitable": 26,
+      "suitable_downgraded_with_same_compatibility": 21,
+      "fixed_suitability_suitable": 5,
+      "original_uncertain": 42,
+      "fixed_uncertain": 11,
+      "original_suitability_uncertain": 42,
+      "fixed_suitability_uncertain": 11
+    },
+    "development": {
+      "n": 1202,
+      "original_baseline_modality_group_disagreements": 68,
+      "fixed_baseline_modality_group_disagreements": 62,
+      "modality_group_changed": 67,
+      "original_baseline_bulk_compatibility_disagreements": 68,
+      "fixed_baseline_bulk_compatibility_disagreements": 61,
+      "bulk_compatibility_changed": 66,
+      "bulk_suitability_changed": 76,
+      "raw_modality_changed": 75,
+      "original_compatible": 1064,
+      "fixed_compatible": 1055,
+      "baseline_compatible": 1094,
+      "original_suitability_potentially_suitable": 1051,
+      "fixed_suitability_potentially_suitable": 1052,
+      "original_suitability_suitable": 13,
+      "suitable_downgraded_with_same_compatibility": 10,
+      "fixed_suitability_suitable": 3,
+      "original_incompatible": 93,
+      "original_suitability_out_of_scope": 93,
+      "baseline_uncertain": 22,
+      "fixed_incompatible": 137,
+      "baseline_incompatible": 86,
+      "fixed_suitability_out_of_scope": 137,
+      "original_uncertain": 45,
+      "original_suitability_uncertain": 45,
+      "fixed_uncertain": 10,
+      "fixed_suitability_uncertain": 10
+    },
+    "reserved": {
+      "n": 3638,
+      "original_baseline_modality_group_disagreements": 205,
+      "modality_group_changed": 237,
+      "original_baseline_bulk_compatibility_disagreements": 205,
+      "bulk_compatibility_changed": 235,
+      "bulk_suitability_changed": 273,
+      "raw_modality_changed": 259,
+      "original_compatible": 3249,
+      "fixed_compatible": 3222,
+      "baseline_compatible": 3353,
+      "original_suitability_potentially_suitable": 3200,
+      "fixed_suitability_potentially_suitable": 3211,
+      "original_suitability_suitable": 49,
+      "suitable_downgraded_with_same_compatibility": 38,
+      "fixed_suitability_suitable": 11,
+      "original_incompatible": 269,
+      "original_suitability_out_of_scope": 269,
+      "fixed_baseline_modality_group_disagreements": 218,
+      "fixed_baseline_bulk_compatibility_disagreements": 217,
+      "fixed_incompatible": 400,
+      "baseline_incompatible": 213,
+      "fixed_suitability_out_of_scope": 400,
+      "original_uncertain": 120,
+      "baseline_uncertain": 72,
+      "original_suitability_uncertain": 120,
+      "fixed_uncertain": 16,
+      "fixed_suitability_uncertain": 16
+    }
+  },
+  "reserved_by_stratum": {
+    "bulk": {
+      "n": 3004,
+      "original_baseline_modality_group_disagreements": 11,
+      "fixed_baseline_modality_group_disagreements": 0,
+      "modality_group_changed": 11,
+      "original_baseline_bulk_compatibility_disagreements": 11,
+      "fixed_baseline_bulk_compatibility_disagreements": 0,
+      "bulk_compatibility_changed": 11,
+      "bulk_suitability_changed": 48,
+      "raw_modality_changed": 11,
+      "original_compatible": 2993,
+      "fixed_compatible": 3004,
+      "baseline_compatible": 3004,
+      "original_suitability_potentially_suitable": 2946,
+      "fixed_suitability_potentially_suitable": 2994,
+      "original_suitability_suitable": 47,
+      "suitable_downgraded_with_same_compatibility": 37,
+      "fixed_suitability_suitable": 10,
+      "original_incompatible": 11,
+      "original_suitability_out_of_scope": 11
+    },
+    "targeted": {
+      "n": 94,
+      "original_baseline_modality_group_disagreements": 1,
+      "fixed_baseline_modality_group_disagreements": 3,
+      "modality_group_changed": 2,
+      "original_baseline_bulk_compatibility_disagreements": 1,
+      "fixed_baseline_bulk_compatibility_disagreements": 3,
+      "bulk_compatibility_changed": 2,
+      "bulk_suitability_changed": 2,
+      "raw_modality_changed": 2,
+      "original_incompatible": 56,
+      "fixed_incompatible": 58,
+      "baseline_incompatible": 57,
+      "original_suitability_out_of_scope": 56,
+      "fixed_suitability_out_of_scope": 58,
+      "original_compatible": 36,
+      "fixed_compatible": 36,
+      "baseline_compatible": 35,
+      "original_suitability_potentially_suitable": 35,
+      "fixed_suitability_potentially_suitable": 35,
+      "original_uncertain": 2,
+      "baseline_uncertain": 2,
+      "original_suitability_uncertain": 2,
+      "original_suitability_suitable": 1,
+      "fixed_suitability_suitable": 1
+    },
+    "rna_ip": {
+      "n": 88,
+      "original_baseline_modality_group_disagreements": 62,
+      "fixed_baseline_modality_group_disagreements": 17,
+      "modality_group_changed": 60,
+      "original_baseline_bulk_compatibility_disagreements": 62,
+      "fixed_baseline_bulk_compatibility_disagreements": 17,
+      "bulk_compatibility_changed": 60,
+      "bulk_suitability_changed": 60,
+      "raw_modality_changed": 67,
+      "original_uncertain": 60,
+      "fixed_incompatible": 58,
+      "baseline_incompatible": 60,
+      "original_suitability_uncertain": 60,
+      "fixed_suitability_out_of_scope": 58,
+      "original_compatible": 28,
+      "baseline_compatible": 26,
+      "original_suitability_potentially_suitable": 28,
+      "fixed_compatible": 23,
+      "fixed_suitability_potentially_suitable": 23,
+      "fixed_uncertain": 7,
+      "fixed_suitability_uncertain": 7,
+      "baseline_uncertain": 2
+    },
+    "single_cell": {
+      "n": 102,
+      "original_baseline_modality_group_disagreements": 72,
+      "fixed_baseline_modality_group_disagreements": 47,
+      "modality_group_changed": 33,
+      "original_baseline_bulk_compatibility_disagreements": 72,
+      "fixed_baseline_bulk_compatibility_disagreements": 47,
+      "bulk_compatibility_changed": 33,
+      "bulk_suitability_changed": 34,
+      "raw_modality_changed": 33,
+      "original_incompatible": 73,
+      "fixed_compatible": 54,
+      "baseline_compatible": 101,
+      "original_suitability_out_of_scope": 73,
+      "fixed_suitability_potentially_suitable": 54,
+      "fixed_incompatible": 48,
+      "fixed_suitability_out_of_scope": 48,
+      "original_compatible": 29,
+      "original_suitability_potentially_suitable": 28,
+      "baseline_incompatible": 1,
+      "original_suitability_suitable": 1,
+      "suitable_downgraded_with_same_compatibility": 1
+    },
+    "small_rna": {
+      "n": 97,
+      "original_baseline_modality_group_disagreements": 9,
+      "fixed_baseline_modality_group_disagreements": 20,
+      "modality_group_changed": 15,
+      "original_baseline_bulk_compatibility_disagreements": 9,
+      "fixed_baseline_bulk_compatibility_disagreements": 20,
+      "bulk_compatibility_changed": 15,
+      "bulk_suitability_changed": 15,
+      "raw_modality_changed": 15,
+      "original_compatible": 49,
+      "fixed_incompatible": 63,
+      "baseline_compatible": 40,
+      "original_suitability_potentially_suitable": 49,
+      "fixed_suitability_out_of_scope": 63,
+      "fixed_compatible": 34,
+      "fixed_suitability_potentially_suitable": 34,
+      "original_incompatible": 48,
+      "baseline_incompatible": 48,
+      "original_suitability_out_of_scope": 48,
+      "baseline_uncertain": 9
+    },
+    "long_read": {
+      "n": 58,
+      "original_baseline_modality_group_disagreements": 2,
+      "fixed_baseline_modality_group_disagreements": 55,
+      "modality_group_changed": 55,
+      "original_baseline_bulk_compatibility_disagreements": 2,
+      "fixed_baseline_bulk_compatibility_disagreements": 54,
+      "bulk_compatibility_changed": 54,
+      "bulk_suitability_changed": 54,
+      "raw_modality_changed": 55,
+      "original_compatible": 26,
+      "fixed_incompatible": 57,
+      "baseline_compatible": 24,
+      "original_suitability_potentially_suitable": 26,
+      "fixed_suitability_out_of_scope": 57,
+      "original_uncertain": 29,
+      "baseline_uncertain": 31,
+      "original_suitability_uncertain": 29,
+      "original_incompatible": 3,
+      "baseline_incompatible": 3,
+      "original_suitability_out_of_scope": 3,
+      "fixed_uncertain": 1,
+      "fixed_suitability_uncertain": 1
+    },
+    "ribosome": {
+      "n": 101,
+      "original_baseline_modality_group_disagreements": 8,
+      "fixed_baseline_modality_group_disagreements": 39,
+      "modality_group_changed": 45,
+      "original_baseline_bulk_compatibility_disagreements": 8,
+      "fixed_baseline_bulk_compatibility_disagreements": 39,
+      "bulk_compatibility_changed": 45,
+      "bulk_suitability_changed": 45,
+      "raw_modality_changed": 45,
+      "original_compatible": 70,
+      "fixed_incompatible": 43,
+      "baseline_compatible": 71,
+      "original_suitability_potentially_suitable": 70,
+      "fixed_suitability_out_of_scope": 43,
+      "fixed_compatible": 50,
+      "fixed_suitability_potentially_suitable": 50,
+      "original_uncertain": 29,
+      "baseline_uncertain": 25,
+      "original_suitability_uncertain": 29,
+      "fixed_uncertain": 8,
+      "fixed_suitability_uncertain": 8,
+      "original_incompatible": 2,
+      "original_suitability_out_of_scope": 2,
+      "baseline_incompatible": 5
+    },
+    "single_nucleus": {
+      "n": 94,
+      "original_baseline_modality_group_disagreements": 40,
+      "fixed_baseline_modality_group_disagreements": 37,
+      "modality_group_changed": 16,
+      "original_baseline_bulk_compatibility_disagreements": 40,
+      "fixed_baseline_bulk_compatibility_disagreements": 37,
+      "bulk_compatibility_changed": 15,
+      "bulk_suitability_changed": 15,
+      "raw_modality_changed": 31,
+      "original_incompatible": 76,
+      "fixed_incompatible": 73,
+      "baseline_compatible": 52,
+      "original_suitability_out_of_scope": 76,
+      "fixed_suitability_out_of_scope": 73,
+      "baseline_incompatible": 39,
+      "original_compatible": 18,
+      "fixed_compatible": 21,
+      "original_suitability_potentially_suitable": 18,
+      "fixed_suitability_potentially_suitable": 21,
+      "baseline_uncertain": 3
+    }
+  },
+  "preliminary_prior_audit": {
+    "n": 48,
+    "provenance": "prior post-run analyst audit used to inform fixes",
+    "original_compatibility": 17,
+    "original_modality": 17,
+    "fixed_compatibility": 48,
+    "fixed_modality": 48,
+    "baseline_compatibility": 24,
+    "baseline_modality": 24
+  },
+  "source_reviews": {
+    "reserved": {
+      "n_reviewed": 32,
+      "scope": "Stratified source review of four reserved projects per stratum; original and fixed predictions were unopened.",
+      "role": "Locked before scoring the initial fix; subsequently used for development",
+      "matches": {
+        "modality_group": {
+          "n": 32,
+          "original": 16,
+          "initial_fix": 19,
+          "refined_fix": 29,
+          "fixed": 29,
+          "baseline": 16
+        },
+        "bulk_compatibility": {
+          "n": 32,
+          "original": 16,
+          "initial_fix": 19,
+          "refined_fix": 29,
+          "fixed": 29,
+          "baseline": 16
+        }
+      }
+    },
+    "fresh": {
+      "n_reviewed": 16,
+      "scope": "Fresh stratified source check, two reserved projects per stratum, distinct from the 32-case source review. All prediction files for these projects were unopened.",
+      "role": "Locked before opening predictions and subsequently used to identify regressions",
+      "matches": {
+        "modality_group": {
+          "n": 15,
+          "original": 7,
+          "initial_fix": 6,
+          "refined_fix": 6,
+          "fixed": 12,
+          "baseline": 5
+        },
+        "bulk_compatibility": {
+          "n": 15,
+          "original": 7,
+          "initial_fix": 6,
+          "refined_fix": 6,
+          "fixed": 12,
+          "baseline": 5
+        }
+      }
+    },
+    "verification": {
+      "n_reviewed": 16,
+      "scope": "Disjoint stratified verification sample, two reserved projects per stratum. No model predictions for these projects were read before locking.",
+      "role": "Held apart from development; labels locked before opening predictions for these projects",
+      "matches": {
+        "modality_group": {
+          "n": 15,
+          "original": 9,
+          "initial_fix": 11,
+          "refined_fix": 11,
+          "fixed": 12,
+          "baseline": 8
+        },
+        "bulk_compatibility": {
+          "n": 15,
+          "original": 10,
+          "initial_fix": 12,
+          "refined_fix": 12,
+          "fixed": 13,
+          "baseline": 9
+        }
+      }
+    }
+  },
+  "suitability_scoring": "No independently adjudicated suitability reference available for this expanded panel",
+  "frozen_runs": {
+    "original": {
+      "n": 6050,
+      "inspection_successes": 6050,
+      "manifest_sha256": "eeeb58ff49936ad957735474bb1dff750fd8acd86a710365ee8abd10c588246b",
+      "package_sha256": "fbd76276692ef6b82893d2a19673aa7a77d938db502b4a32c05d9551ffd4b4fb",
+      "commit": "df951cfbf08a0fb51a8072ffd7379088e9626b69",
+      "geo_coverage": {
+        "samples_requested": 4410,
+        "samples_available": 4406,
+        "series_requested": 4402,
+        "series_available": 4402,
+        "errors": {
+          "GSM10218941": "ValueError: GEO did not return the requested accession",
+          "GSM10218990": "ValueError: GEO did not return the requested accession",
+          "GSM3402697": "ValueError: GEO did not return the requested accession",
+          "GSM4006959": "ValueError: GEO did not return the requested accession"
+        }
+      },
+      "bulk_compatibility": {
+        "compatible": 5395,
+        "incompatible": 448,
+        "uncertain": 207
+      },
+      "suitability": {
+        "potentially_suitable": 5307,
+        "out_of_scope": 448,
+        "uncertain": 207,
+        "suitable": 88
+      }
+    },
+    "fixed": {
+      "n": 6050,
+      "inspection_successes": 6050,
+      "manifest_sha256": "eeeb58ff49936ad957735474bb1dff750fd8acd86a710365ee8abd10c588246b",
+      "package_sha256": "55c2aaaf6112e635383021ec88c9d5995e40b4e1d5ba53e4c62e98e8739bb4b9",
+      "commit": "96618a2ef5763243ecd0f7254b636a43ff8c5572",
+      "geo_coverage": {
+        "samples_requested": 4410,
+        "samples_available": 4406,
+        "series_requested": 4402,
+        "series_available": 4402,
+        "errors": {
+          "GSM10218941": "ValueError: GEO did not return the requested accession",
+          "GSM10218990": "ValueError: GEO did not return the requested accession",
+          "GSM3402697": "ValueError: GEO did not return the requested accession",
+          "GSM4006959": "ValueError: GEO did not return the requested accession"
+        }
+      },
+      "bulk_compatibility": {
+        "compatible": 5359,
+        "incompatible": 594,
+        "uncertain": 97
+      },
+      "suitability": {
+        "potentially_suitable": 5340,
+        "out_of_scope": 594,
+        "uncertain": 97,
+        "suitable": 19
+      }
+    },
+    "refined": {
+      "n": 6050,
+      "inspection_successes": 6050,
+      "manifest_sha256": "eeeb58ff49936ad957735474bb1dff750fd8acd86a710365ee8abd10c588246b",
+      "package_sha256": "f7f5d8635ef70a61beb70ba365cf118e4ce0fc9c25c0abbedfae26bf85b8efbe",
+      "commit": "173c669dc77ccf5389ee606d69c041f072a08a27",
+      "geo_coverage": {
+        "samples_requested": 4410,
+        "samples_available": 4406,
+        "series_requested": 4402,
+        "series_available": 4402,
+        "errors": {
+          "GSM10218941": "ValueError: GEO did not return the requested accession",
+          "GSM10218990": "ValueError: GEO did not return the requested accession",
+          "GSM3402697": "ValueError: GEO did not return the requested accession",
+          "GSM4006959": "ValueError: GEO did not return the requested accession"
+        }
+      },
+      "bulk_compatibility": {
+        "compatible": 5332,
+        "incompatible": 636,
+        "uncertain": 82
+      },
+      "suitability": {
+        "potentially_suitable": 5313,
+        "out_of_scope": 636,
+        "uncertain": 82,
+        "suitable": 19
+      }
+    },
+    "verified": {
+      "n": 6050,
+      "inspection_successes": 6050,
+      "manifest_sha256": "eeeb58ff49936ad957735474bb1dff750fd8acd86a710365ee8abd10c588246b",
+      "package_sha256": "a094fd64d19af3c1196b9f54352d2471a503fa780be72fed17e200fc09c59c9e",
+      "commit": "7118a97536307574fdf0b61ecf81cd2acaddfde3",
+      "geo_coverage": {
+        "samples_requested": 4410,
+        "samples_available": 4406,
+        "series_requested": 4402,
+        "series_available": 4402,
+        "errors": {
+          "GSM10218941": "ValueError: GEO did not return the requested accession",
+          "GSM10218990": "ValueError: GEO did not return the requested accession",
+          "GSM3402697": "ValueError: GEO did not return the requested accession",
+          "GSM4006959": "ValueError: GEO did not return the requested accession"
+        }
+      },
+      "bulk_compatibility": {
+        "compatible": 5328,
+        "incompatible": 685,
+        "uncertain": 37
+      },
+      "suitability": {
+        "potentially_suitable": 5309,
+        "out_of_scope": 685,
+        "uncertain": 37,
+        "suitable": 19
+      }
+    }
+  }
+}

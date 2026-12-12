@@ -1,0 +1,37 @@
+{
+  "n": 6050,
+  "inspection_successes": 6050,
+  "manifest_sha256": "eeeb58ff49936ad957735474bb1dff750fd8acd86a710365ee8abd10c588246b",
+  "package_sha256": "22e2ee78516e1d7486217d4229ec4c6a145d5599a8416fe9d714d24a66a2e6dd",
+  "commit": "562b8ff6a217d0b2f3438b522eb7031c59fef71b",
+  "geo_coverage": {
+    "samples_requested": 4410,
+    "samples_available": 4406,
+    "series_requested": 4402,
+    "series_available": 4402,
+    "errors": {
+      "GSM10218941": "ValueError: GEO did not return the requested accession",
+      "GSM10218990": "ValueError: GEO did not return the requested accession",
+      "GSM3402697": "ValueError: GEO did not return the requested accession",
+      "GSM4006959": "ValueError: GEO did not return the requested accession"
+    }
+  },
+  "bulk_compatibility": {
+    "compatible": 5311,
+    "incompatible": 703,
+    "uncertain": 36
+  },
+  "suitability": {
+    "potentially_suitable": 5098,
+    "out_of_scope": 703,
+    "suitable": 213,
+    "uncertain": 36
+  },
+  "exact_sra_methods_requested": {
+    "ERX7250282": true,
+    "ERX4786846": true,
+    "ERX7325507": true,
+    "ERX7306867": true,
+    "ERX7313701": true
+  }
+}
