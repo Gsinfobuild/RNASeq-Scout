@@ -457,6 +457,14 @@ def _assess_rna_seq_compatibility(
 # Main Suitability Function
 # ==========================================================
 
+def _replication_unestablished(text):
+    return any(phrase in text for phrase in (
+        "could not be established",
+        "biological replicate status is not established",
+        "biological replication is not established",
+    ))
+
+
 def generate_suitability_insight(
     metadata,
     design_insight=None,
@@ -768,8 +776,7 @@ def generate_suitability_insight(
         if replicate_information:
 
             if (
-                "could not be established"
-                in replicate_lower
+                _replication_unestablished(replicate_lower)
             ):
 
                 insight.warnings.append(
@@ -982,8 +989,7 @@ def generate_suitability_insight(
             design_has_major_gap = True
 
         if (
-            "could not be established"
-            in replicate_information.lower()
+            _replication_unestablished(replicate_information.lower())
         ):
 
             design_has_major_gap = True
