@@ -1,0 +1,302 @@
+{
+  "status": "Preliminary automated source rubric. Independent review pending.",
+  "endpoint": "Bulk compatibility agreement. Uncertain calls count as mismatches.",
+  "target": 500,
+  "achieved": 453,
+  "reference_sha256": "fedd4a48183863a03ae69eba442646209e81e28511a450a6d26aa1cbdb5a336c",
+  "receipts": {
+    "before": {
+      "n": 600,
+      "mode": "full",
+      "package_sha256": "22e2ee78516e1d7486217d4229ec4c6a145d5599a8416fe9d714d24a66a2e6dd",
+      "manifest_sha256": "21d8ad0bed300e180885019807c3b978c1776fd908c8643d28d9e5f0710e62f8",
+      "output_sha256": "4ee96a0f681a9ec09ec4ebfdd3c547e598dbc969507cf2465a8d73460c1557e8",
+      "exact_methods_requests": 3
+    },
+    "after": {
+      "n": 600,
+      "mode": "full",
+      "package_sha256": "415fc7df91d3188cb0392aa9f69bf5bb7f6942a5de1056206985e0e2d522b353",
+      "manifest_sha256": "21d8ad0bed300e180885019807c3b978c1776fd908c8643d28d9e5f0710e62f8",
+      "output_sha256": "8538ec43aaf7be762d38173473d27e38106e08271a49288c46fcf36e40cbeae0",
+      "exact_methods_requests": 117
+    },
+    "no_package": {
+      "n": 600,
+      "mode": "no_package",
+      "package_sha256": "415fc7df91d3188cb0392aa9f69bf5bb7f6942a5de1056206985e0e2d522b353",
+      "manifest_sha256": "21d8ad0bed300e180885019807c3b978c1776fd908c8643d28d9e5f0710e62f8",
+      "output_sha256": "1a4a3383e69dd97cf631d20aa4a12e8399f0d35cb545bd3028ce6f5458e20248",
+      "exact_methods_requests": 117
+    }
+  },
+  "scores": [
+    {
+      "group": "near",
+      "n": 500,
+      "structured": 205,
+      "before": 369,
+      "no_package": 430,
+      "after": 453,
+      "after_percent": 90.6,
+      "abstentions": 19,
+      "gain_vs_structured": 250,
+      "loss_vs_structured": 2,
+      "gain_vs_before": 87,
+      "loss_vs_before": 3,
+      "gain_vs_no_package": 23,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "historical",
+      "n": 112,
+      "structured": 39,
+      "before": 79,
+      "no_package": 91,
+      "after": 95,
+      "after_percent": 84.82,
+      "abstentions": 7,
+      "gain_vs_structured": 57,
+      "loss_vs_structured": 1,
+      "gain_vs_before": 16,
+      "loss_vs_before": 0,
+      "gain_vs_no_package": 4,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "addition",
+      "n": 388,
+      "structured": 166,
+      "before": 290,
+      "no_package": 339,
+      "after": 358,
+      "after_percent": 92.27,
+      "abstentions": 12,
+      "gain_vs_structured": 193,
+      "loss_vs_structured": 1,
+      "gain_vs_before": 71,
+      "loss_vs_before": 3,
+      "gain_vs_no_package": 19,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "bulk_check",
+      "n": 100,
+      "structured": 100,
+      "before": 100,
+      "no_package": 100,
+      "after": 100,
+      "after_percent": 100.0,
+      "abstentions": 0,
+      "gain_vs_structured": 0,
+      "loss_vs_structured": 0,
+      "gain_vs_before": 0,
+      "loss_vs_before": 0,
+      "gain_vs_no_package": 0,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "long_read",
+      "n": 42,
+      "structured": 2,
+      "before": 42,
+      "no_package": 42,
+      "after": 42,
+      "after_percent": 100.0,
+      "abstentions": 0,
+      "gain_vs_structured": 40,
+      "loss_vs_structured": 0,
+      "gain_vs_before": 0,
+      "loss_vs_before": 0,
+      "gain_vs_no_package": 0,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "ribosome",
+      "n": 84,
+      "structured": 5,
+      "before": 37,
+      "no_package": 55,
+      "after": 58,
+      "after_percent": 69.05,
+      "abstentions": 9,
+      "gain_vs_structured": 53,
+      "loss_vs_structured": 0,
+      "gain_vs_before": 22,
+      "loss_vs_before": 1,
+      "gain_vs_no_package": 3,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "rna_ip",
+      "n": 84,
+      "structured": 62,
+      "before": 62,
+      "no_package": 79,
+      "after": 79,
+      "after_percent": 94.05,
+      "abstentions": 3,
+      "gain_vs_structured": 19,
+      "loss_vs_structured": 2,
+      "gain_vs_before": 18,
+      "loss_vs_before": 1,
+      "gain_vs_no_package": 0,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "single_cell",
+      "n": 52,
+      "structured": 5,
+      "before": 40,
+      "no_package": 45,
+      "after": 47,
+      "after_percent": 90.38,
+      "abstentions": 1,
+      "gain_vs_structured": 42,
+      "loss_vs_structured": 0,
+      "gain_vs_before": 7,
+      "loss_vs_before": 0,
+      "gain_vs_no_package": 2,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "single_nucleus",
+      "n": 81,
+      "structured": 51,
+      "before": 74,
+      "no_package": 80,
+      "after": 80,
+      "after_percent": 98.77,
+      "abstentions": 1,
+      "gain_vs_structured": 29,
+      "loss_vs_structured": 0,
+      "gain_vs_before": 6,
+      "loss_vs_before": 0,
+      "gain_vs_no_package": 0,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "small_rna",
+      "n": 84,
+      "structured": 53,
+      "before": 66,
+      "no_package": 73,
+      "after": 74,
+      "after_percent": 88.1,
+      "abstentions": 5,
+      "gain_vs_structured": 21,
+      "loss_vs_structured": 0,
+      "gain_vs_before": 9,
+      "loss_vs_before": 1,
+      "gain_vs_no_package": 1,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "targeted",
+      "n": 73,
+      "structured": 27,
+      "before": 48,
+      "no_package": 56,
+      "after": 73,
+      "after_percent": 100.0,
+      "abstentions": 0,
+      "gain_vs_structured": 46,
+      "loss_vs_structured": 0,
+      "gain_vs_before": 25,
+      "loss_vs_before": 0,
+      "gain_vs_no_package": 17,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "compatible",
+      "n": 9,
+      "structured": 9,
+      "before": 7,
+      "no_package": 9,
+      "after": 9,
+      "after_percent": 100.0,
+      "abstentions": 0,
+      "gain_vs_structured": 0,
+      "loss_vs_structured": 0,
+      "gain_vs_before": 2,
+      "loss_vs_before": 0,
+      "gain_vs_no_package": 0,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "incompatible",
+      "n": 491,
+      "structured": 196,
+      "before": 362,
+      "no_package": 421,
+      "after": 444,
+      "after_percent": 90.43,
+      "abstentions": 19,
+      "gain_vs_structured": 250,
+      "loss_vs_structured": 2,
+      "gain_vs_before": 85,
+      "loss_vs_before": 3,
+      "gain_vs_no_package": 23,
+      "loss_vs_no_package": 0
+    },
+    {
+      "group": "near_plus_controls",
+      "n": 600,
+      "structured": 305,
+      "before": 469,
+      "no_package": 530,
+      "after": 553,
+      "after_percent": 92.17,
+      "abstentions": 19,
+      "gain_vs_structured": 250,
+      "loss_vs_structured": 2,
+      "gain_vs_before": 87,
+      "loss_vs_before": 3,
+      "gain_vs_no_package": 23,
+      "loss_vs_no_package": 0
+    }
+  ],
+  "confusion": {
+    "structured": {
+      "compatible": {
+        "compatible": 9
+      },
+      "incompatible": {
+        "compatible": 230,
+        "uncertain": 65,
+        "incompatible": 196
+      }
+    },
+    "before": {
+      "compatible": {
+        "compatible": 7,
+        "incompatible": 2
+      },
+      "incompatible": {
+        "incompatible": 362,
+        "compatible": 107,
+        "uncertain": 22
+      }
+    },
+    "no_package": {
+      "compatible": {
+        "compatible": 9
+      },
+      "incompatible": {
+        "incompatible": 421,
+        "compatible": 49,
+        "uncertain": 21
+      }
+    },
+    "after": {
+      "compatible": {
+        "compatible": 9
+      },
+      "incompatible": {
+        "incompatible": 444,
+        "compatible": 28,
+        "uncertain": 19
+      }
+    }
+  }
+}

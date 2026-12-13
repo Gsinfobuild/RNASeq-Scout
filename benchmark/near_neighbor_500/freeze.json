@@ -1,0 +1,44 @@
+{
+  "status": "Preliminary automated source rubric. Independent review pending.",
+  "selection": "112 unchanged historical labels plus 388 additional projects selected by round-robin and SHA-256",
+  "screening": {
+    "unresolved": 185,
+    "historical": 112,
+    "addition": 388,
+    "previous_panel_or_audit": 329,
+    "eligible": 36
+  },
+  "additional_eligible": 424,
+  "near_strata": {
+    "long_read": 42,
+    "ribosome": 84,
+    "rna_ip": 84,
+    "single_cell": 52,
+    "single_nucleus": 81,
+    "small_rna": 84,
+    "targeted": 73
+  },
+  "near_reference": {
+    "incompatible": 491,
+    "compatible": 9
+  },
+  "historical_sha256": "260ea4ef3f175818d80e4d2267e67b4cb136746e3ce42787d654e98a61862f7b",
+  "inputs": {
+    "expanded_6050/reserved_source_sample.tsv": "f3470badfe33b1a21dbc8958deae60120e4f888b1e5278afb570bbfbff44fd60",
+    "expanded_6050/fresh_source_sample.tsv": "ecfbf42674770d506dadbc447bd8facaa50a78dbfa917af0e979acc3d5d27164",
+    "expanded_6050/verification_source_sample.tsv": "a21bd674b1140513f2630449365ef45f4be8c2f80a520db402cbd2a4dc9bd1e1",
+    "heldout_20261211/audit/preliminary_disagreements.tsv": "924c88dfb47d39be6a8d88f97b6ea2ced688b8c0e84d67d0c832fe0c0e143605",
+    "reviewer_closure/candidate_manifest.tsv": "722cdf031a692ed329d8993edd674ece09545a7ef5fa17785199137e67ec442a",
+    "reviewer_verification/candidate_manifest.tsv": "ac1741cb0fc3e8a1f997a7099116c1923f3d4ee6f0c89590b9f801cb29fbf83e",
+    "reviewer_verification/provisional_reference.tsv": "260ea4ef3f175818d80e4d2267e67b4cb136746e3ce42787d654e98a61862f7b",
+    "expanded_6050/manifest.tsv": "eeeb58ff49936ad957735474bb1dff750fd8acd86a710365ee8abd10c588246b",
+    "expanded_6050/sources/review_evidence.jsonl.gz": "eb2e86c83f7bb3561f28462b4dfd38052cac2d0e1ee99da5734fe776ed0e6897",
+    "expanded_6050/sources/sra_summary.jsonl.gz": "d12ce49f98d1048d0a84cfa3f77a4d0198cf89df41c5393a6c2a0ae9340a4a36"
+  },
+  "files": {
+    "reference.tsv": "fedd4a48183863a03ae69eba442646209e81e28511a450a6d26aa1cbdb5a336c",
+    "screening.tsv": "5170616ee2f23ac670a2406af2db8bba03b785bcf4b77c97e307fa6a6d11addc",
+    "experiments.tsv": "21d8ad0bed300e180885019807c3b978c1776fd908c8643d28d9e5f0710e62f8"
+  },
+  "geo_sha256": "995dccfb2abef6e8e8217d5477dbbdec159f7531ab537b3a8b45c0fb63c69655"
+}

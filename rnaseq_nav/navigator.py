@@ -597,12 +597,6 @@ class RNASeqNavigator:
             # replicates, or statistical contrasts.
 
             retrieval_warnings = []
-            try:
-                self.discovery.recover_targeted_library_methods(metadata)
-            except Exception as exc:
-                retrieval_warnings.append(
-                    f"Could not retrieve indexed SRA library methods: {type(exc).__name__}: {exc}"
-                )
             if enrich_biosample and getattr(metadata.sample, "biosample", ""):
                 try:
                     metadata = enrich_sample_from_biosample(metadata, self.discovery.client)
@@ -630,6 +624,14 @@ class RNASeqNavigator:
                 retrieval_warnings.append(
                     "Linked GEO assay context could not be retrieved; retained the original SRA metadata: "
                     f"{type(exc).__name__}: {exc}"
+                )
+
+            # Wait for verified sample protocols before making an extra SRA request.
+            try:
+                self.discovery.recover_library_methods(metadata)
+            except Exception as exc:
+                retrieval_warnings.append(
+                    f"Could not retrieve indexed SRA library methods: {type(exc).__name__}: {exc}"
                 )
 
             # ------------------------------------------------

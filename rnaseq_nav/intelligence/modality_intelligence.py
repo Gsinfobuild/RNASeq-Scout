@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from typing import List
 from types import SimpleNamespace
 
+from rnaseq_nav.intelligence.library_evidence import affirmative, fragment_control, resolve_library, verified_samples
+
 
 CELL_RESOLVED_MODALITIES = {"Single-cell RNA-seq", "Single-nucleus RNA-seq"}
 
@@ -208,37 +210,6 @@ _CELL_ASSAY_WITH_BARCODES = (
     r"(?:Chromium (?:Next GEM )?|10x Genomics )Single Cell [35](?:'|′)? (?:Reagent|Gene Expression|RNA)|"
     r"MATQ[- ]Drop)\b"
 )
-_SPECIALIZED_TITLES = (
-    (r"\b(?:direct RNA seq(?:uencing)?|iso[- ]seq|long[- ]read RNA (?:seq|sequencing))\b", "Long-read RNA sequencing"),
-    (r"\b(?:Ribo[- ]seq|ribosome profiling)\b", "Ribosome profiling"),
-    (r"\b(?:small[- ]RNA|piRNA|miRNA)(?:[- ]seq(?:uencing)?|[- ]librar(?:y|ies))\b", "Small RNA sequencing"),
-    (r"(?:^|:\s*)\s*(?:RIP|[a-z]*CLIP|MeRIP)[- ]seq\b", "RNA enrichment sequencing"),
-    (r"\b(?:TempO[- ]?seq|AmpliSeq Transcriptome|targeted RNA panel)\b", "Targeted RNA sequencing"),
-)
-_SPECIALIZED_PROTOCOLS = (
-    (r"\bRibosome[- ]Protected Footprint Isolation and Ribo[- ]seq Library Construction\b", "Ribosome profiling"),
-    (r"\b(?:RIP|[a-z]*CLIP|MeRIP)[- ]seq libraries were (?:prepared|generated|constructed)\b", "RNA enrichment sequencing"),
-    (r"\bfragments? (?:of|with) the same (?:size|length) as (?:the )?ribosome[- ]protected fragments\b", "Ribosome profiling control library"),
-    (r"\bsmall RNA libraries were (?:prepared|produced|constructed|generated)\b", "Small RNA sequencing"),
-    (r"\b(?:each (?:sample|fraction) was subjected to [a-z]*CLIP|immunoprecipitated with [^.;\n]{0,150}\. (?:The )?beads were washed[^.;\n]{0,150}bound material was eluted)\b", "RNA enrichment sequencing"),
-)
-_TARGETED_LIBRARIES = (
-    r"\b(?:Ion\s+)?AmpliSeq(?:[™®]|\(TM\))?\s+Transcriptome(?:\s+\w+){0,5}\s+(?:panel|sequencing|kit)\b|"
-    r"\b(?:libraries (?:were|are) (?:generated|constructed|prepared) (?:with|using) (?:the )?)"
-    r"TempO[- ]?Seq\b|\bTempO[- ]?Seq\s+(?:librar(?:y|ies)|assay)\b"
-)
-_REPERTOIRE_LABEL = r"(?<![\w])V\s*\(?D\)?\s*J(?![\w])|\b(?:TCR|BCR)[- ]seq\b"
-_REPERTOIRE_CAPTURE = r"\b(?:V\(?D\)?J (?:Enrichment|Reagent) Kits?|immune repertoire (?:library|sequencing))\b"
-
-
-def _indexed_protocols(metadata, experiment):
-    protocol = _clean(getattr(experiment, "construction_protocol", ""))
-    yield _clean(getattr(experiment, "title", "")), protocol
-    for context in getattr(metadata, "assay_context_evidence", []) or []:
-        if isinstance(context, dict) and context.get("relationship_verified"):
-            title = " ".join(_clean(context.get(key)) for key in ("sample_title", "sample_description"))
-            yield title, _clean(context.get("sample_protocol"))
-
 
 _NUCLEAR_LIBRARY_PREP = (
     r"\bsingle[- ]nucle(?:us|i) (?:capture|libraries were prepared|library preparation)\b|"
@@ -289,12 +260,10 @@ def _bulk_result(result, rationale):
 
 def _linked_geo_cell_assay(metadata):
     """Use linked evidence for the indexed library and retain the nuclear subtype."""
-    for context in getattr(metadata, "assay_context_evidence", []) or []:
-        if not isinstance(context, dict) or not context.get("relationship_verified"):
-            continue
+    for context in verified_samples(metadata):
         sample_title = _clean(context.get("sample_title"))
-        sample_protocol = _clean(context.get("sample_protocol"))
-        sample_description = _clean(context.get("sample_description"))
+        sample_protocol = affirmative(context.get("sample_protocol"))
+        sample_description = affirmative(context.get("sample_description"))
         source = _clean(context.get("sample_library_source"))
         strategy = _clean(context.get("sample_library_strategy")).upper().replace("-", "_")
         if strategy and strategy not in {"RNA_SEQ", "OTHER"}:
@@ -325,14 +294,15 @@ def _linked_geo_cell_assay(metadata):
 
 
 def _enrichment_input_result(result, metadata, title, label):
+    if re.search(r"\b(?:sRNA|small[- ]?RNA|miRNA)[- ]?seq\b", title.replace("_", " "), re.I):
+        return _assay_result(result, "Small RNA sequencing", "The enrichment input is explicitly a small-RNA library.")
     if not re.search(r"\binput\b", title.replace("_", " "), re.I):
         return _assay_result(result, None, "The submitted enrichment strategy leaves the indexed control's library type unclear.")
     protocols = [_clean(getattr(_get_experiment(metadata), "construction_protocol", ""))]
-    protocols.extend(_clean(context.get("sample_protocol"))
-                     for context in getattr(metadata, "assay_context_evidence", []) or []
-                     if isinstance(context, dict) and context.get("relationship_verified"))
+    protocols.extend(affirmative(context.get("sample_protocol")) for context in verified_samples(metadata))
     combined = "\n".join(protocols)
-    if re.search(r"\binput samples? (?:are|were|was) (?:digested|size[- ]selected|gel[- ]purified)\b", combined, re.I):
+    if match := fragment_control(combined):
+        result.observed_evidence.append(f"Indexed input preparation: {match.group()}.")
         return _assay_result(result, label, "The indexed input underwent enrichment-assay fragment preparation in parallel with the capture libraries.")
     if re.search(r"\b(?:stranded (?:mRNA|total RNA|RNA sequencing)[^.;\n]{0,60}(?:library|kit)|poly\(A\) mRNA isolation)\b", combined, re.I):
         return _bulk_result(result, "The indexed input is distinguished from the capture samples and has conventional mRNA or total-RNA library preparation.")
@@ -433,57 +403,39 @@ def generate_modality_insight(metadata) -> ModalityInsight:
     if strategy in {"FL_CDNA", "FULL_LENGTH_CDNA"} and (long_platform or re.search(r"\bIso[- ]Seq\b", title, re.I)):
         return _assay_result(result, "Long-read RNA sequencing", "The full-length cDNA record identifies a long-read sequencing workflow.")
 
-    protocol = _clean(getattr(experiment, "construction_protocol", ""))
-    bulk_title = bool(re.search(_BULK_ASSAY + r"|\bbulk\b", title, re.I))
-    transcriptomic_other = strategy == "OTHER" and source == "TRANSCRIPTOMIC"
+    protocol = affirmative(getattr(experiment, "construction_protocol", ""))
+    bulk_title = bool(re.search(_BULK_ASSAY + r"|\bbulk\b|\bwhole(?: \w+)? tissue\b", title.replace("_", " "), re.I))
     vague_other = strategy == "OTHER" and source in {"", "OTHER", "TRANSCRIPTOMIC"}
-    indexed_control = re.search(r"\binput\b", title.replace("_", " "), re.I)
-    if (strategy == "RNA_SEQ" or vague_other) and not bulk_title and not indexed_control:
-        for library_label, indexed_protocol in _indexed_protocols(metadata, experiment):
-            if re.search(_REPERTOIRE_LABEL, library_label + " " + title, re.I) and re.search(
-                _REPERTOIRE_CAPTURE, indexed_protocol, re.I
-            ):
-                return _assay_result(result, "Targeted immune repertoire sequencing",
-                                     "The indexed library label and protocol identify V(D)J enrichment.")
-            if re.search(_BULK_ASSAY + "|" + _SHARED_BULK_PROTOCOL, indexed_protocol, re.I):
-                continue
-            if re.search(_TARGETED_LIBRARIES, indexed_protocol, re.I):
-                return _assay_result(result, "Targeted RNA sequencing",
-                                     "The indexed library protocol identifies a targeted transcript panel.")
-            if vague_other and re.search(r"\b(?:ribosome profiling|Ribo[- ]seq)\b", title, re.I) and re.search(
-                r"\b(?:ribosome[- ]protected|ribosome footprints?|polysome extraction)\b",
-                indexed_protocol, re.I,
-            ):
-                return _assay_result(result, "Ribosome profiling",
-                                     "The indexed title and protocol identify ribosome footprint sequencing.")
-
-    if strategy == "RNA_SEQ" or transcriptomic_other:
-        if long_platform:
+    if strategy == "OTHER" and source == "GENOMIC" and re.search(
+        r"\b(?:AmpliSeq|genomic DNA panel|DNA amplicon)\b", title + "\n" + protocol, re.I
+    ):
+        result.modality = "Targeted genomic sequencing"
+        result.workflow_family = "amplicon"
+        result.compatibility_status = "Not compatible"
+        result.classification_confidence = "High"
+        result.rationale = "The genomic library source and panel evidence identify a DNA assay."
+        return result
+    if strategy in {"RNA_SEQ", "SSRNA_SEQ"} or vague_other:
+        if long_platform and (strategy == "RNA_SEQ" or source == "TRANSCRIPTOMIC"):
             return _assay_result(result, "Long-read RNA sequencing", "The deposited sequencing platform requires a long-read workflow.")
-        if not bulk_title and not indexed_control:
-            for pattern, label in _SPECIALIZED_TITLES:
-                if re.search(pattern, title, re.I):
-                    return _assay_result(result, label, f"The indexed experiment title identifies {label}.", "Moderate")
-            if not re.search(_SHARED_BULK_PROTOCOL + "|" + _BULK_ASSAY, protocol, re.I):
-                for pattern, label in _SPECIALIZED_PROTOCOLS:
-                    if re.search(pattern, protocol, re.I):
-                        return _assay_result(result, label, f"The indexed experiment protocol supports {label}.", "Moderate")
+        decision = resolve_library(metadata)
+        if decision is not None:
+            result.observed_evidence.extend(dict.fromkeys(signal.describe() for signal in decision.signals))
+            if decision.modality == "RNA-seq":
+                if source not in {"", "TRANSCRIPTOMIC"}:
+                    return _assay_result(result, None, "The submitted library source conflicts with the proposed RNA comparator.")
+                _bulk_result(result, decision.explanation)
+                result.classification_confidence = decision.confidence
+                if any(s.modality != "RNA-seq" for s in decision.signals):
+                    result.warnings.append(decision.explanation)
+                return result
+            return _assay_result(result, decision.modality, decision.explanation, decision.confidence)
+        if source == "TRANSCRIPTOMIC" and selection in {
+            "TARGETED_CAPTURE", "TARGETED_ENRICHMENT", "HYBRID_SELECTION", "HYBRID_CAPTURE"
+        }:
+            return _assay_result(result, "Targeted RNA sequencing", "The selection field identifies targeted transcript capture.")
 
     if strategy == "RNA_SEQ":
-        shared_bulk_protocol = bool(re.search(_SHARED_BULK_PROTOCOL + r"|\b(?:the other|another|a separate) (?:arm|assay)\b", protocol, re.I))
-        for pattern, modality in ((_NUCLEAR_ASSAY, "Single-nucleus RNA-seq"), (_CELL_ASSAY, "Single-cell RNA-seq")):
-            title_match = re.search(r"(?:^|:\s*|[\[(]\s*)" + pattern + r"\b", title, re.I)
-            protocol_match = re.search(
-                r"(?:^|[.;]\s+)" + pattern + r"\s+(?:libraries\s+were\s+(?:prepared|generated|constructed)|\(10x)|"
-                r"\b(?:was|were) used for " + pattern + r"\b", protocol, re.I
-            ) and not shared_bulk_protocol
-            if bulk_title and (title_match or protocol_match):
-                return _assay_result(result, None, "The indexed record contains conflicting bulk and cell-resolved assay evidence. Verify which protocol applies to this library.")
-            if title_match or protocol_match:
-                source_label = "experiment title" if title_match else "library construction protocol"
-                confidence = "High" if protocol_match or source in {"TRANSCRIPTOMIC_SINGLE_CELL", "TRANSCRIPTOMIC SINGLE CELL"} else "Moderate"
-                return _assay_result(result, modality, f"The {source_label} identifies {modality}.", confidence)
-
         if source in {"TRANSCRIPTOMIC_SINGLE_CELL", "TRANSCRIPTOMIC SINGLE CELL"}:
             if bulk_title:
                 return _assay_result(result, None, "The bulk assay title conflicts with the submitted single-cell library source.")
@@ -497,7 +449,7 @@ def generate_modality_insight(metadata) -> ModalityInsight:
             result.observed_evidence.append(f"Verified repository link: {gsm} maps to {srx}.")
             if _clean(context.get("sample_title")):
                 result.observed_evidence.append(f"GEO sample title: {_clean(context.get('sample_title'))}.")
-            sample_protocol = _clean(context.get("sample_protocol"))
+            sample_protocol = affirmative(context.get("sample_protocol"))
             if confidence == "High" and sample_protocol:
                 result.observed_evidence.append(f"Linked GEO sample protocol: {sample_protocol[:700]}")
             return _assay_result(result, modality, f"The verified GEO sample {gsm} supports {modality} for this library.", confidence)

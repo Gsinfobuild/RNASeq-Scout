@@ -42,6 +42,7 @@ from rnaseq_nav.models import StudyExperiment
 from rnaseq_nav.accession import detect_accession
 from rnaseq_nav.discovery.diversity import DatasetDiversity
 from rnaseq_nav.discovery.ranker import DatasetRanker
+from rnaseq_nav.intelligence.library_evidence import verified_samples
 
 
 class DatasetDiscovery:
@@ -116,21 +117,28 @@ class DatasetDiscovery:
             runs = ET.tostring(matching[0], encoding="unicode")
         return self.parser.parse(record["ExpXml"], runs)
 
-    def recover_targeted_library_methods(self, metadata):
-        """Use a study hint to look up missing methods for the indexed experiment."""
+    def recover_library_methods(self, metadata):
+        """Fill a gap in broad SRA descriptions with one exact package lookup."""
         experiment = metadata.experiment
         strategy = str(experiment.library_strategy or "").upper().replace("-", "_")
-        if experiment.construction_protocol or strategy not in {"RNA_SEQ", "OTHER"}:
+        source = str(experiment.library_source or "").upper().replace(" ", "_")
+        if strategy not in {"RNA_SEQ", "SSRNA_SEQ", "OTHER"} or source not in {"", "OTHER", "TRANSCRIPTOMIC"}:
             return
-        study_title = str(getattr(metadata.study, "title", "") or "")
-        if not re.search(r"TempO[- ]?Seq|AmpliSeq\s+Transcriptome|targeted\s+transcript(?:ome)?\s+panel",
-                         study_title, re.I):
+        if getattr(metadata, "study_experiments", None) or getattr(experiment, "package_methods", ""):
             return
-        accession = experiment.accession
+        if any(str(s.get("sample_protocol") or "").strip() for s in verified_samples(metadata)):
+            return
+        protocol = str(experiment.construction_protocol or "").strip()
+        if len(protocol) >= 40:
+            return
+        accession = str(experiment.accession or "").strip().upper()
         if re.fullmatch(r"(?:SRX|ERX|DRX)\d+", accession):
             methods = self.client.fetch_experiment_methods(accession)
-            if methods:
-                experiment.construction_protocol = methods
+            if isinstance(methods, str) and methods.strip():
+                experiment.package_methods = methods.strip()
+
+    # Compatibility with callers using the former targeted-only lookup.
+    recover_targeted_library_methods = recover_library_methods
 
     def fetch_linked_geo_assay_context(self, metadata):
         """Resolve a GEO sample explicitly named by an SRA experiment title.

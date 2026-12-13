@@ -1,0 +1,15 @@
+group	n	structured	before	no_package	after	after_percent	abstentions	gain_vs_structured	loss_vs_structured	gain_vs_before	loss_vs_before	gain_vs_no_package	loss_vs_no_package
+near	500	205	369	430	453	90.6	19	250	2	87	3	23	0
+historical	112	39	79	91	95	84.82	7	57	1	16	0	4	0
+addition	388	166	290	339	358	92.27	12	193	1	71	3	19	0
+bulk_check	100	100	100	100	100	100.0	0	0	0	0	0	0	0
+long_read	42	2	42	42	42	100.0	0	40	0	0	0	0	0
+ribosome	84	5	37	55	58	69.05	9	53	0	22	1	3	0
+rna_ip	84	62	62	79	79	94.05	3	19	2	18	1	0	0
+single_cell	52	5	40	45	47	90.38	1	42	0	7	0	2	0
+single_nucleus	81	51	74	80	80	98.77	1	29	0	6	0	0	0
+small_rna	84	53	66	73	74	88.1	5	21	0	9	1	1	0
+targeted	73	27	48	56	73	100.0	0	46	0	25	0	17	0
+compatible	9	9	7	9	9	100.0	0	0	0	2	0	0	0
+incompatible	491	196	362	421	444	90.43	19	250	2	85	3	23	0
+near_plus_controls	600	305	469	530	553	92.17	19	250	2	87	3	23	0

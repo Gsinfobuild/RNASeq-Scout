@@ -64,7 +64,7 @@ def build_evidence_ledger(
         for name in (
             "accession", "title", "description", "organism", "library_strategy",
             "library_source", "library_selection", "layout", "platform", "instrument",
-            "construction_protocol", "total_spots", "total_bases",
+            "library_name", "construction_protocol", "package_methods", "total_spots", "total_bases",
         ):
             value = getattr(section, name, None)
             if value not in (None, "", []):

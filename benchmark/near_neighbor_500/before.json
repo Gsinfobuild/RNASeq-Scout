@@ -1,0 +1,8 @@
+{
+  "n": 600,
+  "mode": "full",
+  "package_sha256": "22e2ee78516e1d7486217d4229ec4c6a145d5599a8416fe9d714d24a66a2e6dd",
+  "manifest_sha256": "21d8ad0bed300e180885019807c3b978c1776fd908c8643d28d9e5f0710e62f8",
+  "output_sha256": "4ee96a0f681a9ec09ec4ebfdd3c547e598dbc969507cf2465a8d73460c1557e8",
+  "exact_methods_requests": 3
+}

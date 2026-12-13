@@ -79,6 +79,10 @@ class ExperimentMetadata:
     # use this evidence to characterize experimental design.
     construction_protocol: str = ""
 
+    # Keep exact package design/protocol text separate from the summary.
+    library_name: str = ""
+    package_methods: str = ""
+
 
 # ==========================================================
 # Run Metadata

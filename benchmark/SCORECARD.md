@@ -2,7 +2,13 @@
 
 Scores are shown as matches over the scored denominator, except where the table calls them completion, coverage or output counts. The panels use different references and overlap in some places. The 6,050-project replay includes the original 1,210 projects. Independent human adjudication remains pending.
 
-## 1. Latest provisional verification
+## Expanded near-neighbor development benchmark
+
+The [500-project comparison](near_neighbor_500/README.md) preserves the 112 assessable cases below and adds 388 projects from the archived collection. The revised Scout agreed with 453/500 (90.6%) provisional bulk-compatibility labels, compared with 369/500 for Scout at `858bc05` and 205/500 for the structured-field rule. The revised tool matched 444/491 incompatible labels and 9/9 compatible labels. All three methods matched 100/100 separate bulk controls.
+
+The same provisional labels were used for all methods. The panel informed classifier development. Independent review remains pending. The 19 uncertain calls count among the 47 disagreements. These numbers address workflow compatibility only.
+
+## 1. Historical provisional verification
 
 The final revision is `562b8ff`. The prior corrected revision is `7118a97` and the original revision is `df951cf`. The latest source rubric was locked before predictions were examined for these projects. For assay endpoints, 212 of 268 in-scope cases were assessable, including 112 of 168 near-neighbor candidates. The 333-case blinded packet also includes 65 reserve bulk candidates.
 

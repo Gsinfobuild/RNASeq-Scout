@@ -369,6 +369,8 @@ class SRAParser:
 
         if library is not None:
 
+            metadata.experiment.library_name = library.findtext("LIBRARY_NAME", "").strip()
+
             strategy = library.find(
                 "LIBRARY_STRATEGY"
             )
