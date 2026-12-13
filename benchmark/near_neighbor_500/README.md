@@ -71,6 +71,8 @@ The provisional rubric uses the discovery stratum and deposited evidence. Scout 
 
 The baseline release is commit `858bc0557fbd78a073d0569868713f048bcf4077`. The previous Scout and structured predictions were replayed and matched the archived compatibility decisions on all 600 experiments. All inspections used frozen SRA summaries, exact methods and linked GEO records with socket connections disabled. The scores file records package and prediction digests.
 
+One linked GEO sample (GSM4006959 for SRX6656675) was absent from the snapshot. Every replay retained that experiment and used its available SRA metadata. The missing record is logged explicitly.
+
 From the revised repository root, set `ARCHIVE` to the expanded archive directory containing `sources/` and `PREVIOUS` to the earlier checkout. Use the project's Python environment. The separate local reproduction bundle provides these inputs.
 
 ```bash

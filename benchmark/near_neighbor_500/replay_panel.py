@@ -63,7 +63,11 @@ def replay(panel, archive, scout, output, mode):
             ("design_description", "construction_protocol") if raw[accession].get(k)))
 
     def geo_record(accession):
-        return gzip.decompress((geo / f"{accession}.soft.gz").read_bytes()).decode()
+        path = geo / f"{accession}.soft.gz"
+        if not path.is_file():
+            # Keep the warning portable and keep local paths out of published logs.
+            raise FileNotFoundError(f"No archived GEO record for {accession}")
+        return gzip.decompress(path.read_bytes()).decode()
 
     rows = []
     def no_enrichment(accession, **kwargs):
