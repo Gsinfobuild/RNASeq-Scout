@@ -132,6 +132,10 @@ def enrich_sample_from_biosample(
     biosample_sample = parser.parse(
         biosample_xml
     )
+    if getattr(biosample_sample, "biosample", "") and biosample_sample.biosample != accession:
+        raise ValueError("BioSample response does not match the requested accession.")
+    if hasattr(metadata, "source_records"):
+        metadata.source_records[accession] = biosample_sample
 
     metadata.sample = _merge_sample_metadata(
         metadata.sample,

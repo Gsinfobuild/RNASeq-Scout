@@ -45,6 +45,7 @@ Author
 RNASeq Navigator Project
 """
 
+from rnaseq_nav.accession import collection_field
 from rnaseq_nav.discovery.dataset_discovery import (
     DatasetDiscovery,
 )
@@ -108,6 +109,10 @@ from rnaseq_nav.intelligence.metadata_completeness import build_metadata_complet
 from rnaseq_nav.core import (
     InspectionResult,
 )
+
+
+from datetime import datetime, timezone
+from rnaseq_nav.discovery.geo_links import resolve_single_sample
 
 
 class RNASeqNavigator:
@@ -422,7 +427,7 @@ class RNASeqNavigator:
         # NCBI SRA studies
         # --------------------------------------------------
 
-        if not accession.startswith(("SRP", "ERP", "DRP")):
+        if not collection_field(accession):
             return None
 
         if progress_callback:
@@ -453,8 +458,9 @@ class RNASeqNavigator:
             if run_accession
         }
 
+        titles = {item.study_title for item in study_experiments if getattr(item, "study_title", "")}
         return ExperimentAtGlance(
-            study_title=context["project_title"],
+            study_title=next(iter(titles)) if len(titles) == 1 else context["project_title"],
             study_description=context["project_description"],
             unique_sample_count=len(unique_samples),
             unique_biosample_count=len(unique_biosamples),
@@ -462,7 +468,7 @@ class RNASeqNavigator:
             total_experiment_count=context.get("total_experiment_count"),
             experiments_truncated=context.get("experiments_truncated", False),
             run_count=len(run_accessions),
-            retrieval_warnings=(
+            retrieval_warnings=context.get("retrieval_warnings", []) + (
                 [f"Retrieved {len(study_experiments)} of {context.get('total_experiment_count')} SRA experiments; study counts and summaries may be incomplete."]
                 if context.get("experiments_truncated") else []
             ),
@@ -477,6 +483,10 @@ class RNASeqNavigator:
         enrich_study_biosamples: bool = False,
         study_biosample_limit: int = 500,
         progress_callback=None,
+        *,
+        detailed=False,
+        geo_sample_limit=None,
+        publications=True,
     ):
         """
         Execute the complete metadata inspection pipeline.
@@ -501,7 +511,13 @@ class RNASeqNavigator:
         Parameters
         ----------
         accession : str
-            SRA accession such as SRR17730393 or SRP356545.
+            SRA run, experiment or study, GEO sample or series.
+        detailed : bool
+            Include direct BioSample evidence and exact SRA package methods.
+        geo_sample_limit : int or None
+            Maximum number of sample records retrieved for a GEO series.
+        publications : bool
+            Allow publication lookup. Repository fields are retained either way.
 
         enrich_biosample : bool
             When True, explicitly retrieve and parse the
@@ -534,6 +550,9 @@ class RNASeqNavigator:
 
         try:
 
+            accession = accession.strip().upper()
+            if geo_sample_limit is not None and not 1 <= int(geo_sample_limit) <= 500:
+                raise ValueError("geo_sample_limit must be between 1 and 500.")
             if not 1 <= int(study_biosample_limit) <= 500:
                 raise ValueError("study_biosample_limit must be between 1 and 500.")
 
@@ -544,9 +563,14 @@ class RNASeqNavigator:
 
             if progress_callback:
                 progress_callback("Retrieving accession metadata", 0, 1)
-            metadata = self.fetch(
-                accession
-            )
+            # Fetch the SRA study once, in batches, below. A separate search
+            # for one representative experiment can misdescribe the study.
+            collection = collection_field(accession)
+            if collection:
+                from rnaseq_nav.models import Metadata
+                metadata = Metadata()
+            else:
+                metadata = self.fetch(accession)
             if progress_callback:
                 progress_callback("Retrieving accession metadata", 1, 1)
 
@@ -564,11 +588,16 @@ class RNASeqNavigator:
             # ------------------------------------------------
 
             geo_context = None
+            retrieval_warnings = []
+            is_study = bool(collection) or accession.startswith("GSE")
+            if accession.startswith("GSM"):
+                retrieval_warnings.extend(resolve_single_sample(self.discovery, metadata))
 
             if accession.upper().startswith("GSE"):
                 geo_options = {
                     "resolve_sra": True,
-                    "max_samples": study_biosample_limit if enrich_study_biosamples else 100,
+                    "max_samples": int(geo_sample_limit or (study_biosample_limit if enrich_study_biosamples else 100)),
+                    "series_metadata": metadata,
                 }
                 if progress_callback:
                     geo_options["progress_callback"] = progress_callback
@@ -596,13 +625,12 @@ class RNASeqNavigator:
             # experimental groups, treatments, controls,
             # replicates, or statistical contrasts.
 
-            retrieval_warnings = []
-            if enrich_biosample and getattr(metadata.sample, "biosample", ""):
+            if (enrich_biosample or detailed) and not is_study and getattr(metadata.sample, "biosample", ""):
                 try:
                     metadata = enrich_sample_from_biosample(metadata, self.discovery.client)
                 except Exception as exc:
                     retrieval_warnings.append(f"BioSample enrichment failed; retained repository metadata: {type(exc).__name__}: {exc}")
-            elif enrich_biosample and geo_context is None:
+            elif enrich_biosample and not is_study:
                 retrieval_warnings.append("No BioSample identifier was supplied; sample enrichment could not be attempted.")
 
             # SRA titles sometimes preserve a linked GSM accession. Resolve
@@ -611,7 +639,8 @@ class RNASeqNavigator:
             # The discovery layer verifies the deposited GSM-to-SRA relation;
             # a title token alone is never allowed to override classification.
             try:
-                linked_geo_context = self.discovery.fetch_linked_geo_assay_context(metadata)
+                linked_geo_context = (self.discovery.fetch_linked_geo_assay_context(metadata)
+                                      if not is_study and not accession.startswith("GSM") else None)
                 if linked_geo_context:
                     metadata.assay_context_evidence.append(linked_geo_context)
                     if linked_geo_context.get("series_warning"):
@@ -628,7 +657,23 @@ class RNASeqNavigator:
 
             # Wait for verified sample protocols before making an extra SRA request.
             try:
-                self.discovery.recover_library_methods(metadata)
+                if not is_study:
+                    if detailed and getattr(metadata.experiment, "accession", "") and not metadata.experiment.package_methods:
+                        package = self.discovery.client.fetch_experiment_package(metadata.experiment.accession)
+                        if package and package.get("accession") == metadata.experiment.accession:
+                            # A run query must not gain files from sibling runs.
+                            selected = {r["accession"] for r in metadata.run_details}
+                            package["run_files"] = {k: v for k, v in package.get("run_files", {}).items() if k in selected}
+                            metadata.source_records["SRA_package"] = package
+                            metadata.experiment.package_methods = package["methods"]
+                            if not metadata.study.description and not accession.startswith("GSM"):
+                                metadata.study.description = package.get("study_abstract", "")
+                            if not metadata.sample.title:
+                                metadata.sample.title = package.get("sample_title", "")
+                        else:
+                            retrieval_warnings.append("No matching SRA experiment package was returned.")
+                    else:
+                        self.discovery.recover_library_methods(metadata)
             except Exception as exc:
                 retrieval_warnings.append(
                     f"Could not retrieve indexed SRA library methods: {type(exc).__name__}: {exc}"
@@ -638,41 +683,6 @@ class RNASeqNavigator:
             # Step 2
             # Normalize metadata
             # ------------------------------------------------
-
-            normalization = (
-                self.normalizer.normalize(
-                    metadata
-                )
-            )
-
-            normalized_metadata = (
-                normalization.metadata
-            )
-
-            # ------------------------------------------------
-            # Step 3
-            # Validate metadata
-            # ------------------------------------------------
-
-            validation = (
-                self.validator.validate(
-                    normalized_metadata
-                )
-            )
-
-            # ------------------------------------------------
-            # Step 4
-            # Experiment at a Glance
-            # ------------------------------------------------
-            #
-            # The main study summary is built for study
-            # accessions. Individual run or experiment records
-            # do not trigger a study retrieval unless the user
-            # explicitly requests study BioSample enrichment.
-            #
-            # This keeps run-level inspection lightweight while
-            # allowing study accessions to provide a broader
-            # experimental context.
 
             if geo_context is not None:
                 if progress_callback is not None:
@@ -693,6 +703,33 @@ class RNASeqNavigator:
                 )
             else:
                 experiment_at_glance = self._build_experiment_at_a_glance(accession)
+
+            if is_study and experiment_at_glance and hasattr(metadata, "experiment"):
+                records = experiment_at_glance.study_experiments
+                if geo_context is None:
+                    studies = {item.study_accession for item in records if item.study_accession}
+                    if len(studies) == 1:
+                        metadata.study.accession = next(iter(studies))
+                    if collection in {"sample_accession", "biosample_accession"}:
+                        for source, target in [("sample_accession", "accession"), ("biosample_accession", "biosample")]:
+                            ids = {getattr(item, source) for item in records if getattr(item, source)}
+                            if len(ids) == 1:
+                                setattr(metadata.sample, target, next(iter(ids)))
+                    metadata.study.title = experiment_at_glance.study_title or accession
+                    metadata.study.description = experiment_at_glance.study_description
+                    projects = {item.project_accession for item in records if item.project_accession}
+                    if len(projects) == 1:
+                        metadata.project.accession = next(iter(projects))
+                    metadata.experiment.title = metadata.study.title
+                    self._merge_geo_study_evidence(metadata, {
+                        "study_experiments": records, "truncated": experiment_at_glance.experiments_truncated
+                    })
+                metadata.study_experiments = records
+                retrieval_warnings.extend(experiment_at_glance.retrieval_warnings)
+
+            normalization = self.normalizer.normalize(metadata)
+            normalized_metadata = normalization.metadata
+            validation = self.validator.validate(normalized_metadata)
 
             # ------------------------------------------------
             # Step 5
@@ -835,9 +872,12 @@ class RNASeqNavigator:
                 enrich_source_evidence,
             )
 
-            source_aware_evidence = enrich_source_evidence(
-                accession, metadata=normalized_metadata
-            )
+            source_aware_evidence = None
+            if publications:
+                try:
+                    source_aware_evidence = enrich_source_evidence(accession, metadata=normalized_metadata)
+                except Exception as exc:
+                    retrieval_warnings.append(f"Publication evidence unavailable ({type(exc).__name__}: {exc})")
 
             # ------------------------------------------------
             # Step 6
@@ -968,8 +1008,9 @@ class RNASeqNavigator:
             # ------------------------------------------------
 
             sample_design_evidence = build_sample_design_evidence(
-                study_biosample_records
-                or getattr(experiment_at_glance, "study_experiments", [])
+                getattr(experiment_at_glance, "study_experiments", [])
+                or study_biosample_records
+                or getattr(normalized_metadata, "study_experiments", [])
                 or [],
                 study_biosample_evidence,
             )
@@ -994,6 +1035,11 @@ class RNASeqNavigator:
                 accession=accession,
 
                 metadata=normalized_metadata,
+                inspected_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                inspection_options=dict(detailed=detailed, publications=publications,
+                    sample_biosample=bool(enrich_biosample or detailed) and not is_study,
+                    study_biosamples=enrich_study_biosamples, biosample_limit=study_biosample_limit,
+                    geo_sample_limit=geo_context and geo_options["max_samples"]),
 
                 experiment_at_glance=experiment_at_glance,
 

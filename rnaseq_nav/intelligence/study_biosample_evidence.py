@@ -262,15 +262,26 @@ def generate_study_biosample_evidence(
 
     attribute_display_names: dict[str, str] = {}
 
+    cached = {}
+    if len(work_items) > 1 and callable(getattr(client, "fetch_biosamples", None)):
+        try:
+            batch = client.fetch_biosamples([item.biosample_accession for item in work_items])
+            if isinstance(batch, dict):
+                cached = batch
+        except Exception:
+            evidence.warnings.append("Batch retrieval failed. Individual BioSample lookups were attempted.")
+
     for sample_index, sample_record in enumerate(work_items, start=1):
 
         try:
 
-            xml = client.fetch_biosample(
+            xml = cached.get(sample_record.biosample_accession) or client.fetch_biosample(
                 sample_record.biosample_accession
             )
 
             biosample = parser.parse(xml)
+            if biosample.biosample and biosample.biosample != sample_record.biosample_accession:
+                raise ValueError("BioSample accession mismatch")
 
             sample_record.organism = (
                 biosample.organism

@@ -224,6 +224,10 @@ class InspectionResult:
     # ------------------------------------------------------
 
     error: Optional[str] = None
+    inspected_at: str = ""
+    linked_records: dict = field(default_factory=dict)
+    file_evidence: dict = field(default_factory=dict)
+    inspection_options: dict = field(default_factory=dict)
 
     # ======================================================
     # Error helper

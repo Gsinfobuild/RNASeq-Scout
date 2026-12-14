@@ -27,6 +27,9 @@ ACCESSION_PATTERNS = {
     "SRP": ("NCBI", "Study"),
     "ERP": ("ENA", "Study"),
     "DRP": ("DDBJ", "Study"),
+    "SRS": ("NCBI", "Sample"),
+    "ERS": ("ENA", "Sample"),
+    "DRS": ("DDBJ", "Sample"),
 
     "SRX": ("NCBI", "Experiment"),
     "ERX": ("ENA", "Experiment"),
@@ -40,6 +43,18 @@ ACCESSION_PATTERNS = {
     "SAMEA": ("ENA", "BioSample"),
     "SAMD": ("DDBJ", "BioSample"),
 }
+
+
+def collection_field(accession: str):
+    """SRA identifiers that may represent several libraries, with their exact match field."""
+    code = accession.strip().upper()
+    for pattern, field in [(r"[SED]RP\d+", "study_accession"),
+                           (r"[SED]RS\d+", "sample_accession"),
+                           (r"PRJ(?:NA|EB|DB)\d+", "project_accession"),
+                           (r"SAM(?:N|EA|D)\d+", "biosample_accession")]:
+        if re.fullmatch(pattern, code):
+            return field
+    return None
 
 
 def detect_accession(accession: str):

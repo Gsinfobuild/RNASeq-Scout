@@ -123,99 +123,24 @@ class SRAParser:
             if not expxml:
                 continue
 
-            root = ET.fromstring(
-                f"<ROOT>{expxml}</ROOT>"
-            )
-
-            sample = root.find("Sample")
-            biosample = root.find("Biosample")
-            experiment = root.find("Experiment")
-            organism = root.find("Organism")
-
-            sample_accession = ""
-            biosample_accession = ""
-            experiment_accession = ""
-            experiment_title = ""
-            library_strategy = ""
-            sample_name = ""
-
-            if sample is not None:
-                sample_accession = sample.attrib.get(
-                    "acc", ""
-                )
-                sample_name = sample.attrib.get(
-                    "name", ""
-                )
-
-            if biosample is not None and biosample.text:
-                biosample_accession = (
-                    biosample.text.strip()
-                )
-
-            if experiment is not None:
-                experiment_accession = experiment.attrib.get(
-                    "acc", ""
-                )
-                experiment_title = experiment.attrib.get(
-                    "name", ""
-                )
-
-            library_descriptor = root.find(
-                "Library_descriptor"
-            )
-
-            if library_descriptor is not None:
-                strategy = library_descriptor.find(
-                    "LIBRARY_STRATEGY"
-                )
-
-                if strategy is not None and strategy.text:
-                    library_strategy = strategy.text.strip()
-
-            organism_name = _organism_name(organism)
-
-            run_accessions = []
-            run_details = []
-
-            if runs_xml:
-                run_root = ET.fromstring(
-                    f"<ROOT>{runs_xml}</ROOT>"
-                )
-
-                for run in run_root.findall("Run"):
-                    accession = run.attrib.get(
-                        "acc", ""
-                    )
-
-                    if accession:
-                        public_text = run.attrib.get("is_public")
-                        run_accessions.append(
-                            accession
-                        )
-                        run_details.append({
-                            "accession": accession,
-                            "total_spots": _optional_int(run.attrib.get("total_spots")),
-                            "total_bases": _optional_int(run.attrib.get("total_bases")),
-                            "public": (
-                                public_text.lower() == "true"
-                                if public_text is not None
-                                else None
-                            ),
-                        })
-
-            study_experiments.append(
-                StudyExperiment(
-                    sample_accession=sample_accession,
-                    biosample_accession=biosample_accession,
-                    experiment_accession=experiment_accession,
-                    experiment_title=experiment_title,
-                    library_strategy=library_strategy,
-                    run_accessions=run_accessions,
-                    run_details=run_details,
-                    organism=organism_name,
-                    sample_name=sample_name,
-                )
-            )
+            parsed = self.parse(expxml, runs_xml)
+            exp, sample = parsed.experiment, parsed.sample
+            study_experiments.append(StudyExperiment(
+                sample_accession=sample.accession,
+                biosample_accession=sample.biosample,
+                experiment_accession=exp.accession,
+                experiment_title=exp.title,
+                library_strategy=exp.library_strategy,
+                run_accessions=list(dict.fromkeys(d["accession"] for d in parsed.run_details if d["accession"])),
+                run_details=parsed.run_details,
+                organism=sample.organism, sample_name=sample.name,
+                library_source=exp.library_source, library_selection=exp.library_selection,
+                construction_protocol=exp.construction_protocol, platform=exp.platform,
+                instrument=exp.instrument, layout=exp.layout, library_name=exp.library_name,
+                study_accession=parsed.study.accession, study_title=parsed.study.title,
+                project_accession=parsed.project.accession,
+                source_records=parsed.source_records,
+            ))
 
         return study_experiments
 
@@ -238,6 +163,7 @@ class SRAParser:
         """
 
         metadata = Metadata()
+        metadata.source_records["SRA"] = {"ExpXml": expxml, "Runs": runs_xml}
 
         # ==========================================================
         # Parse ExpXml
@@ -288,15 +214,10 @@ class SRAParser:
                     "total_bases"
                 )
 
-                if total_spots:
-                    metadata.run.total_spots = int(
-                        total_spots
-                    )
-
-                if total_bases:
-                    metadata.run.total_bases = int(
-                        total_bases
-                    )
+                if _optional_int(total_spots) is not None:
+                    metadata.run.total_spots = int(total_spots)
+                if _optional_int(total_bases) is not None:
+                    metadata.run.total_bases = int(total_bases)
 
         # ----------------------------------------------------------
         # Study
@@ -317,6 +238,8 @@ class SRAParser:
         experiment = root.find("Experiment")
 
         if experiment is not None:
+            if not metadata.experiment.title:
+                metadata.experiment.title = experiment.attrib.get("name", "")
             metadata.experiment.accession = (
                 experiment.attrib.get("acc", "")
             )
@@ -339,6 +262,7 @@ class SRAParser:
             metadata.sample.accession = (
                 sample.attrib.get("acc", "")
             )
+            metadata.sample.name = sample.attrib.get("name", "")
 
         # ----------------------------------------------------------
         # Instrument

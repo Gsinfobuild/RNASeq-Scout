@@ -277,7 +277,13 @@ def enrich_source_evidence(accession: str, metadata=None) -> SourceAwareEvidence
     if not accession.startswith(STUDY_PREFIXES):
         return result
 
-    explicit_ids = _geo_explicit_pubmed_ids(accession)
+    # A retrieved SOFT record already contains the explicit publication links.
+    records = getattr(metadata, "source_records", {}) or {}
+    geo = [v for k, v in records.items() if k.startswith(("GSE", "GSM")) and isinstance(v, dict)]
+    explicit_ids = list(dict.fromkeys(
+        str(value).strip() for record in geo for field, values in record.items()
+        if field.lower().endswith("_pubmed_id") for value in values if str(value).strip().isdigit()
+    )) if geo else _geo_explicit_pubmed_ids(accession)
     ids = list(explicit_ids)
     pmc_map = {}
     # Prefer project/study identifiers: articles seldom mention individual runs.

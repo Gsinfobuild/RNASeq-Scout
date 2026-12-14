@@ -115,6 +115,14 @@ def create_parser() -> argparse.ArgumentParser:
         help="Display validation report.",
     )
 
+    inspect_parser.add_argument("--pdf", metavar="PATH", help="Save the PDF with its attached JSON record.")
+    inspect_parser.add_argument("--save-json", metavar="PATH", help="Save a matching JSON file.")
+    inspect_parser.add_argument("--no-files", action="store_true", help="Skip ENA file lookup.")
+    inspect_parser.add_argument("--no-publications", action="store_true", help="Skip publication lookup.")
+    inspect_parser.add_argument("--study-biosamples", action=argparse.BooleanOptionalAction, default=None,
+                                help="Retrieve study BioSamples (on by default for series and studies).")
+    inspect_parser.add_argument("--limit", type=int, choices=range(1, 501), metavar="1-500", default=100,
+                                help="Maximum GEO samples or optional study BioSamples (default 100).")
     return parser
 
 

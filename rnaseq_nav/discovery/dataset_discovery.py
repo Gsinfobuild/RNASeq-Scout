@@ -39,9 +39,10 @@ from rnaseq_nav.clients.geo import GEOClient
 from rnaseq_nav.parsers.sra_parser import SRAParser
 from rnaseq_nav.parsers.geo_parser import GEOParser
 from rnaseq_nav.models import StudyExperiment
-from rnaseq_nav.accession import detect_accession
+from rnaseq_nav.accession import collection_field, detect_accession
 from rnaseq_nav.discovery.diversity import DatasetDiversity
 from rnaseq_nav.discovery.ranker import DatasetRanker
+from rnaseq_nav.discovery.geo_links import resolve_samples, experiment_links
 from rnaseq_nav.intelligence.library_evidence import verified_samples
 
 
@@ -92,6 +93,8 @@ class DatasetDiscovery:
         """
 
         detected = detect_accession(accession)
+        if detected["database"] == "GEO" and detected["type"] not in {"Series", "Sample"}:
+            raise ValueError("For GEO, enter a GSE series or GSM sample from the record.")
 
         if (
             detected["database"] == "GEO"
@@ -115,7 +118,10 @@ class DatasetDiscovery:
             if not matching:
                 raise ValueError(f"The response did not contain requested run {accession}")
             runs = ET.tostring(matching[0], encoding="unicode")
-        return self.parser.parse(record["ExpXml"], runs)
+        parsed = self.parser.parse(record["ExpXml"], runs)
+        if accession.startswith(("SRX", "ERX", "DRX")) and parsed.experiment.accession != accession:
+            raise ValueError(f"The response did not contain requested experiment {accession}")
+        return parsed
 
     def recover_library_methods(self, metadata):
         """Fill a gap in broad SRA descriptions with one exact package lookup."""
@@ -164,6 +170,10 @@ class DatasetDiscovery:
             )
             if str(value or "").strip()
         }
+        for linked in experiment_links(sample):
+            if linked in expected:
+                related_sra = linked
+                break
         relation_verified = bool(related_sra and related_sra in expected)
         series_accession = str(getattr(getattr(sample, "study", None), "accession", "") or "").upper()
         series = None
@@ -174,6 +184,10 @@ class DatasetDiscovery:
             except Exception as exc:
                 series_warning = f"Could not retrieve linked GEO Series {series_accession}: {type(exc).__name__}: {exc}"
 
+        if relation_verified:
+            metadata.source_records.update(sample.source_records)
+            if series:
+                metadata.source_records.update(series.source_records)
         return {
             "source_repository": "NCBI GEO",
             "sample_accession": gsm,
@@ -204,6 +218,7 @@ class DatasetDiscovery:
         max_samples: int = 100,
         resolve_sra: bool = False,
         progress_callback=None,
+        series_metadata=None,
     ):
         """
         Retrieve a GEO Series and its explicitly listed GSM samples.
@@ -224,15 +239,13 @@ class DatasetDiscovery:
                 "max_samples must be at least 1."
             )
 
-        series_text = self.geo_client.fetch(
-            detected["accession"]
-        )
-
-        series_metadata = self.geo_parser.parse(
-            series_text
-        )
-
-        all_sample_accessions = self.geo_parser.sample_accessions(series_text)
+        if series_metadata is None:
+            series_metadata = self.fetch(detected["accession"])
+        series_fields = series_metadata.source_records.get(detected["accession"], {})
+        all_sample_accessions = list(dict.fromkeys(
+            v.strip().upper() for v in series_fields.get("Series_sample_id", [])
+            if re.fullmatch(r"GSM\d+", v.strip(), re.I)
+        ))
         sample_accessions = all_sample_accessions[:max_samples]
         failures = []
 
@@ -253,88 +266,7 @@ class DatasetDiscovery:
             if progress_callback:
                 progress_callback("Retrieving GEO samples", sample_index, len(sample_accessions))
 
-        linked_accessions = list(dict.fromkeys(
-            metadata.experiment.accession.strip().upper()
-            for metadata in geo_records
-            if metadata.experiment.accession
-        ))
-        batch_records = {}
-        if resolve_sra and linked_accessions:
-            fetch_many = getattr(self.client, "fetch_many", None)
-            if callable(fetch_many):
-                try:
-                    candidate_records = fetch_many(linked_accessions)
-                    if isinstance(candidate_records, dict):
-                        batch_records = candidate_records
-                except Exception:
-                    # Per-accession fallback below preserves partial success.
-                    batch_records = {}
-
-        for metadata in geo_records:
-            runs = []
-            run_details = []
-            experiment_accession = metadata.experiment.accession.strip().upper()
-            if resolve_sra and experiment_accession:
-                summaries = batch_records.get(experiment_accession, [])
-                try:
-                    if not summaries:
-                        summaries = self.client.fetch(experiment_accession)
-                    linked_records = self.parser.parse_study_experiments(summaries)
-                    exact = [item for item in linked_records
-                             if item.experiment_accession.strip().upper() == experiment_accession]
-                    if not exact:
-                        raise ValueError("SRA response did not match the GEO experiment link")
-                    runs = list(dict.fromkeys(run for item in exact for run in item.run_accessions))
-                    run_details_by_accession = {}
-                    for item in exact:
-                        for detail in getattr(item, "run_details", []) or []:
-                            run_id = str(detail.get("accession", "")).strip().upper()
-                            if run_id:
-                                run_details_by_accession[run_id] = detail
-                    run_details = list(run_details_by_accession.values())
-                    matching_summary = None
-                    for summary in summaries:
-                        candidate = self.parser.parse_study_experiments([summary])
-                        if any(item.experiment_accession.strip().upper() == experiment_accession
-                               for item in candidate):
-                            matching_summary = summary[0] if isinstance(summary, (list, tuple)) else summary
-                            break
-                    if matching_summary is None:
-                        raise ValueError("Matching SRA experiment metadata was not returned")
-                    linked_metadata = self.parser.parse(
-                        matching_summary["ExpXml"], matching_summary.get("Runs", "")
-                    )
-                    for field_name in ("layout", "platform", "instrument", "library_source",
-                                       "library_selection", "construction_protocol"):
-                        if not getattr(metadata.experiment, field_name):
-                            setattr(metadata.experiment, field_name,
-                                    getattr(linked_metadata.experiment, field_name))
-                except Exception as exc:
-                    link_failures.append({"accession": experiment_accession, "error": str(exc)})
-            elif resolve_sra:
-                link_failures.append({"accession": metadata.sample.accession,
-                                      "error": "No SRA link supplied"})
-            study_experiments.append(
-                StudyExperiment(
-                    sample_accession=metadata.sample.accession,
-                    biosample_accession=metadata.sample.biosample,
-                    experiment_accession=metadata.experiment.accession,
-                    experiment_title=metadata.experiment.title,
-                    library_strategy=metadata.experiment.library_strategy,
-                    organism=metadata.sample.organism,
-                    sample_name=metadata.sample.name,
-                    run_accessions=runs,
-                    run_details=run_details,
-                    library_source=metadata.experiment.library_source,
-                    library_selection=metadata.experiment.library_selection,
-                    construction_protocol=metadata.experiment.construction_protocol,
-                    platform=metadata.experiment.platform,
-                    instrument=metadata.experiment.instrument,
-                    layout=metadata.experiment.layout,
-                    sample_attributes=metadata.sample.attributes,
-                )
-            )
-
+        study_experiments, link_failures = resolve_samples(self, geo_records, resolve_sra)
         series_metadata.study_experiments = study_experiments
 
         return {
@@ -392,6 +324,14 @@ class DatasetDiscovery:
             summaries, total_count = summaries
 
         records = self.parser.parse_study_experiments(summaries)
+        study_id = accession.strip().upper()
+        match_field = collection_field(study_id)
+        if match_field:
+            # Exclude hits naming the requested study only in free text. Keep
+            # the reported count so a mismatch is visible as partial coverage.
+            records = [r for r in records if getattr(r, match_field, "") == study_id]
+            if not records and summaries:
+                raise ValueError(f"No returned experiment matched {study_id}")
         return (records, total_count) if include_count else records
 
     # ---------------------------------------------------------
@@ -403,6 +343,7 @@ class DatasetDiscovery:
         accession: str,
         max_records: int = 500,
         progress_callback=None,
+        metadata=None,
     ) -> dict:
         """
         Discover experiment/run records through the accession's parent study.
@@ -482,7 +423,7 @@ class DatasetDiscovery:
                 "complete_link_coverage_verified": False,
             }
 
-        metadata = self.fetch(accession)
+        metadata = metadata or self.fetch(accession)
         study = getattr(metadata, "study", None)
         study_accession = (
             getattr(study, "accession", "") or ""
@@ -565,36 +506,17 @@ class DatasetDiscovery:
             accession, include_count=True, progress_callback=progress_callback
         )
 
-        project_accession = ""
-
-        if study_experiments:
-            first = study_experiments[0]
-
-            # BioProject accession is not currently stored in
-            # StudyExperiment, so obtain it from the canonical
-            # single-record metadata retrieval.
-            metadata = self.fetch(accession)
-
-            project_accession = (
-                metadata.project.accession
-            )
-
-        project_title = ""
-        project_description = ""
-
+        projects = {item.project_accession for item in study_experiments if item.project_accession}
+        project_accession = next(iter(projects)) if len(projects) == 1 else ""
+        project_title = project_description = ""
+        warnings = []
         if project_accession:
-            bioproject_xml = (
-                self.client.fetch_bioproject(
-                    project_accession
+            try:
+                project_title, project_description = self.parser.parse_bioproject(
+                    self.client.fetch_bioproject(project_accession)
                 )
-            )
-
-            (
-                project_title,
-                project_description,
-            ) = self.parser.parse_bioproject(
-                bioproject_xml
-            )
+            except Exception as exc:
+                warnings.append(f"BioProject details unavailable for {project_accession} ({exc})")
 
         return {
             "study_experiments": study_experiments,
@@ -604,6 +526,7 @@ class DatasetDiscovery:
                 and len(study_experiments) < total_experiment_count
             ),
             "project_accession": project_accession,
+            "retrieval_warnings": warnings,
             "project_title": project_title,
             "project_description": project_description,
         }

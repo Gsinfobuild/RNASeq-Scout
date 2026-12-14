@@ -164,6 +164,8 @@ class GEOParser:
             fields,
             "Sample_geo_accession",
         )
+        if series_accession or sample_accession:
+            metadata.source_records[sample_accession or series_accession] = fields
 
         # ==========================================================
         # Series

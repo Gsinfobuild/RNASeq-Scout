@@ -139,28 +139,70 @@ class NCBIClient:
                 f"{type(error).__name__}: {error}"
             ) from error
 
-    def fetch_experiment_methods(self, accession: str) -> str:
-        """Retrieve the protocol and design text from one exact SRA experiment package."""
+    @staticmethod
+    def _package_files(package, allowed=None):
+        """Index archive and original-file metadata under exact run IDs."""
+        runs = {}
+        for run in package.iter("RUN"):
+            accession = run.get("accession", "")
+            if not accession or (allowed is not None and accession not in allowed):
+                continue
+            files = []
+            for node in run.findall("./SRAFiles/SRAFile"):
+                files.append({**node.attrib, "alternatives": [
+                    dict(location.attrib) for location in node.findall("Alternatives")
+                ]})
+            runs[accession] = files
+        return runs
+
+    def fetch_run_locations(self, run_ids):
+        """Fallback when an ENA file listing is missing or unavailable."""
+        codes = list(dict.fromkeys(run_ids))
+        if any(not re.fullmatch(r"[SED]RR\d+", code) for code in codes):
+            raise ValueError("Expected run accessions")
+        files = {}
+        for start in range(0, len(codes), 25):
+            block = codes[start:start + 25]
+            query = " OR ".join(f"{code}[ACCN]" for code in block)
+            with Entrez.esearch(db="sra", term=query, retmax=len(block), retmode="xml") as handle:
+                uids = Entrez.read(handle).get("IdList", [])
+            if uids:
+                with Entrez.efetch(db="sra", id=",".join(uids), rettype="full", retmode="xml") as handle:
+                    root = ET.parse(handle).getroot()
+                files.update(self._package_files(root, set(block)))
+        return files
+
+    def fetch_experiment_package(self, accession):
+        """Return exact experiment methods, context and file descriptions in one request."""
         if not re.fullmatch(r"(?:SRX|ERX|DRX)\d+", accession):
             raise ValueError("Expected an SRA experiment accession")
         with Entrez.esearch(db="sra", term=f"{accession}[ACCN]", retmode="xml") as handle:
             ids = Entrez.read(handle).get("IdList", [])
         if not ids:
-            return ""
+            return {}
         with Entrez.efetch(db="sra", id=",".join(ids[:5]), rettype="full", retmode="xml") as handle:
             root = ET.parse(handle).getroot()
-        for experiment in root.iter("EXPERIMENT"):
-            if experiment.get("accession") != accession:
-                continue
-            design = experiment.find("DESIGN")
-            if design is None:
-                return ""
-            methods = (
-                design.findtext("DESIGN_DESCRIPTION", "").strip(),
-                design.findtext("LIBRARY_DESCRIPTOR/LIBRARY_CONSTRUCTION_PROTOCOL", "").strip(),
-            )
-            return "\n".join(dict.fromkeys(method for method in methods if method))
-        return ""
+        packages = list(root.iter("EXPERIMENT_PACKAGE")) or [root]
+        for package in packages:
+            for experiment in package.iter("EXPERIMENT"):
+                if experiment.get("accession") != accession:
+                    continue
+                design = experiment.findtext("DESIGN/DESIGN_DESCRIPTION", "").strip()
+                protocol = experiment.findtext("DESIGN/LIBRARY_DESCRIPTOR/LIBRARY_CONSTRUCTION_PROTOCOL", "").strip()
+                return dict(accession=accession, title=experiment.findtext("TITLE", ""),
+                    design=design, protocol=protocol,
+                    methods="\n".join(dict.fromkeys(v for v in (design, protocol) if v)),
+                    study_title=package.findtext("STUDY/DESCRIPTOR/STUDY_TITLE", ""),
+                    study_abstract=package.findtext("STUDY/DESCRIPTOR/STUDY_ABSTRACT", ""),
+                    sample_title=package.findtext("SAMPLE/TITLE", ""),
+                    sample_attributes=[(a.findtext("TAG", ""), a.findtext("VALUE", ""))
+                                       for a in package.findall("SAMPLE/SAMPLE_ATTRIBUTES/SAMPLE_ATTRIBUTE")],
+                    run_files=self._package_files(package))
+        return {}
+
+    def fetch_experiment_methods(self, accession: str) -> str:
+        """Keep the original methods-only interface for lightweight inspection."""
+        return self.fetch_experiment_package(accession).get("methods", "")
 
     def fetch_many(self, accessions: list[str], batch_size: int = 200) -> dict:
         """Fetch SRA experiment records for several accessions in batches.
@@ -457,6 +499,27 @@ class NCBIClient:
     # -----------------------------------------------------
     # Fetch BioSample record
     # -----------------------------------------------------
+
+    def fetch_biosamples(self, accessions):
+        """Fetch unique BioSamples in batches, matching accessions instead of row order."""
+        ids = list(dict.fromkeys(str(a).strip().upper() for a in accessions))
+        if any(not re.fullmatch(r"SAM(?:N|EA|D)\d+", a) for a in ids):
+            raise ValueError("Expected BioSample accessions")
+        results = {}
+        for start in range(0, len(ids), 50):
+            block = ids[start:start + 50]
+            query = " OR ".join(f"{a}[ACCN]" for a in block)
+            with Entrez.esearch(db="biosample", term=query, retmax=len(block), retmode="xml") as handle:
+                uids = Entrez.read(handle).get("IdList", [])
+            if not uids:
+                continue
+            with Entrez.efetch(db="biosample", id=",".join(uids), retmode="xml") as handle:
+                root = ET.parse(handle).getroot()
+            for node in root.iter("BioSample"):
+                accession = node.get("accession", "")
+                if accession in block:
+                    results[accession] = ET.tostring(node, encoding="utf-8")
+        return results
 
     def fetch_biosample(
         self,

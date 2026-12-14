@@ -10,27 +10,12 @@ def read(obj, path, default=None):
     return default if obj is None or obj == "" else obj
 
 
-def decision(result):
-    flag = read(result, "modality_insight.rna_seq_compatible")
-    status = read(result, "modality_insight.compatibility_status", "")
-    if flag is True and not re.search("uncertain|unknown|conflict|insufficient|unresolved|indeterminate", status, re.I):
-        label, tone = "Compatible with conventional bulk RNA-seq", "yes"
-        action = "Check sample groups, independent replicates and file listings before choosing a comparison."
-    elif "specializ" in status.lower():
-        label, tone = "A specialised workflow is needed", "other"
-        action = "Review the assay in Sequencing and use the corresponding workflow in Data & plan."
-    elif flag is False and not re.search("uncertain|unknown|conflict|insufficient|unresolved|indeterminate", status, re.I):
-        label, tone = "Incompatible with conventional bulk RNA-seq", "no"
-        action = "Check the reported assay and look for a bulk expression experiment if that is your aim."
-    else:
-        label, tone = "Bulk RNA-seq compatibility is unclear", "review"
-        action = "Check the library protocol and linked publication before selecting a workflow."
-    return {
-        "Bulk assessment": label, "tone": tone, "Next step": action,
-        "Assay": read(result, "modality_insight.modality", "Unresolved"),
-        "Suitability": read(result, "suitability_insight.overall", "Unassessed"),
-        "Readiness": read(result, "reanalysis_readiness.verdict", "Unassessed"),
-    }
+def decision(result, summary=None):
+    from rnaseq_nav.exporters.inspection import brief
+    s = summary or brief(result)
+    return {"Bulk assessment": s["verdict"], "tone": s["tone"], "Next step": s["actions"][0],
+            "Assay": s["assay"], "Suitability": "Check coverage" if s["partial"] else s["suitability"],
+            "Readiness": "Check coverage" if s["partial"] else s["readiness"]}
 
 
 def checks(result):
@@ -119,8 +104,10 @@ def usage_display(slot, tracker):
                   + cards + '</div><div class="sc-note">' + note + '</div>', unsafe_allow_html=True)
 
 
-def overview(st, result):
-    d = decision(result)
+def overview(st, result, summary=None):
+    from rnaseq_nav.exporters.inspection import brief
+    summary = summary or brief(result)
+    d = decision(result, summary)
     title = read(result, "experiment_at_glance.study_title") or read(result, "metadata.experiment.title", "")
     st.markdown(f'<div class="sc-call {d["tone"]}"><small>CONVENTIONAL BULK RNA-SEQ</small>'
                 f'<b>{escape(d["Bulk assessment"])}</b><span>{escape(d["Next step"])}</span></div>',
@@ -130,16 +117,36 @@ def overview(st, result):
     link = source_link(read(result, "accession", ""))
     if link:
         st.markdown("Open the submitted record · " + link)
-    st.caption("This assessment uses the retrieved metadata. A representative experiment may differ from other libraries in the study. Scout has not examined the reads.")
+    st.caption("This assessment covers the retrieved records. Scout has not examined the sequencing reads.")
     cards = [(k, d[k]) for k in ("Assay", "Suitability", "Readiness")]
     st.markdown('<div class="sc-grid">' + ''.join(
         f'<div><strong>{k}</strong>{escape(str(v))}</div>' for k, v in cards) + '</div>', unsafe_allow_html=True)
+    counts = summary["counts"]
+    st.caption(summary["level"] + " · " + summary["scope"])
+    columns = st.columns(4)
+    for column, name in zip(columns, ("Samples", "Experiments", "Runs", "Bases")):
+        value = counts[name]
+        rendered = "Unknown" if value is None else f"{value:,}"
+        if name == "Bases" and value and value >= 1e6:
+            rendered = f"{value / 1e9:.2f} Gb" if value >= 1e9 else f"{value / 1e6:.1f} Mb"
+        column.metric(name, rendered)
+    for key, label in (("organisms", "Organism"), ("layouts", "Layout"), ("platforms", "Instrument")):
+        if summary[key]:
+            st.write(f"**{label}**  " + " · ".join(summary[key][:6]))
+    if summary["groups"]:
+        st.write("**Sample labels**  " + " · ".join(f"{name} ({count})" for name, count in list(summary["groups"].items())[:6]))
+    st.caption("Samples count distinct identifiers. Repeated runs do not establish biological replication.")
     file_slot = st.empty()
+    st.subheader("Recommended next steps")
+    for n, action in enumerate(summary["actions"], 1):
+        st.write(f"{n}. {action}")
     st.subheader("What supports this result?")
     insight = read(result, "modality_insight")
     reasons = read(insight, "observed_evidence", [])
     if not reasons:
         st.write("No supporting assay fields were returned. Review the source record.")
+    if summary["rationale"]:
+        st.write(summary["rationale"])
     for line in reasons[:4]:
         st.write("• " + str(line))
     for warning in read(insight, "warnings", [])[:4]:
@@ -198,9 +205,13 @@ def relationships(st, result, linked):
     st.subheader("Follow the accession links")
     links = [source_link(read(result, "metadata."+k+".accession", "")) for k in ("project","study")]
     st.markdown(" · ".join(filter(None, links)) or "No parent identifiers retrieved.")
-    records = read(linked, "experiments", []) or read(result, "experiment_at_glance.study_experiments", [])
+    records = (read(linked, "experiments", []) or read(result, "experiment_at_glance.study_experiments", [])
+               or read(result, "metadata.study_experiments", []))
     if not records:
-        cols = [source_link(read(result, "metadata."+k+".accession", "")) for k in ("experiment","sample","run")]
+        from rnaseq_nav.exporters.inspection import inventory
+        cols = [source_link(read(result, "metadata."+k+".accession", "")) for k in ("experiment","sample")]
+        cols.append(source_link(read(result, "metadata.sample.biosample", "")))
+        cols.extend(map(source_link, inventory(result)[2]))
         st.markdown(" · ".join(filter(None, cols)) or "No child identifiers retrieved.")
         return
     st.caption(f"Browse {len(records)} retrieved records. Coverage may be partial. Select a record to open its source links.")

@@ -85,6 +85,11 @@ def analysis_plan_display(
             "label": "Planning status", "value": "Specialized workflow required",
             "explanation": "Confirm library chemistry, barcode/UMI structure and biological sample identities before choosing a single-cell workflow.",
         }
+    if getattr(modality_insight, "workflow_family", "") == "specialized_rna" and "not applicable" not in workflow.lower():
+        return {
+            "label": "Planning status", "value": "Specialized workflow required",
+            "explanation": "Confirm the library-specific controls and input file type before applying this plan.",
+        }
     if (
         compatible is False
         or "not applicable" in workflow.lower()

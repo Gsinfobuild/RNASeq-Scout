@@ -206,6 +206,11 @@ class StudyExperiment:
     sample_attributes: List[SampleAttribute] = field(default_factory=list)
     retrieval_status: str = "Retrieved"
     retrieval_error: str = ""
+    library_name: str = ""
+    study_accession: str = ""
+    study_title: str = ""
+    project_accession: str = ""
+    source_records: dict = field(default_factory=dict)
 
 
 # ==========================================================
@@ -334,3 +339,5 @@ class Metadata:
     # Explicitly linked cross-repository evidence used to resolve assay
     # subtype when the SRA strategy is broad (for example, RNA_SEQ).
     assay_context_evidence: List[dict] = field(default_factory=list)
+    # Original deposited fields remain distinct from inferred and normalized values.
+    source_records: dict = field(default_factory=dict)

@@ -27,7 +27,7 @@ RNASeq Scout does not replace domain expertise or downstream RNA-seq analysis pi
 RNASeq Scout follows a layered inspection pipeline:
 
 ```text
-SRA Accession
+SRA or GEO accession
      |
      v
 Metadata Retrieval
@@ -122,24 +122,35 @@ RNASeq Scout includes a Streamlit-based web interface for interactive dataset in
 Launch the application from the project directory with:
 
 ```bash
-venv/bin/python -m streamlit run rnaseq_nav/ui/app.py
+python -m streamlit run rnaseq_nav/ui/app.py
 ```
 
 Choose a starting point in the web application.
 
-- **Inspect** checks one SRA accession or GEO series. Open Inspection options for linked records, BioSample attributes or ENA file listings.
+- **Inspect** checks an SRA run, experiment, sample or study, a linked BioProject or BioSample, a GEO series (GSE) or a GEO sample (GSM). Inspection options control enrichment, file lookups and retrieval limits.
 - **Compare** screens up to 50 accessions. Filter the results, shortlist candidates and export the comparison before closing the session. Batch checkpoints are session-specific.
 - **Discover** searches SRA by organism and submitted library strategy. Open a candidate in Inspect to assess its compatibility.
 
 Start with **Overview**. A library can be compatible with conventional bulk RNA-seq even when the sample groups are unclear. Check the linked records in **Study & samples**, the assay in **Sequencing**, and sample labels in **Experimental design**. Review **Suitability & readiness** for remaining questions and **Data & plan** for file listings and suggested next steps. The planning guide provides prompts for review and adds no new benchmarked predictions.
 
-Download the PDF or JSON from Overview. **Evidence & export** includes source details and additional exports when available. Download edited worksheets separately before leaving the inspection.
+Download the PDF or JSON from **Overview**. The PDF opens with a decision summary and contains the full inspection JSON as an attachment. **Evidence & export** includes source details and additional exports when available. Download edited worksheets separately before leaving the inspection.
 
 Optional workflow aids include a source-linked evidence ledger, a MINSEQE-inspired metadata checklist, an editable human-review worksheet, paged linked-study results with configurable retrieval caps up to 500, and a cached ENA FASTQ file preflight. The preflight can draft an nf-core/rnaseq sample sheet with repository-listed file locations and metadata. It does not download reads, check the listed MD5 values against downloaded files, run quality control, or determine strandedness. Reviewers' labels are kept separate from Scout's output.
 
 For an SRA experiment title that includes a GEO sample accession, Scout can retrieve the linked GEO sample and Series context. It checks the deposited GEO-to-SRA relation before using that context to distinguish broad `RNA_SEQ` records from single-cell GEX libraries. A `GEX` label without a verified cell-resolved protocol or study context is treated as unresolved rather than assumed to be bulk-compatible.
 
 The `evaluation/independent_validation/` folder documents a held-out review protocol and includes blank templates. `scripts/score_independent_validation.py` scores completed prediction/reference files with endpoint-level exact agreement, Wilson 95% confidence intervals, and confusion matrices. No independent validation result is implied by the templates or scorer.
+
+## Save an accession report from the terminal
+
+In your activated environment, set `NCBI_EMAIL` to your contact address and run the following commands from the repository root.
+
+```bash
+python -m rnaseq_nav inspect GSE102060 --pdf reports/GSE102060.pdf --save-json reports/GSE102060.json
+python -m rnaseq_nav inspect SRX7651778 --pdf reports/SRX7651778.pdf
+```
+
+See [Reading an accession report](docs/accession_reports.md) for coverage limits, source records, troubleshooting and the meaning of the results.
 
 ## Python API
 

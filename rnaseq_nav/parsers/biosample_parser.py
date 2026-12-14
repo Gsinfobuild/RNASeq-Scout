@@ -55,7 +55,7 @@ class BioSampleParser:
 
         root = ET.fromstring(biosample_xml)
 
-        biosample = root.find(".//BioSample")
+        biosample = root if root.tag == "BioSample" else root.find(".//BioSample")
 
         if biosample is None:
             return SampleMetadata()

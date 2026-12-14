@@ -318,7 +318,6 @@ st.markdown(
 from rnaseq_nav import RNASeqNavigator
 from rnaseq_nav.batch import BatchConfig, BatchExecutor
 from rnaseq_nav.clients.ena import ENAClient
-from rnaseq_nav.exporters.sample_sheet import build_sample_sheet
 
 from rnaseq_nav.usage.tracker import UsageTracker
 from rnaseq_nav.ui.evidence_presentation import (
@@ -3086,1240 +3085,16 @@ def render_intelligence_details(result, tabs):
 
 
 
-def build_pdf(
-    result,
-    accession,
-    files="File listings not checked.",
-):
-    """
-    Build a PDF inspection report.
+def build_pdf(result, accession, files=None):
+    """UI-compatible entry point. Rendering is independent of Streamlit."""
+    from rnaseq_nav.exporters.inspection_pdf import build_pdf as export
+    return export(result, accession, files)
 
-    Returns
-    -------
-    bytes
-        PDF document bytes.
-    """
 
-    try:
+from rnaseq_nav.accession import collection_field
+from rnaseq_nav.exporters.inspection import brief, collect_files, inventory, json_bytes, snapshot, study_links
 
-        from reportlab.lib import colors
 
-        from reportlab.lib.enums import TA_CENTER
-
-        from reportlab.lib.pagesizes import A4
-
-        from reportlab.lib.styles import (
-            getSampleStyleSheet,
-            ParagraphStyle,
-        )
-
-        from reportlab.lib.units import mm
-
-        from reportlab.platypus import (
-            SimpleDocTemplate,
-            Paragraph,
-            Spacer,
-            Table,
-            TableStyle,
-            LongTable,
-        )
-
-    except ImportError as exc:
-
-        raise RuntimeError(
-            "PDF export requires reportlab. "
-            "Install it with: pip install reportlab"
-        ) from exc
-
-
-    # ======================================================
-    # Extract objects
-    # ======================================================
-
-    report = getattr(
-        result,
-        "report",
-        None,
-    )
-
-    metadata = getattr(
-        result,
-        "metadata",
-        None,
-    )
-
-    validation = getattr(
-        result,
-        "validation",
-        None,
-    )
-
-    experiment_at_glance = getattr(
-        result,
-        "experiment_at_glance",
-        None,
-    )
-
-    normalization = getattr(
-        result,
-        "normalization",
-        None,
-    )
-
-
-    # ======================================================
-    # Dataset identity
-    # ======================================================
-
-    input_accession = str(
-        get_value(result, "accession", "") or accession or ""
-    ).strip().upper()
-    accession_prefix = input_accession.rstrip("0123456789")
-    record_types = {
-        "GSE": "GEO Series",
-        "GSM": "GEO Sample",
-        "SRR": "SRA Run",
-        "ERR": "SRA Run",
-        "DRR": "SRA Run",
-        "SRX": "SRA Experiment",
-        "ERX": "SRA Experiment",
-        "DRX": "SRA Experiment",
-        "SRP": "SRA Study",
-        "ERP": "SRA Study",
-        "DRP": "SRA Study",
-        "PRJNA": "BioProject",
-        "PRJEB": "BioProject",
-        "PRJDB": "BioProject",
-    }
-    input_record_type = record_types.get(accession_prefix, "Repository accession")
-
-    metadata_run_accession = get_value(get_value(metadata, "run", None), "accession", "")
-    run = clean_ui_value(
-        metadata_run_accession if input_record_type == "SRA Run" else ""
-    )
-
-    study = clean_ui_value(
-        get_value(
-            report,
-            "study",
-        )
-    )
-
-    experiment = clean_ui_value(
-        get_value(
-            report,
-            "experiment",
-        )
-    )
-
-    organism = clean_ui_value(
-        get_value(
-            report,
-            "organism",
-        )
-    )
-
-    project = clean_ui_value(
-        get_value(
-            report,
-            "project",
-        )
-    )
-
-
-    # ======================================================
-    # BioSample
-    # ======================================================
-
-    sample_object = get_value(metadata, "sample", None)
-    biosample_evidence = get_value(result, "study_biosample_evidence", None)
-    biosample_evidence_records = list(
-        get_value(biosample_evidence, "samples", []) or []
-    )
-    biosample_evidence_by_accession = {
-        str(get_value(item, "biosample_accession", "") or "").strip().upper(): item
-        for item in biosample_evidence_records
-        if str(get_value(item, "biosample_accession", "") or "").strip()
-    }
-    sample_records = list(
-        get_value(experiment_at_glance, "study_experiments", []) or []
-    )
-    if not sample_records:
-        sample_records = list(get_value(metadata, "study_experiments", []) or [])
-    if not sample_records and sample_object is not None:
-        sample_records = [{
-            "sample_accession": get_value(sample_object, "accession", ""),
-            "biosample_accession": get_value(sample_object, "biosample", ""),
-            "experiment_accession": get_value(get_value(metadata, "experiment", None), "accession", ""),
-            "run_accessions": [
-                get_value(detail, "accession", "")
-                for detail in (get_value(metadata, "run_details", []) or [])
-            ] or [metadata_run_accession],
-            "organism": get_value(sample_object, "organism", ""),
-            "library_strategy": get_value(get_value(metadata, "experiment", None), "library_strategy", ""),
-            "sample_attributes": get_value(sample_object, "attributes", []) or [],
-            "run_details": get_value(metadata, "run_details", []) or [],
-        }]
-        sample_records = [
-            record for record in sample_records
-            if any(record.get(key) for key in ("sample_accession", "biosample_accession", "organism"))
-        ]
-
-    def _unique_record_values(values):
-        return list(dict.fromkeys(
-            str(value).strip()
-            for value in values
-            if value is not None and str(value).strip()
-        ))
-
-    sample_accessions = _unique_record_values(
-        [get_value(item, "sample_accession", "") for item in sample_records]
-        + [get_value(sample_object, "accession", "")]
-    )
-    biosample_accessions = _unique_record_values(
-        [get_value(item, "biosample_accession", "") for item in sample_records]
-        + [get_value(sample_object, "biosample", "")]
-    )
-    experiment_accessions = _unique_record_values(
-        [get_value(item, "experiment_accession", "") for item in sample_records]
-        + [get_value(get_value(metadata, "experiment", None), "accession", "")]
-    )
-    run_accessions = _unique_record_values(
-        [
-            run_accession
-            for item in sample_records
-            for run_accession in (get_value(item, "run_accessions", []) or [])
-        ]
-        + [get_value(get_value(metadata, "run", None), "accession", "")]
-        + [get_value(detail, "accession", "") for detail in (get_value(metadata, "run_details", []) or [])]
-    )
-    organisms = _unique_record_values(
-        [get_value(item, "organism", "") for item in sample_records]
-        + [get_value(sample_object, "organism", "")]
-    )
-    coverage_warnings = list(get_value(result, "retrieval_warnings", []) or [])
-    coverage_warnings.extend(
-        get_value(experiment_at_glance, "retrieval_warnings", []) or []
-    )
-    coverage_warnings.extend(
-        get_value(biosample_evidence, "warnings", []) or []
-    )
-
-
-    # ======================================================
-    # Experiment information
-    # ======================================================
-
-    title = clean_ui_value(
-        get_value(
-            report,
-            "title",
-        )
-    )
-
-    study_description = clean_ui_value(
-        get_value(
-            experiment_at_glance,
-            "study_description",
-            "",
-        )
-        or get_value(get_value(metadata, "study", None), "description", "")
-    )
-
-    strategy = clean_ui_value(
-        get_value(
-            report,
-            "strategy",
-        )
-    )
-
-    layout = clean_ui_value(
-        get_value(
-            report,
-            "layout",
-        )
-    )
-
-    sequencing_description = clean_ui_value(
-        get_value(
-            report,
-            "sequencing",
-        )
-    )
-
-
-    # ======================================================
-    # Sequencing
-    # ======================================================
-
-    platform = clean_ui_value(
-        get_value(
-            report,
-            "platform",
-        )
-    )
-
-    instrument = clean_ui_value(
-        get_value(
-            report,
-            "instrument",
-        )
-    )
-
-
-    # ======================================================
-    # Statistics
-    # ======================================================
-
-    total_spots = get_value(
-        report,
-        "total_spots",
-        None,
-    )
-
-    total_bases = get_value(
-        report,
-        "total_bases",
-        None,
-    )
-
-    run_details_by_accession = {}
-    for run_detail in get_value(metadata, "run_details", []) or []:
-        run_id = str(get_value(run_detail, "accession", "") or "").strip().upper()
-        if run_id:
-            run_details_by_accession[run_id] = run_detail
-    for sample_record in sample_records:
-        for run_detail in get_value(sample_record, "run_details", []) or []:
-            run_id = str(get_value(run_detail, "accession", "") or "").strip().upper()
-            if run_id:
-                run_details_by_accession[run_id] = run_detail
-    direct_run_id = str(
-        get_value(get_value(metadata, "run", None), "accession", "") or ""
-    ).strip().upper()
-    if direct_run_id:
-        run_details_by_accession.setdefault(direct_run_id, {
-            "accession": direct_run_id,
-            "total_spots": total_spots,
-            "total_bases": total_bases,
-        })
-    for run_id in run_accessions:
-        run_details_by_accession.setdefault(run_id, {"accession": run_id})
-
-    def _summarize_run_stat(field_name, fallback):
-        values = []
-        for detail in run_details_by_accession.values():
-            value = get_value(detail, field_name, None)
-            try:
-                number = int(value) if value is not None else None
-            except (TypeError, ValueError):
-                number = None
-            if number is not None and number >= 0:
-                values.append(number)
-        if values:
-            count_text = (
-                f"across {len(values)} runs"
-                if len(values) == len(run_details_by_accession)
-                else f"reported for {len(values)} of {len(run_details_by_accession)} runs"
-            )
-            return f"{sum(values):,} ({count_text})"
-        if fallback is not None:
-            return format_number(fallback)
-        return "Not reported for retrieved runs"
-
-    spots_summary = _summarize_run_stat("total_spots", total_spots)
-    bases_summary = _summarize_run_stat("total_bases", total_bases)
-
-
-    # ======================================================
-    # Public status
-    # ======================================================
-
-    public = "—"
-
-    # GEO Series records represent public study-level records.
-    # They should not be forced through SRA run-level public status.
-    if input_accession.startswith(("GSE", "GSM")):
-        public = "Yes (GEO)"
-
-    if public == "—" and metadata is not None:
-        study_object = get_value(
-            metadata,
-            "study",
-            None,
-        )
-
-        study_accession = get_value(
-            study_object,
-            "accession",
-            "",
-        )
-
-        if str(study_accession).upper().startswith("GSE"):
-            public = "Yes (GEO)"
-
-    if metadata is not None and public == "—":
-
-        run_object = get_value(
-            metadata,
-            "run",
-            None,
-        )
-
-        public_value = get_value(
-            run_object,
-            "public",
-            None,
-        )
-
-        if public_value is not None:
-
-            if isinstance(
-                public_value,
-                bool,
-            ):
-
-                public = (
-                    "Yes"
-                    if public_value
-                    else "No"
-                )
-
-            else:
-
-                public = str(
-                    public_value
-                )
-
-    public = clean_ui_value(public)
-
-
-    # ======================================================
-    # Quality
-    # ======================================================
-
-    validation_score = clean_ui_value(
-        get_value(
-            report,
-            "validation_score",
-            None,
-        )
-    )
-
-    normalization_changes = clean_ui_value(
-        get_value(
-            report,
-            "normalization_changes",
-            None,
-        )
-    )
-
-
-    # ======================================================
-    # Report text
-    # ======================================================
-
-    summary = clean_ui_value(
-        get_value(
-            report,
-            "summary",
-            "",
-        )
-    )
-
-    sequencing = clean_ui_value(
-        get_value(
-            report,
-            "sequencing",
-            "",
-        )
-    )
-
-    strengths = get_value(
-        report,
-        "strengths",
-        [],
-    )
-
-    limitations = get_value(
-        report,
-        "limitations",
-        [],
-    )
-
-    if strengths is None:
-        strengths = []
-
-    if limitations is None:
-        limitations = []
-
-
-    # ======================================================
-    # PDF document
-    # ======================================================
-
-    buffer = BytesIO()
-
-    document = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        rightMargin=16 * mm,
-        leftMargin=16 * mm,
-        topMargin=16 * mm,
-        bottomMargin=16 * mm,
-        title=(
-            f"{accession} - "
-            "RNASeq Scout Report"
-        ),
-        author="RNASeq Scout",
-    )
-
-
-    # ======================================================
-    # PDF styles
-    # ======================================================
-
-    styles = getSampleStyleSheet()
-
-    title_style = ParagraphStyle(
-        "RNASeqReportTitle",
-        parent=styles["Title"],
-        fontSize=20,
-        leading=24,
-        alignment=TA_CENTER,
-        spaceAfter=8,
-    )
-
-    section_style = ParagraphStyle(
-        "RNASeqReportSection",
-        parent=styles["Heading2"],
-        fontSize=14,
-        leading=18,
-        spaceBefore=10,
-        spaceAfter=6,
-    )
-
-    body_style = ParagraphStyle(
-        "RNASeqReportBody",
-        parent=styles["BodyText"],
-        fontSize=9,
-        leading=12,
-    )
-
-    heading_style = ParagraphStyle(
-        "RNASeqReportHeading",
-        parent=styles["Heading3"],
-        fontSize=11,
-        leading=14,
-        spaceBefore=5,
-        spaceAfter=4,
-    )
-
-
-    # ======================================================
-    # Story
-    # ======================================================
-
-    story = []
-
-
-    # ======================================================
-    # PDF title
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "RNASeq Scout",
-            title_style,
-        )
-    )
-
-    story.append(
-        Paragraph(
-            (
-                "Dataset inspection report: "
-                f"{escape(str(accession))}"
-            ),
-            body_style,
-        )
-    )
-
-    story.append(Spacer(1, 8))
-
-
-    # ======================================================
-    # PDF table helper
-    # ======================================================
-
-    def add_table(rows):
-
-        table_rows = []
-
-        for label, value in rows:
-
-            label_text = clean_ui_value(
-                label
-            )
-
-            value_text = _format_report_value(value)
-
-            table_rows.append(
-                [
-                    Paragraph(
-                        f"<b>{escape(label_text)}</b>",
-                        body_style,
-                    ),
-                    Paragraph(
-                        escape(value_text).replace(
-                            "\n",
-                            "<br/>",
-                        ),
-                        body_style,
-                    ),
-                ]
-            )
-
-        table = Table(
-            table_rows,
-            colWidths=[
-                52 * mm,
-                122 * mm,
-            ],
-        )
-
-        table.setStyle(
-            TableStyle(
-                [
-                    (
-                        "GRID",
-                        (0, 0),
-                        (-1, -1),
-                        0.4,
-                        colors.grey,
-                    ),
-                    (
-                        "VALIGN",
-                        (0, 0),
-                        (-1, -1),
-                        "TOP",
-                    ),
-                    (
-                        "LEFTPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        6,
-                    ),
-                    (
-                        "RIGHTPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        6,
-                    ),
-                    (
-                        "TOPPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        5,
-                    ),
-                    (
-                        "BOTTOMPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        5,
-                    ),
-                ]
-            )
-        )
-
-        story.append(table)
-
-        story.append(
-            Spacer(
-                1,
-                8,
-            )
-        )
-
-    def _format_report_value(value):
-        """Render nested metadata as compact readable text, never JSON."""
-        if value is None:
-            return "Not reported"
-        if isinstance(value, bool):
-            return "Yes" if value else "No"
-        if isinstance(value, dict):
-            parts = [
-                f"{str(key).replace('_', ' ')}: {_format_report_value(item)}"
-                for key, item in value.items()
-                if item not in (None, "", [], {})
-            ]
-            return "; ".join(parts) if parts else "Not reported"
-        if isinstance(value, (list, tuple, set)):
-            parts = [
-                _format_report_value(item)
-                for item in value
-                if item not in (None, "", [], {})
-            ]
-            return "; ".join(part for part in parts if part) or "Not reported"
-        text = clean_ui_value(value).strip()
-        # Remove XML-forbidden control bytes that can appear in repository
-        # text and make ReportLab's Paragraph parser fail.
-        text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", text)
-        return text if text and text != "—" else "Not reported"
-
-    # The report starts with the answer a researcher came for, then
-    # presents the record details and evidence behind that answer.
-    story.append(Paragraph("At a glance", section_style))
-    modality = get_value(result, "modality_insight", None)
-    compatible = get_value(modality, "rna_seq_compatible", None)
-
-    suitability = get_value(result, "suitability_insight", None)
-    readiness = get_value(result, "reanalysis_readiness", None)
-    record_counts = []
-    if sample_records:
-        total_records = get_value(experiment_at_glance, "total_experiment_count", None)
-        truncated = bool(get_value(experiment_at_glance, "experiments_truncated", False))
-        if input_record_type == "GEO Series":
-            record_label = "GEO sample records"
-        elif input_record_type == "SRA Study":
-            record_label = "SRA experiment records"
-        else:
-            record_label = "sample records"
-        record_count_text = (
-            f"{len(sample_records)} of {total_records} {record_label} retrieved"
-            if truncated and total_records is not None
-            else f"{len(sample_records)} {record_label} retrieved"
-        )
-        record_counts.append(record_count_text)
-    if biosample_accessions:
-        record_counts.append(f"{len(biosample_accessions)} unique BioSamples")
-    if biosample_evidence is not None:
-        retrieved_biosamples = get_value(biosample_evidence, "retrieved_biosample_count", 0)
-        total_biosamples = get_value(biosample_evidence, "unique_biosample_count", 0)
-        record_counts.append(
-            f"BioSample details retrieved for {retrieved_biosamples} of {total_biosamples}"
-        )
-    if experiment_accessions:
-        record_counts.append(f"{len(experiment_accessions)} linked SRA experiments")
-    if run_accessions:
-        record_counts.append(f"{len(run_accessions)} linked runs")
-    if not record_counts:
-        record_counts.append("Study-level sample records were not retrieved")
-    experiment_record_value = experiment
-    if sample_records and input_record_type in ("GEO Series", "SRA Study"):
-        experiment_record_value = (
-            f"{len(experiment_accessions)} linked experiment(s); see sample table"
-            if experiment_accessions
-            else "Not reported"
-        )
-    elif not experiment_record_value or experiment_record_value == "—":
-        experiment_record_value = (
-            f"{len(experiment_accessions)} linked experiment(s); see sample table"
-            if experiment_accessions
-            else "Not reported"
-        )
-    run_record_value = run
-    if input_record_type != "SRA Run" and run_accessions:
-        run_record_value = f"{len(run_accessions)} linked run(s); see sample table"
-    elif not run_record_value or run_record_value == "—":
-        run_record_value = (
-            f"{len(run_accessions)} linked run(s); see sample table"
-            if run_accessions
-            else "Not reported"
-        )
-
-    from rnaseq_nav.ui.workspace import decision, checks
-    from reportlab.platypus import PageBreak
-    verdict = decision(result)
-    story.append(Paragraph(escape(verdict["Bulk assessment"]), heading_style))
-    story.append(Paragraph("Conventional bulk RNA-seq compatible? " +
-                           {"yes": "Yes", "review": "Uncertain"}.get(verdict["tone"], "No"), body_style))
-    add_table([
-        ("Input record", f"{input_accession} ({input_record_type})"),
-        ("Dataset title", title),
-        ("Assay", verdict["Assay"]),
-        ("Bulk RNA-seq compatibility", verdict["Bulk assessment"]),
-        ("Suitability", verdict["Suitability"]),
-        ("Reanalysis readiness", verdict["Readiness"]),
-        ("Records retrieved", "; ".join(record_counts)),
-        ("Raw files", files),
-        ("Next step", verdict["Next step"]),
-    ])
-    story.append(Paragraph("This screen uses repository metadata. A representative library may not describe the full study. Read quality has not been assessed.", body_style))
-    story.append(Paragraph("Evidence to review", heading_style))
-    for reason in (get_value(modality, "observed_evidence", []) or [])[:3]:
-        story.append(Paragraph(escape(_format_report_value(reason)), body_style))
-    if verdict["tone"] == "other":
-        story.append(Paragraph("A specialised assay may still be useful for its intended purpose.", body_style))
-    story.append(PageBreak())
-    story.append(Paragraph("Before choosing a comparison", section_style))
-    add_table([(r["Field"], str(r["Scout summary"]) + " | Check " + r["Where to check"].lower()) for r in checks(result)])
-    if summary and summary != "—":
-        story.append(Paragraph("Summary", heading_style))
-        story.append(Paragraph(escape(_format_report_value(summary)).replace("\n", "<br/>"), body_style))
-        story.append(Spacer(1, 6))
-
-
-    # ======================================================
-    # Dataset Overview
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Repository records",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            ("Input accession", input_accession),
-            ("Record type", input_record_type),
-            ("GEO Series / study", study),
-            ("SRA experiment(s)", experiment_record_value),
-            ("SRA run(s)", run_record_value),
-            ("BioProject", project),
-            ("Repository sample records", f"{len(sample_accessions)} identified"),
-            ("Unique BioSamples", f"{len(biosample_accessions)} identified"),
-            ("Organism(s)", "; ".join(organisms) or organism),
-        ]
-    )
-
-
-    # ======================================================
-    # Experiment Information
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Experiment Information",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            (
-                "Experiment title",
-                title,
-            ),
-            (
-                "Library strategy",
-                strategy,
-            ),
-            (
-                "Layout",
-                layout,
-            ),
-            (
-                "Sequencing description",
-                sequencing_description,
-            ),
-        ]
-    )
-
-
-    # ======================================================
-    # Sequencing Information
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Sequencing Information",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            (
-                "Platform",
-                platform,
-            ),
-            (
-                "Instrument",
-                instrument,
-            ),
-            (
-                "Layout",
-                layout,
-            ),
-        ]
-    )
-
-
-    # ======================================================
-    # Dataset Statistics
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Dataset Statistics",
-            section_style,
-        )
-    )
-
-    add_table(
-        [
-            (
-                "Reported spots",
-                spots_summary,
-            ),
-            (
-                "Reported bases",
-                bases_summary,
-            ),
-            (
-                "Runs with per-run counts",
-                f"{sum(get_value(detail, 'total_spots', None) is not None for detail in run_details_by_accession.values())} of {len(run_details_by_accession)} for spots; "
-                f"{sum(get_value(detail, 'total_bases', None) is not None for detail in run_details_by_accession.values())} of {len(run_details_by_accession)} for bases"
-                if run_details_by_accession
-                else "No linked SRA run counts were retrieved",
-            ),
-            (
-                "Public",
-                public,
-            ),
-        ]
-    )
-
-    if sample_records:
-        story.append(Paragraph("Sample and linked SRA records", section_style))
-        story.append(Paragraph(
-            "Each row describes one retrieved sample/experiment record. Sample-level values stay with their record; study descriptions are not assigned to individual samples.",
-            body_style,
-        ))
-        story.append(Spacer(1, 5))
-        sample_header_style = ParagraphStyle(
-            "RNASeqReportSampleHeader",
-            parent=body_style,
-            fontName="Helvetica-Bold",
-            fontSize=7.5,
-            leading=9,
-        )
-        sample_cell_style = ParagraphStyle(
-            "RNASeqReportSampleCell",
-            parent=body_style,
-            fontSize=7.2,
-            leading=9,
-        )
-        sample_table_rows = [[
-            Paragraph("Repository sample", sample_header_style),
-            Paragraph("BioSample", sample_header_style),
-            Paragraph("SRA experiment", sample_header_style),
-            Paragraph("Linked run(s)", sample_header_style),
-            Paragraph("Organism, strategy and reported attributes", sample_header_style),
-        ]]
-        for sample_record in sample_records:
-            attributes = []
-            for attribute in get_value(sample_record, "sample_attributes", []) or []:
-                name = (
-                    get_value(attribute, "display_name", "")
-                    or get_value(attribute, "harmonized_name", "")
-                    or get_value(attribute, "name", "")
-                )
-                value = get_value(attribute, "value", "")
-                if not str(value or "").strip():
-                    continue
-                value_text = " ".join(str(value).split())
-                if len(value_text) > 140:
-                    value_text = value_text[:137] + "..."
-                attributes.append(
-                    f"Repository: {str(name or 'Attribute').strip()}: {value_text}"
-                )
-            biosample_id = str(
-                get_value(sample_record, "biosample_accession", "") or ""
-            ).strip().upper()
-            biosample_record = biosample_evidence_by_accession.get(biosample_id)
-            biosample_attributes = get_value(biosample_record, "attributes", []) or []
-            existing_attributes = set(attributes)
-            for attribute in biosample_attributes:
-                name = (
-                    get_value(attribute, "display_name", "")
-                    or get_value(attribute, "harmonized_name", "")
-                    or get_value(attribute, "name", "")
-                )
-                value = get_value(attribute, "value", "")
-                if not str(value or "").strip():
-                    continue
-                value_text = " ".join(str(value).split())
-                if len(value_text) > 140:
-                    value_text = value_text[:137] + "..."
-                formatted = f"BioSample: {str(name or 'Attribute').strip()}: {value_text}"
-                if formatted not in existing_attributes:
-                    attributes.append(formatted)
-                    existing_attributes.add(formatted)
-            detail_lines = []
-            record_organism = get_value(sample_record, "organism", "")
-            record_strategy = get_value(sample_record, "library_strategy", "")
-            if record_organism:
-                detail_lines.append(f"Organism: {record_organism}")
-            if record_strategy:
-                detail_lines.append(f"Library strategy: {record_strategy}")
-            if biosample_record is not None:
-                detail_lines.append(
-                    "BioSample retrieval: "
-                    + str(get_value(biosample_record, "retrieval_status", "Retrieved"))
-                )
-            if attributes:
-                detail_lines.extend(attributes)
-            detail_lines = [_format_report_value(value) for value in detail_lines]
-            # Bound plain text before HTML escaping. Truncating escaped text
-            # can cut an entity such as &amp; in half and break PDF parsing.
-            plain_details = "\n".join(str(value) for value in detail_lines)
-            if len(plain_details) > 700:
-                plain_details = plain_details[:697] + "..."
-            details_text = "<br/>".join(
-                escape(line) for line in plain_details.splitlines()
-            )
-            linked_runs = get_value(sample_record, "run_accessions", []) or []
-            detail_by_run_id = {
-                str(get_value(detail, "accession", "") or "").strip().upper(): detail
-                for detail in (get_value(sample_record, "run_details", []) or [])
-                if str(get_value(detail, "accession", "") or "").strip()
-            }
-            linked_run_text = []
-            for run_id in linked_runs:
-                detail = detail_by_run_id.get(str(run_id).strip().upper(), {})
-                spots = get_value(detail, "total_spots", None)
-                bases = get_value(detail, "total_bases", None)
-                counts = []
-                if spots is not None:
-                    counts.append(f"spots {format_number(spots)}")
-                if bases is not None:
-                    counts.append(f"bases {format_number(bases)}")
-                linked_run_text.append(
-                    f"{run_id} ({'; '.join(counts)})" if counts else str(run_id)
-                )
-            sample_table_rows.append([
-                Paragraph(escape(_format_report_value(get_value(sample_record, "sample_accession", ""))), sample_cell_style),
-                Paragraph(escape(_format_report_value(get_value(sample_record, "biosample_accession", ""))), sample_cell_style),
-                Paragraph(escape(_format_report_value(get_value(sample_record, "experiment_accession", ""))), sample_cell_style),
-                Paragraph(escape(_format_report_value(linked_run_text)), sample_cell_style),
-                Paragraph(details_text or "Not reported", sample_cell_style),
-            ])
-        sample_table = LongTable(
-            sample_table_rows,
-            colWidths=[25 * mm, 27 * mm, 28 * mm, 34 * mm, 64 * mm],
-            repeatRows=1,
-        )
-        sample_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E7EEF3")),
-            ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#AAB7C2")),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 4),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ]))
-        story.append(sample_table)
-        story.append(Spacer(1, 8))
-    else:
-        story.append(Paragraph("Sample and linked SRA records", section_style))
-        story.append(Paragraph(
-            "No study-level sample table was retrieved for this accession. This means sample-level links are unavailable in this report; it does not establish that the study has no samples.",
-            body_style,
-        ))
-        story.append(Spacer(1, 8))
-
-    if study_description and study_description != "—":
-        story.append(Paragraph("Study description (study-level evidence)", section_style))
-        story.append(Paragraph(
-            "This repository description provides study context. It is not assigned to individual samples unless a sample record supports that link.",
-            body_style,
-        ))
-        story.append(Spacer(1, 4))
-        story.append(Paragraph(
-            escape(_format_report_value(study_description)).replace("\n", "<br/>"),
-            body_style,
-        ))
-        story.append(Spacer(1, 8))
-
-
-    # Export evidence without rendering Streamlit widgets as a side effect.
-    def add_evidence_section(title, values):
-        rows = [
-            (label, value)
-            for label, value in values
-            if value not in (None, "", [], {})
-        ]
-        if not rows:
-            return
-        story.append(Paragraph(escape(title), section_style))
-        add_table(rows)
-
-    if coverage_warnings:
-        add_evidence_section(
-            "Retrieval coverage and warnings",
-            [("Warnings", coverage_warnings)],
-        )
-
-    modality = get_value(result, "modality_insight", None)
-    compatible = get_value(modality, "rna_seq_compatible", None)
-    add_evidence_section("Sequencing modality", [
-        ("Modality", get_value(modality, "modality", "")),
-        ("Conventional bulk RNA-seq compatible", {"yes": "Yes", "review": "Uncertain"}.get(verdict["tone"], "No")),
-        ("Rationale", get_value(modality, "rationale", "")),
-        ("Warnings", get_value(modality, "warnings", [])),
-    ])
-    for field, title in (("metadata_insight", "Metadata interpretation"),
-                         ("design_insight", "Experimental design"),
-                         ("suitability_insight", "Dataset suitability"),
-                         ("reanalysis_readiness", "Reanalysis readiness"),
-                         ("analysis_plan", "Analysis plan")):
-        if compatible is False and field in ("design_insight", "reanalysis_readiness"):
-            add_evidence_section(title, [("Bulk RNA-seq assessment", "Not assessed for bulk RNA-seq")])
-            continue
-        data = object_to_dict(get_value(result, field, None))
-        if isinstance(data, dict):
-            add_evidence_section(title, [(key.replace("_", " ").capitalize(), value)
-                                        for key, value in data.items()])
-
-    sources = get_value(result, "source_aware_evidence", None)
-    if sources:
-        add_evidence_section("Publication evidence", [
-            ("Retrieval status", get_value(sources, "retrieval_status", "")),
-            ("Searched accessions", get_value(sources, "searched_accessions", [])),
-            ("Source discrepancies", get_value(sources, "source_conflicts", [])),
-            ("Retrieval warnings", get_value(sources, "warnings", [])),
-        ])
-        for item in get_value(sources, "items", []):
-            details = get_value(item, "details", {})
-            evidence = get_value(details, "methods_evidence", [])
-            add_evidence_section(str(get_value(item, "identifier", "Source")), [
-                ("Title", get_value(item, "title", "")),
-                ("Source URL", get_value(item, "url", "")),
-                ("Link basis", get_value(details, "link_basis", "Repository record")),
-                ("Scope", get_value(details, "scope", "")),
-                ("Methods observations", [entry.get("observations", []) for entry in evidence]),
-            ])
-
-    # ======================================================
-    # Validation and normalization
-    # ======================================================
-
-    story.append(
-        Paragraph(
-            "Validation and normalization",
-            section_style,
-        )
-    )
-    story.append(Paragraph(
-        "These checks describe whether expected metadata fields were present and standardized. They are not a measure of biological quality or proof that an analysis is valid.",
-        body_style,
-    ))
-    issues = list(get_value(validation, "issues", []) or [])
-    severity_counts = {}
-    for issue in issues:
-        severity = str(get_value(issue, "severity", "Finding")).upper()
-        severity_counts[severity] = severity_counts.get(severity, 0) + 1
-    issue_summary = "; ".join(
-        f"{count} {severity.lower()}(s)"
-        for severity, count in severity_counts.items()
-    ) or "No validation findings"
-    add_table([
-        ("Validation findings", issue_summary),
-        ("Normalization changes", normalization_changes),
-    ])
-    if issues:
-        issue_rows = [[
-            Paragraph("Severity", body_style),
-            Paragraph("Field", body_style),
-            Paragraph("Finding", body_style),
-        ]]
-        for issue in issues:
-            issue_rows.append([
-                Paragraph(escape(_format_report_value(get_value(issue, "severity", ""))), body_style),
-                Paragraph(escape(" · ".join(filter(None, [
-                    str(get_value(issue, "section", "") or ""),
-                    str(get_value(issue, "field", "") or ""),
-                ]))) or "General", body_style),
-                Paragraph(escape(_format_report_value(get_value(issue, "message", ""))), body_style),
-            ])
-        issue_table = Table(issue_rows, colWidths=[25 * mm, 45 * mm, 104 * mm], repeatRows=1)
-        issue_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E7EEF3")),
-            ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#AAB7C2")),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 5),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ]))
-        story.append(issue_table)
-        story.append(Spacer(1, 8))
-
-    normalization_changes_list = list(get_value(normalization, "report", []) or [])
-    if normalization_changes_list:
-        normalization_rows = [[
-            Paragraph("Field", body_style),
-            Paragraph("Submitted value", body_style),
-            Paragraph("Standardized value", body_style),
-        ]]
-        for change in normalization_changes_list:
-            normalization_rows.append([
-                Paragraph(escape(" · ".join(filter(None, [
-                    str(get_value(change, "section", "") or ""),
-                    str(get_value(change, "field", "") or ""),
-                ]))), body_style),
-                Paragraph(escape(_format_report_value(get_value(change, "original", ""))), body_style),
-                Paragraph(escape(_format_report_value(get_value(change, "normalized", ""))), body_style),
-            ])
-        normalization_table = Table(normalization_rows, colWidths=[48 * mm, 65 * mm, 61 * mm], repeatRows=1)
-        normalization_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E7EEF3")),
-            ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#AAB7C2")),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 5),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ]))
-        story.append(normalization_table)
-    else:
-        story.append(Paragraph("No metadata fields needed standardization.", body_style))
-
-    if strengths or limitations or sequencing:
-        story.append(Paragraph("Interpretation notes", section_style))
-        if sequencing and sequencing != "—":
-            story.append(Paragraph(escape(_format_report_value(sequencing)).replace("\n", "<br/>"), body_style))
-        for label, values in (("Strengths", strengths), ("Limitations", limitations)):
-            if values:
-                story.append(Paragraph(label, heading_style))
-                for item in values:
-                    story.append(Paragraph("• " + escape(_format_report_value(item)), body_style))
-
-
-    # ======================================================
-    # Build PDF
-    # ======================================================
-
-    def draw_report_footer(canvas, doc):
-        canvas.saveState()
-        canvas.setFont("Helvetica", 8)
-        canvas.setFillColor(colors.HexColor("#536575"))
-        canvas.drawString(doc.leftMargin, 8 * mm, f"RNASeq Scout · {input_accession}")
-        canvas.drawRightString(
-            A4[0] - doc.rightMargin,
-            8 * mm,
-            f"Page {doc.page}",
-        )
-        canvas.restoreState()
-
-    document.build(
-        story,
-        onFirstPage=draw_report_footer,
-        onLaterPages=draw_report_footer,
-    )
-
-    buffer.seek(0)
-
-    return buffer.getvalue()
-
-
-# ==========================================================
-# Header / Landing workspace
-# ==========================================================
-
-# USAGE_COUNTER_TURSO_SETUP
 _turso_url = os.environ.get("TURSO_DATABASE_URL", "").strip()
 _turso_token = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
 
@@ -4362,7 +3137,7 @@ with st.sidebar:
     st.write("**Compatibility** checks the type of library.")
     st.write("**Suitability** considers whether the available evidence supports reuse.")
     st.write("**Readiness** highlights what you still need to verify.")
-    st.caption("A compatible library can still lack the sample information needed for a comparison.")
+    st.caption("A compatible library can still lack the sample information needed for a comparison. The report includes a decision summary, sample and run inventory, methods, source links and a complete JSON attachment.")
     st.markdown("[Source code and documentation](https://github.com/Gsinfobuild/RNASeq-Scout)")
 
 mode = st.radio("Workspace", ["Inspect", "Compare", "Discover"], horizontal=True, key="workspace_mode")
@@ -4372,17 +3147,26 @@ if mode == "Discover":
 if mode == "Inspect":
     with st.container(border=True):
         st.subheader("Check one SRA or GEO accession")
-        st.caption("Enter a run, experiment, study or GEO series. Scout reads public records without downloading sequencing reads.")
+        st.caption("Enter an SRA run, experiment or study, or a GEO sample (GSM) or series (GSE). Scout reads public records without downloading sequencing reads.")
         st.session_state.setdefault("accession_entry", st.session_state.get("chosen_accession", ""))
         accession = st.text_input("Accession", key="accession_entry", placeholder="For example, SRR17730393 or GSE135553")
         st.session_state["chosen_accession"] = accession
         with st.expander("Inspection options · linked records, samples and FASTQ files"):
             for option, default in {"extra_links": False, "extra_samples": False,
-                                    "sample_limit": 500, "experiment_limit": 500, "extra_files": False}.items():
+                                    "sample_limit": 100, "experiment_limit": 100, "extra_files": True}.items():
                 st.session_state.setdefault(option, st.session_state.get("_saved_" + option, default))
-            st.caption("Optional lookups take longer. For GEO, Scout follows sample links to SRA where available.")
+            st.caption("Scout retrieves the record, methods, publications and available runs. The file check reads listings only.")
+            is_series = accession.strip().upper().startswith("GSE")
+            geo_limit = st.select_slider("GEO series sample limit", options=[100, 250, 500],
+                                         key="geo_limit", disabled=not is_series)
+            include_publications = st.checkbox("Find associated publications", value=True, key="publications")
+            is_study = is_series or bool(collection_field(accession))
+            if is_study:
+                st.caption("Study records and available BioSample annotations are included by default.")
+                st.session_state.setdefault("study_annotations", st.session_state.get("_saved_study_annotations", True))
             study_accession_prefixes = (
                 "SRR", "SRX", "SRP", "ERR", "ERX", "ERP", "DRR", "DRX", "DRP", "GSE",
+                "SRS", "ERS", "DRS", "PRJNA", "PRJDB", "PRJEB", "SAMN", "SAMD", "SAMEA",
             )
             explore_linked_records = st.checkbox(
                 "Also explore linked SRA experiments and runs",
@@ -4397,7 +3181,7 @@ if mode == "Inspect":
             )
             include_study_biosamples = st.checkbox(
                 "Retrieve BioSample attributes across this study",
-                key="extra_samples",
+                key="study_annotations" if is_study else "extra_samples",
                 disabled=not accession.strip().upper().startswith(study_accession_prefixes),
                 help=(
                     "Optional sample-level retrieval. For a run or experiment, Scout "
@@ -4406,6 +3190,8 @@ if mode == "Inspect":
                 ),
             )
 
+            if is_study:
+                st.session_state["_saved_study_annotations"] = include_study_biosamples
             study_biosample_limit = st.select_slider(
                 "Study BioSample retrieval cap",
                 key="sample_limit",
@@ -4437,6 +3223,7 @@ if mode == "Inspect":
         request_signature = (
             accession.strip().upper(), bool(explore_linked_records),
             linked_record_limit if explore_linked_records else None,
+            geo_limit if is_series else None, bool(include_publications),
             bool(include_study_biosamples),
             study_biosample_limit if include_study_biosamples else None,
         )
@@ -4444,6 +3231,7 @@ if mode == "Inspect":
             st.session_state["_scout_request_signature"] = request_signature
             st.session_state["_scout_inspection_run_id"] = uuid.uuid4().hex
             st.session_state.pop("_scout_result", None)
+            st.session_state.pop("_report_cache", None)
             st.session_state.pop("_scout_linked", None)
             st.session_state.pop("_scout_linked_error", None)
         inspect_clicked = bool(
@@ -4706,6 +3494,9 @@ if inspect_clicked:
                 result = navigator.inspect(
                     accession,
                     enrich_biosample=is_run_or_experiment,
+                    detailed=True,
+                    publications=include_publications,
+                    geo_sample_limit=geo_limit if is_series else None,
                     enrich_study_biosamples=(
                         include_study_biosamples
                         and accession.startswith(study_accession_prefixes)
@@ -4809,11 +3600,13 @@ if inspect_clicked:
         with st.spinner("Exploring linked SRA records through the parent study..."):
             if cached_linked is None and not cached_linked_error:
                 try:
-                    linked_records_result = navigator.discovery.fetch_linked_sra_records(
-                        accession,
-                        max_records=linked_record_limit,
-                        progress_callback=update_linked_progress,
-                    )
+                    linked_records_result = study_links(result, linked_record_limit)
+                    if linked_records_result is None:
+                        linked_records_result = navigator.discovery.fetch_linked_sra_records(
+                            accession, metadata=result.metadata,
+                            max_records=linked_record_limit,
+                            progress_callback=update_linked_progress,
+                        )
                     st.session_state["_scout_linked"] = linked_records_result
                     st.session_state["_scout_linked_signature"] = request_signature
                 except Exception as exc:
@@ -4828,8 +3621,12 @@ if inspect_clicked:
     # Inspection Summary
     # ======================================================
 
-    for retrieval_warning in get_value(result, "retrieval_warnings", []) or []:
-        st.warning(str(retrieval_warning))
+    result.linked_records = linked_records_result or ({"error": linked_records_error} if linked_records_error else {})
+    retrieval_issues = get_value(result, "retrieval_warnings", []) or []
+    if retrieval_issues:
+        with st.expander(f"Review {len(retrieval_issues)} retrieval notices", expanded=len(retrieval_issues) <= 2):
+            for notice in retrieval_issues:
+                st.warning(str(notice))
     sample_evidence_rows = get_value(result, "sample_design_evidence", []) or []
 
 
@@ -4853,12 +3650,18 @@ if inspect_clicked:
         st.warning("Linked study coverage is partial. See Study & samples before applying this result to the whole study.")
     tabs = st.tabs(["Overview", "Study & samples", "Sequencing", "Experimental design",
                     "Suitability & readiness", "Data & plan", "Evidence & export"])
-    preflight_rows = []
+    if result.file_evidence.get("requested") != bool(check_fastq_files):
+        with st.spinner("Checking repository file listings..." if check_fastq_files else "Preparing report..."):
+            collect_files(result, _cached_ena_file_report, enabled=check_fastq_files,
+                          fallback=navigator.discovery.client.fetch_run_locations)
+    preflight_rows = result.file_evidence["preflight"]
+    decision_summary = brief(result)
+    run_inventory = inventory(result)[2]
     with tabs[0]:
         overview_slot = st.container()
         quick_exports = st.container()
     with overview_slot:
-        file_slot = desk.overview(st, result)
+        file_slot = desk.overview(st, result, decision_summary)
     with tabs[1]:
         desk.relationships(st, result, linked_records_result)
     with tabs[3]:
@@ -4866,6 +3669,12 @@ if inspect_clicked:
     with tabs[4]:
         desk.guidance(st, result)
     with tabs[5]:
+        supplementary_files = decision_summary["supplementary_files"]
+        if supplementary_files:
+            st.subheader("Deposited supplementary files")
+            st.caption("The submitter supplied these links. Check units, processing and sample identifiers before using a matrix.")
+            st.dataframe([{"File": path.rsplit("/", 1)[-1], "Location": path} for path in supplementary_files],
+                         hide_index=True, width="stretch")
         if not check_fastq_files:
             st.info("To check raw file listings and prepare a sample sheet, enable ENA lookup under Inspection options.")
     with tabs[6]:
@@ -4978,7 +3787,7 @@ if inspect_clicked:
                 )
 
                 if linked.get("retrieval_errors"):
-                    st.warning("Some GEO-to-SRA links could not be retrieved. Counts describe retrieved records only.")
+                    st.warning("Some linked records or annotations could not be retrieved. Counts cover retrieved records only.")
                     with st.expander("Link retrieval details"):
                         st.json(linked["retrieval_errors"])
                 rows = []
@@ -5065,26 +3874,23 @@ if inspect_clicked:
                 "FASTQ preflight and draft sample sheet",
                 "Repository-reported file listings, checksums, sizes, and a starting nf-core/rnaseq sample sheet.",
             )
-            run_records = list(get_value(linked_records_result, "experiments", []) or [])
-            if not run_records:
-                run_records = list(get_value(get_value(result, "experiment_at_glance", None), "study_experiments", []) or [])
-            run_accessions = list(dict.fromkeys(
-                str(run).strip().upper()
-                for record in run_records
-                for run in (get_value(record, "run_accessions", []) or [])
-                if str(run).strip()
-            ))
-            direct_run = get_value(get_value(get_value(result, "metadata", None), "run", None), "accession", "")
-            if direct_run and direct_run not in run_accessions:
-                run_accessions.insert(0, str(direct_run).strip().upper())
+            run_accessions = result.file_evidence["run_ids"]
+            if result.file_evidence.get("archive_files"):
+                with st.expander("SRA source files and archive locations"):
+                    st.dataframe([{"Run": code, "File": item.get("filename"), "Format": item.get("semantic_name"),
+                                   "Bytes": item.get("size"), "MD5": item.get("md5"), "URL": item.get("url")}
+                                  for code, items in result.file_evidence["archive_files"].items() for item in items],
+                                 hide_index=True, width="stretch")
             if not run_accessions:
-                st.info("No run accessions were available for an ENA FASTQ lookup. Try linked-record retrieval for a study accession.")
+                st.info("No run identifiers were resolved. Check deposited sample relations and processed files.")
+            elif result.file_evidence.get("error"):
+                st.warning(result.file_evidence["status"])
+                with st.expander("File lookup details"):
+                    st.text(result.file_evidence["error"])
             else:
-                st.caption(f"Checking ENA file listings for {len(run_accessions)} run(s). This checks repository metadata only; it does not download files or run read-quality checks.")
+                st.caption(result.file_evidence["status"])
                 try:
-                    with st.spinner("Checking ENA FASTQ file listings..."):
-                        file_report = _cached_ena_file_report(tuple(run_accessions))
-                    draft_rows, preflight_rows = build_sample_sheet(result, file_report, linked_records=linked_records_result)
+                    draft_rows = result.file_evidence["draft"]
                     if preflight_rows:
                         st.dataframe(preflight_rows, width="stretch", hide_index=True)
                         st.download_button(
@@ -5094,7 +3900,9 @@ if inspect_clicked:
                             mime="text/csv",
                         )
                     st.warning("Draft only: confirm sample identity, file pairing, strandedness, reference genome, and access from the machine that will run the workflow. The listed MD5 values are supplied by ENA and have not been checked against downloaded files.")
-                    if draft_rows:
+                    if draft_rows and decision_summary["tone"] != "yes":
+                        st.info("Confirm bulk compatibility before drafting a bulk sample sheet. The complete file inventory remains available.")
+                    elif draft_rows:
                         edited_sample_sheet = st.data_editor(
                             pd.DataFrame(draft_rows),
                             key=f"sample_sheet_{st.session_state.get('_scout_inspection_run_id', 'current')}",
@@ -5304,13 +4112,10 @@ if inspect_clicked:
                 accession=True,
             )
 
-            if run:
-
-                render_field(
-                    "Run accession",
-                    run,
-                    accession=True,
-                )
+            if len(run_inventory) == 1:
+                render_field("Run accession", next(iter(run_inventory)), accession=True)
+            elif run_inventory:
+                st.caption(f"{len(run_inventory)} runs. See Sequencing for the full run map.")
 
 
         # ======================================================
@@ -5429,107 +4234,19 @@ if inspect_clicked:
 
         render_section_title(
             "Dataset Statistics",
-            "Sequencing statistics reported for the run.",
+            "Totals cover distinct runs for the selected accession. Missing values leave the total unknown.",
         )
-
-
-        total_spots = get_value(
-            report,
-            "total_spots",
-            None,
-        )
-
-        total_bases = get_value(
-            report,
-            "total_bases",
-            None,
-        )
-
-
-        # ------------------------------------------------------
-        # Public status
-        # ------------------------------------------------------
-
-        public = "—"
-
-        # GEO Series records represent public study-level records.
-        # They should not be forced through SRA run-level public status.
-        if str(get_value(metadata, "study", None)).strip():
-            study_object = get_value(
-                metadata,
-                "study",
-                None,
-            )
-
-            study_accession = get_value(
-                study_object,
-                "accession",
-                "",
-            )
-
-            if str(study_accession).upper().startswith("GSE"):
-                public = "Yes (GEO)"
-
-        if metadata is not None and public == "—":
-
-            run_object = get_value(
-                metadata,
-                "run",
-                None,
-            )
-
-            public_value = get_value(
-                run_object,
-                "public",
-                None,
-            )
-
-            if public_value is not None:
-
-                if isinstance(
-                    public_value,
-                    bool,
-                ):
-
-                    public = (
-                        "Yes"
-                        if public_value
-                        else "No"
-                    )
-
-                else:
-
-                    public = str(
-                        public_value
-                    )
-
-
+        totals = decision_summary["counts"]
         col1, col2, col3 = st.columns(3)
-
-
-        with col1:
-
-            st.metric(
-                "Reported spots",
-                format_number(total_spots),
-            )
-
-
-        with col2:
-
-            st.metric(
-                "Bases",
-                format_number(total_bases),
-            )
-
-
-        with col3:
-
-            st.metric(
-                "Public",
-                clean_ui_value(public),
-            )
-
+        for slot, key in [(col1, "Spots"), (col2, "Bases"), (col3, "Runs")]:
+            slot.metric(key, f"{totals[key]:,}" if totals[key] is not None else "Unknown")
+        if run_inventory:
+            st.dataframe([{
+                "Run": code, "Experiment": row.get("experiment_id"), "Sample": row.get("sample_id"),
+                "Spots": row.get("total_spots"), "Bases": row.get("total_bases"),
+                "Public in SRA": ("Unknown" if row.get("public") is None else "Yes" if row["public"] else "No"),
+            } for code, row in run_inventory.items()], hide_index=True, width="stretch")
+            st.caption("The SRA public flag describes the run. Check file listings and access separately under Data & plan.")
 
         # ======================================================
         # Experiment at a Glance
@@ -6031,7 +4748,7 @@ if inspect_clicked:
 
 
     render_intelligence_details(result, tabs)
-    files = desk.file_note(preflight_rows, check_fastq_files)
+    files = result.file_evidence["status"]
     file_slot.info("Raw files · " + files)
     with tabs[6]:
         # ======================================================
@@ -6297,7 +5014,7 @@ if inspect_clicked:
         library_layout = clean_ui_value(
             get_value(
                 metadata.experiment,
-                "library_layout",
+                "layout",
                 "",
             )
         )
@@ -6338,46 +5055,10 @@ if inspect_clicked:
                 f"Instrument: {instrument}"
             )
 
-        total_spots = get_value(
-            metadata.run,
-            "total_spots",
-            None,
-        )
-
-        if total_spots is not None:
-            technical_characteristics.append(
-                f"Reported spots: {format_number(total_spots)}"
-            )
-
-        public = get_value(
-            metadata.run,
-            "public",
-            None,
-        )
-
-        # GEO Series records are public repository records even when the
-        # representative run-level metadata object has no SRR/public flag.
-        input_accession = str(
-            get_value(
-                result,
-                "accession",
-                "",
-            )
-            or ""
-        ).strip().upper()
-
-        if input_accession.startswith("GSE"):
-            public = True
-
-
-        # GEO Series records are public repository records even when representative SRA run-level metadata does not expose the public flag directly.
-        if str(getattr(result, "accession", "")).upper().startswith("GSE"):
-            public = True
-
-        if isinstance(public, bool):
-            technical_characteristics.append(
-                f"Public: {'Yes (GEO)' if input_accession.startswith('GSE') else ('Yes' if public else 'No')}"
-            )
+        for field in ("Runs", "Spots", "Bases"):
+            value = decision_summary["counts"][field]
+            if value is not None:
+                technical_characteristics.append(f"{field}: {value:,}")
 
         if technical_characteristics:
 
@@ -6422,96 +5103,26 @@ if inspect_clicked:
         # ======================================================
 
     with tabs[6]:
-        with st.expander(
-            "View structured metadata"
-        ):
-
-            metadata_dict = object_to_dict(
-                metadata
-            )
-
-            st.json(
-                metadata_dict
-            )
-
-
-        # ======================================================
-        # Normalization Details
-        # ======================================================
-
-        with st.expander(
-            "View normalization details"
-        ):
-
-            normalization_dict = object_to_dict(
-                normalization
-            )
-
-            st.json(
-                normalization_dict
-            )
-
-
-        # ======================================================
-        # Validation Details
-        # ======================================================
-
-        with st.expander(
-            "View validation details"
-        ):
-
-            validation_dict = object_to_dict(
-                validation
-            )
-
-            st.json(
-                validation_dict
-            )
-
-
-        # ======================================================
-        # Complete Inspection Result
-        # ======================================================
-
-        with st.expander(
-            "View complete inspection result"
-        ):
-
-            result_dict = object_to_dict(
-                result
-            )
-
-            st.json(
-                result_dict
-            )
-
-
-        # ======================================================
-        # Export
-        # ======================================================
-
-        render_section_title(
-            "Export"
-        )
-
-
-        result_dict = object_to_dict(
-            result
-        )
-
-
-        # ------------------------------------------------------
-        # JSON
-        # ------------------------------------------------------
-
-        json_data = json.dumps(
-            result_dict,
-            indent=2,
-            ensure_ascii=False,
-            default=str,
-        )
-
-
+        # Collapsed expanders execute their contents too. Reuse one serialized
+        # snapshot and only send the requested detail to the browser.
+        cache_key = (st.session_state.get("_scout_inspection_run_id"), bool(check_fastq_files))
+        cached = st.session_state.get("_report_cache", {})
+        if cached.get("key") != cache_key:
+            record = snapshot(result, accession)
+            cached = {"key": cache_key, "json": json_bytes(record)}
+            st.session_state["_report_cache"] = cached
+        json_data = cached["json"]
+        section = st.selectbox("Inspect saved evidence",
+            ["Choose a section", "Structured metadata", "Normalization", "Validation", "Full inspection"],
+            key="inspection_section")
+        if section != "Choose a section":
+            selected = json.loads(json_data)
+            if section != "Full inspection":
+                key = "metadata" if section == "Structured metadata" else section.lower()
+                selected = selected.get(key)
+            st.json(selected or {}, expanded=False)
+        render_section_title("Export")
+        st.caption("The PDF opens with a decision summary and includes the complete JSON as an attachment. Download JSON separately if your reader hides attachments. Reviewer edits and draft edits stay separate.")
         col1, col2 = st.columns(2)
         quick_json, quick_pdf = quick_exports.columns(2)
         quick_json.download_button("Save full record · JSON", json_data, f"{accession}_inspection.json",
@@ -6535,12 +5146,11 @@ if inspect_clicked:
 
             try:
 
-                pdf_data = build_pdf(
-                    result,
-                    accession,
-                    files=files,
-                )
-
+                if "pdf" not in cached:
+                    from rnaseq_nav.exporters.inspection_pdf import render_pdf
+                    with st.spinner("Preparing the inspection PDF..."):
+                        cached["pdf"] = render_pdf(json.loads(json_data), raw=json_data)
+                pdf_data = cached["pdf"]
                 quick_pdf.download_button("Save report · PDF", pdf_data, f"{accession}_inspection.pdf",
                                           "application/pdf", key="quick_pdf", width="stretch")
                 st.download_button(

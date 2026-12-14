@@ -576,7 +576,8 @@ def _build_incompatible_result(
     not_established,
     warnings,
 ):
-    if getattr(modality_insight, "modality", "") in CELL_RESOLVED_MODALITIES:
+    if (getattr(modality_insight, "modality", "") in CELL_RESOLVED_MODALITIES
+            or getattr(modality_insight, "workflow_family", "") == "specialized_rna"):
         return ReanalysisReadinessInsight(
             verdict="Requires specialized workflow",
             observed_evidence=observed_evidence,

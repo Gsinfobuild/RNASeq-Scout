@@ -368,6 +368,9 @@ def generate_modality_insight(metadata) -> ModalityInsight:
         for record in records:
             experiment = SimpleNamespace(
                 title=getattr(record, "experiment_title", ""),
+                accession=getattr(record, "experiment_accession", ""),
+                platform=getattr(record, "platform", ""),
+                library_name=getattr(record, "library_name", ""),
                 construction_protocol=getattr(record, "construction_protocol", ""),
                 library_strategy=_clean(getattr(record, "library_strategy", "")).upper().replace("-", "_"),
                 library_source=_clean(getattr(record, "library_source", "")).upper().replace(" ", "_"),
@@ -384,6 +387,10 @@ def generate_modality_insight(metadata) -> ModalityInsight:
             result.rationale = "The retrieved samples do not share one established assay: " + ", ".join(sorted(assignments)) + ". Inspect samples separately before choosing a workflow."
             result.warnings.append(result.rationale)
             return result
+        if len(assignments) == 1 and strategy and child.workflow_family == "specialized_rna":
+            return _assay_result(result, child.modality,
+                f"All {len(records)} retrieved library records support {child.modality}.",
+                child.classification_confidence)
 
     # --------------------------------------------------------
     # Explicit RNA-seq

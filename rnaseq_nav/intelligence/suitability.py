@@ -280,6 +280,14 @@ def _assess_run(metadata):
     biological replication.
     """
 
+    records = getattr(metadata, "study_experiments", []) or []
+    if records:
+        runs = {code for row in records for code in row.run_accessions if code}
+        nonpublic = {d.get("accession") for row in records for d in row.run_details if d.get("public") is False}
+        if runs - nonpublic:
+            return True, f"{len(runs - nonpublic)} study runs identified without an explicit nonpublic flag."
+        return False, ""
+
     run = _get_run(
         metadata
     )
@@ -423,6 +431,9 @@ def _assess_rna_seq_compatibility(
 
     if compatible is False and modality in CELL_RESOLVED_MODALITIES:
         return "incompatible", modality_insight.rationale, "A cell-resolved workflow is required."
+
+    if compatible is False and getattr(modality_insight, "workflow_family", "") == "specialized_rna":
+        return "incompatible", modality_insight.rationale, "Use a workflow specific to this RNA assay."
 
     if compatible is False:
 
@@ -954,7 +965,8 @@ def generate_suitability_insight(
     if compatibility == "incompatible":
 
         insight.score = 0
-        if getattr(modality_insight, "modality", "") in CELL_RESOLVED_MODALITIES:
+        if (getattr(modality_insight, "modality", "") in CELL_RESOLVED_MODALITIES
+                or getattr(modality_insight, "workflow_family", "") == "specialized_rna"):
             insight.overall = "Requires a specialized RNA-seq workflow"
             insight.rationale = modality_insight.rationale
             return insight

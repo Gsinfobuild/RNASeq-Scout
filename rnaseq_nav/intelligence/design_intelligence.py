@@ -1876,8 +1876,8 @@ def generate_design_insight(metadata, study_biosample_evidence=None):
 
         _append_unique(
             insight.warnings,
-            "No explicit control group was identified from the "
-            "available metadata.",
+            "No explicit control group was identified in the experiment title or library protocol. "
+            "Review individual sample annotations for control labels.",
         )
 
         _append_unique(

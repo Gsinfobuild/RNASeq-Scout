@@ -680,7 +680,15 @@ def generate_analysis_plan(
         )
 
     if compatibility is False:
-
+        if getattr(modality_insight, "workflow_family", "") == "specialized_rna":
+            from rnaseq_nav.intelligence.workflow_steps import next_steps
+            return AnalysisPlan(
+                workflow=modality_insight.modality + " analysis",
+                rationale=modality_insight.rationale,
+                confidence="Provisional",
+                recommendations=next_steps(modality_insight),
+                warnings=list(modality_insight.warnings),
+            )
         return _build_incompatible_plan(
             modality_insight,
             suitability_insight,

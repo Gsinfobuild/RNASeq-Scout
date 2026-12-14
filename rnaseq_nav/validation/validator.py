@@ -124,15 +124,19 @@ class MetadataValidator:
             and not run_accession
         )
         is_geo_record = is_geo_series or (
-            study_accession.startswith("GSE")
-            and sample_accession.startswith("GSM")
+            sample_accession.startswith("GSM")
         )
+        # A collection has per-library identifiers and depths. It should
+        # never inherit a single run just to pass single-library validation.
+        records = getattr(metadata, "study_experiments", []) or []
+        collection = bool(records and not experiment_accession and not run_accession)
+        single_library = not is_geo_record and not collection
 
         # --------------------------------------------------
         # Required identifiers
         # --------------------------------------------------
 
-        if not is_geo_record:
+        if single_library:
             self._required(
                 issues,
                 metadata.project.accession,
@@ -140,19 +144,10 @@ class MetadataValidator:
                 "accession",
             )
 
-        self._required(
+        if not collection and not sample_accession.startswith("GSM"):
+            self._required(issues, metadata.study.accession, "Study", "accession")
 
-            issues,
-
-            metadata.study.accession,
-
-            "Study",
-
-            "accession",
-
-        )
-
-        if not is_geo_record:
+        if single_library:
             self._required(
                 issues,
                 metadata.experiment.accession,
@@ -229,7 +224,7 @@ class MetadataValidator:
         # Statistics
         # --------------------------------------------------
 
-        if not is_geo_record and (
+        if single_library and (
             metadata.run.total_spots is None
             or metadata.run.total_spots <= 0
         ):
@@ -250,7 +245,7 @@ class MetadataValidator:
 
             )
 
-        if not is_geo_record and (
+        if single_library and (
             metadata.run.total_bases is None
             or metadata.run.total_bases <= 0
         ):

@@ -24,8 +24,10 @@ def build_sample_sheet(result, file_report: dict, linked_records=None) -> tuple[
         run = getattr(getattr(metadata, "run", None), "accession", "")
         sample = getattr(getattr(metadata, "sample", None), "biosample", "") or getattr(getattr(metadata, "sample", None), "accession", "")
         experiment = getattr(getattr(metadata, "experiment", None), "accession", "")
+        run_ids = [item.get("accession") for item in getattr(metadata, "run_details", []) if item.get("accession")]
         records = [{
-            "run_accessions": [run] if run else [],
+            "run_accessions": list(dict.fromkeys(run_ids)) or ([run] if run else []),
+            "layout": getattr(getattr(metadata, "experiment", None), "layout", ""),
             "biosample_accession": sample,
             "sample_accession": sample,
             "experiment_accession": experiment,
@@ -33,6 +35,7 @@ def build_sample_sheet(result, file_report: dict, linked_records=None) -> tuple[
 
     sheet_rows: list[dict] = []
     preflight_rows: list[dict] = []
+    seen_runs = set()
     for record in records:
         get = record.get if isinstance(record, dict) else lambda key, default="": getattr(record, key, default)
         sample_id = (
@@ -42,8 +45,9 @@ def build_sample_sheet(result, file_report: dict, linked_records=None) -> tuple[
         )
         for run in get("run_accessions", []) or []:
             run = str(run).strip().upper()
-            if not run:
+            if not run or run in seen_runs:
                 continue
+            seen_runs.add(run)
             report = file_report.get(run, {}) or {}
             files = list(report.get("fastq_files", []) or [])
             layout = str(report.get("library_layout", "") or get("layout", "")).upper()
