@@ -12,6 +12,12 @@ Use **Inspect** to decide whether a public dataset could answer your question. A
 
 The overview counts distinct sample identifiers, experiments and runs in the selected scope. BioSample IDs take priority over repository sample IDs. A sample label may be a Scout interpretation. It does not establish that measurements are independent. The sample map and evidence ledger show the basis for each interpretation. When the record is ambiguous or combines assays, inspect each relevant library before choosing a workflow.
 
+### Reading control and exposure labels
+
+For a complete bulk series, Scout can report two groups when the same deposited exposure or treatment field identifies one control label and one treatment label across all samples. It checks the labels against the sample-level interpretation and counts repeated libraries for the same identifier once. Ambiguous labels, conflicting assignments, partial coverage and additional treatment levels prevent this two-group summary. The original rows remain available for inspection.
+
+These labels can identify a candidate comparison. They cannot establish biological independence, pooling, matching, a collection time or a final statistical model. Review the sample-to-run map and methods before interpreting group differences. The report distinguishes the presence of run identifiers from verified file access.
+
 ## What Scout follows
 
 | Input | Scope |

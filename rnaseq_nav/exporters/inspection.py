@@ -208,6 +208,11 @@ def brief(result):
                 for field, values in fields_by_id.items():
                     if "supplementary_file" in field.lower():
                         supplementary.extend(v for v in values if str(v).strip().upper() not in ("NONE", "N/A", ""))
+    actions = next_steps(m, partial=partial)
+    if tone == "yes" and read(result, "design_insight.reported_groups"):
+        advice = read(result, "analysis_plan.recommendations", [])
+        if advice:
+            actions[-1] = advice[0]
     return dict(accession=accession, level=level, scope=scope, partial=partial,
                 groups=dict(groups), layouts=layouts, platforms=platforms, organisms=organisms,
                 supplementary_files=unique(supplementary),
@@ -219,7 +224,7 @@ def brief(result):
                 readiness=read(result, "reanalysis_readiness.verdict", "Unassessed"),
                 confidence=read(m, "classification_confidence", "Unassessed"),
                 rationale=read(m, "rationale") or read(result, "report.summary", ""),
-                actions=next_steps(m, partial=partial), counts=counts, warnings=warnings,
+                actions=actions, counts=counts, warnings=warnings,
                 files=read(result, "file_evidence.status", "File listings not checked."))
 
 

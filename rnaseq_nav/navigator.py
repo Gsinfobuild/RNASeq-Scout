@@ -74,7 +74,7 @@ from rnaseq_nav.intelligence.study_landscape import (
     generate_study_experimental_landscape,
 )
 
-from rnaseq_nav.intelligence.sample_evidence import build_sample_design_evidence
+from rnaseq_nav.intelligence.sample_evidence import build_sample_design_evidence, reported_study_groups
 from rnaseq_nav.intelligence.modality_intelligence import (
     generate_modality_insight,
 )
@@ -915,15 +915,23 @@ class RNASeqNavigator:
             # Experimental Design Intelligence
             # ------------------------------------------------
 
+            # Resolve sample mappings before design, suitability and readiness.
+            # An optional sweep of a sibling study cannot define a single run.
+            sample_design_evidence = build_sample_design_evidence(
+                getattr(experiment_at_glance, "study_experiments", [])
+                or study_biosample_records
+                or getattr(normalized_metadata, "study_experiments", [])
+                or [],
+                study_biosample_evidence,
+            )
+            design_options = {}
             if study_biosample_evidence is not None:
-                design_insight = generate_design_insight(
-                    normalized_metadata,
-                    study_biosample_evidence=study_biosample_evidence,
-                )
-            else:
-                design_insight = generate_design_insight(
-                    normalized_metadata,
-                )
+                design_options["study_biosample_evidence"] = study_biosample_evidence
+            if is_study and getattr(modality_insight, "rna_seq_compatible", None) is True:
+                groups = reported_study_groups(sample_design_evidence, experiment_at_glance, accession)
+                if groups:
+                    design_options["reported_groups"] = groups
+            design_insight = generate_design_insight(normalized_metadata, **design_options)
 
             # ------------------------------------------------
             # Step 9
@@ -1007,13 +1015,6 @@ class RNASeqNavigator:
             # Return successful result
             # ------------------------------------------------
 
-            sample_design_evidence = build_sample_design_evidence(
-                getattr(experiment_at_glance, "study_experiments", [])
-                or study_biosample_records
-                or getattr(normalized_metadata, "study_experiments", [])
-                or [],
-                study_biosample_evidence,
-            )
             evidence_ledger = build_evidence_ledger(
                 accession, normalized_metadata,
                 modality_insight=modality_insight,

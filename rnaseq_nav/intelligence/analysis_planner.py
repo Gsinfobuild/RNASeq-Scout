@@ -736,11 +736,9 @@ def generate_analysis_plan(
     # Experimental design
     # ------------------------------------------------------
 
-    plan.design_formula = (
-        _determine_design_formula(
-            design_insight
-        )
-    )
+    groups = getattr(design_insight, "reported_groups", None)
+    plan.design_formula = ("Not established from available metadata" if groups
+                           else _determine_design_formula(design_insight))
 
     plan.replicate_status = (
         _replicate_status(
@@ -761,10 +759,15 @@ def generate_analysis_plan(
     # Recommendations
     # ------------------------------------------------------
 
-    plan.recommendations.append(
-        "Inspect sample-level metadata before "
-        "constructing the final statistical design."
-    )
+    if groups:
+        plan.recommendations.append(
+            f"Check the reported {groups['factor']} comparison of {groups['treatment']} and "
+            f"{groups['control']}. Verify independent samples, pooling, pairing and batch assignments."
+        )
+    else:
+        plan.recommendations.append(
+            "Inspect sample-level metadata before constructing the final statistical design."
+        )
 
     if (
         plan.design_formula
@@ -838,11 +841,12 @@ def generate_analysis_plan(
     # Rationale
     # ------------------------------------------------------
 
-    if (
-        plan.design_formula
-        == "Not established from available metadata"
-    ):
-
+    if groups:
+        plan.rationale = (
+            "The sample labels suggest a comparison. A final model requires confirmation of the "
+            "experimental units and replicate relationships."
+        )
+    elif plan.design_formula == "Not established from available metadata":
         plan.rationale = (
             "The available metadata support planning a "
             "RNA-seq analysis workflow, but the experimental "

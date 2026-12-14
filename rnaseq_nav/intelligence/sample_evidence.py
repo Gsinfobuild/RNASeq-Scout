@@ -1,6 +1,57 @@
 """Preserve sample-scoped design evidence without inventing a study contrast."""
+from collections import Counter
+
 from rnaseq_nav.models import Metadata
 from rnaseq_nav.intelligence.design_intelligence import generate_design_insight
+
+
+def reported_study_groups(rows, glance, accession):
+    """Summarize one explicit two-level exposure, with complete sample coverage.
+
+    Titles, study descriptions and aggregate attribute frequencies cannot
+    establish the mapping. Repeated libraries for one sample count once.
+    """
+    if not rows or not glance or getattr(glance, "experiments_truncated", False):
+        return None
+    total = getattr(glance, "total_experiment_count", None)
+    identity = "sample_accession" if accession.startswith("GSE") else "experiment_accession"
+    covered = {row.get(identity) for row in rows}
+    if not total or not all(covered) or len(covered) != total:
+        return None
+    by_sample, names, roles, factors = {}, {}, {}, set()
+    for row in rows:
+        sample = row.get("biosample_accession") or row.get("sample_accession")
+        if not sample or row.get("review_notes"):
+            return None
+        values = {}
+        for item in row.get("source_fields", []):
+            field = item["field"].strip().casefold().replace("_", " ")
+            if field not in {"treatment", "exposure"}:
+                continue
+            factors.add(field)
+            label = " ".join(item["value"].split())
+            values[label.casefold()] = label
+        if len(values) != 1 or len(factors) != 1:
+            return None
+        key, label = next(iter(values.items()))
+        if key in {"", "na", "n/a", "none", "unknown", "not applicable", "not provided", "missing"}:
+            return None
+        if by_sample.setdefault(sample, key) != key or row.get("condition", "").casefold() != key:
+            return None
+        names.setdefault(key, label)
+        if key in {"control", "untreated", "vehicle control", "mock control"}:
+            if not row.get("control") or row.get("treatment"):
+                return None
+            roles[key] = "control"
+        elif not row.get("control") and row.get("treatment", "").casefold() == key:
+            roles[key] = "treatment"
+        else:
+            return None
+    if len(roles) != 2 or set(roles.values()) != {"control", "treatment"}:
+        return None
+    counts = Counter(by_sample.values())
+    return {"factor": next(iter(factors)), "counts": {names[k]: n for k, n in counts.items()},
+            **{role: names[key] for key, role in roles.items()}}
 
 
 def build_sample_design_evidence(records, biosample_evidence=None):

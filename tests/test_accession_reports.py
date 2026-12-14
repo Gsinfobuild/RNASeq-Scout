@@ -136,6 +136,71 @@ def test_gsm_keeps_parent_and_repeated_fields_but_rejects_unrelated_runs():
     assert any("did not match" in v for v in brief(failed)["warnings"])
 
 
+def exposure_series(labels):
+    nav = navigator()
+    fields = {"GSE1": "!Series_geo_accession = GSE1\n!Series_title = Example series\n"
+                      "!Series_supplementary_file = https://example.org/supplement.txt.gz"}
+    responses = {}
+    for n, label in enumerate(labels, start=1):
+        fields["GSE1"] += f"\n!Series_sample_id = GSM{n}"
+        title = "Control" if label == "Control" else "Sample"
+        record = (f"!Sample_geo_accession = GSM{n}\n!Sample_title = {title}_{n}\n"
+                  f"!Sample_relation = SRA: SRX{n}\n!Sample_organism_ch1 = Danio rerio\n"
+                  "!Sample_treatment_protocol_ch1 = Both groups were sampled.")
+        if label:
+            record += f"\n!Sample_characteristics_ch1 = exposure: {label}"
+        fields[f"GSM{n}"] = record
+        responses[f"SRX{n}"] = [summary(n)]
+    nav.discovery.geo_client.fetch.side_effect = fields.__getitem__
+    nav.discovery.client.fetch_many.return_value = responses
+    return nav
+
+
+def test_design_uses_complete_sample_exposures_without_claiming_replicates():
+    result = inspect(exposure_series(["100 nM BPA", "100 nM BPA", "Control", "Control"]), "GSE1")
+    design = result.design_insight
+    assert design.reported_groups["counts"] == {"100 nM BPA": 2, "Control": 2}
+    assert (design.condition, design.control, design.treatment) == ("exposure", "Control", "100 nM BPA")
+    assert design.design_confidence == "Partially characterized"
+    assert result.reanalysis_readiness.verdict == "Exploratory use only"
+    assert not result.analysis_plan.design_formula.startswith("~")
+    assert "biological replication by group" in " ".join(result.suitability_insight.missing_information)
+    assert "100 nM BPA" in brief(result)["actions"][-1]
+    warnings = " ".join(brief(result)["warnings"] + result.reanalysis_readiness.not_established)
+    assert "No explicit control" not in warnings
+    assert "control group could not" not in warnings
+    assert "run availability could not" not in warnings
+    assert "Treatment information could not" not in warnings
+    checks = {c["requirement"]: c for c in result.metadata_completeness["checks"]}
+    assert checks["Experimental factors"]["evidence"] == "exposure"
+    assert "supplementary" in checks["Processed data files"]["evidence"]
+
+
+@pytest.mark.parametrize("labels,limit", [
+    (["100 nM BPA", "Control", "Control"], 2),
+    (["100 nM BPA", "Control", ""], 3),
+    (["100 nM BPA", "Control", "50 nM BPA"], 3),
+    (["100 nM BPA", "Control", "Control\n!Sample_characteristics_ch1 = exposure: 100 nM BPA"], 3),
+    (["100 nM BPA", "Control", "unknown"], 3),
+])
+def test_partial_or_ambiguous_series_cannot_assert_a_two_group_design(labels, limit):
+    result = inspect(exposure_series(labels), "GSE1", geo_sample_limit=limit)
+    assert not result.design_insight.reported_groups
+    assert result.reanalysis_readiness.verdict != "Ready for reanalysis"
+
+
+def test_multiple_libraries_for_a_sample_are_not_additional_replicates():
+    from rnaseq_nav.intelligence.sample_evidence import reported_study_groups
+
+    result = inspect(exposure_series(["100 nM BPA", "Control"]), "GSE1")
+    rows = result.sample_design_evidence
+    second_library = dict(rows[0], experiment_accession="SRX5")
+    grouped = reported_study_groups(rows + [second_library], result.experiment_at_glance, "GSE1")
+    assert grouped["counts"] == {"100 nM BPA": 1, "Control": 1}
+    different = dict(rows[1], sample_accession=rows[0]["sample_accession"])
+    assert not reported_study_groups(rows + [different], result.experiment_at_glance, "GSE1")
+
+
 def test_gsm_multiple_links_keep_library_evidence_separate():
     nav = navigator()
     nav.discovery.geo_client.fetch.side_effect = None

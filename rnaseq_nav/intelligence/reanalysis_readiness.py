@@ -348,6 +348,12 @@ def _add_run_evidence(
 
     Run availability is independent of biological replication.
     """
+    runs = {code for row in getattr(metadata, "study_experiments", []) or []
+            for code in getattr(row, "run_accessions", []) or [] if code}
+    if runs:
+        _append_unique(observed_evidence, f"Sample records link to {len(runs)} distinct sequencing run(s).")
+        _append_unique(not_established, "Download access and read quality remain unverified.")
+        return
 
     run = getattr(
         metadata,
@@ -684,6 +690,7 @@ def _build_study_result(
         _is_established(condition)
         and _is_established(control)
         and _is_established(replicate)
+        and not getattr(design_insight, "reported_groups", None)
     )
 
     if has_multiple_assay_families:

@@ -21,17 +21,20 @@ def build_metadata_completeness(metadata, experiment_at_glance=None, sample_desi
 
     mapped = [sample for sample in samples if getattr(sample, "sample_accession", "") and getattr(sample, "run_accessions", [])]
     factors = []
-    factor_terms = ("condition", "treatment", "control", "disease", "genotype", "time", "tissue", "cell type", "group", "factor")
+    factor_terms = ("condition", "treatment", "exposure", "control", "disease", "genotype", "time", "tissue", "cell type", "group", "factor")
+    def is_factor(name):
+        name = name.lower().replace("_", " ")
+        return "protocol" not in name and any(term in name for term in factor_terms)
     for attribute in all_attrs:
         name = str(getattr(attribute, "display_name", "") or getattr(attribute, "harmonized_name", "") or getattr(attribute, "name", "")).strip()
-        if name and any(term in name.lower().replace("_", " ") for term in factor_terms):
+        if name and is_factor(name):
             factors.append(name)
     factor_annotated_count = 0
     if samples:
         for sample in samples:
             attributes = list(getattr(sample, "sample_attributes", []) or [])
             if any(
-                any(term in str(getattr(attribute, "name", "")).lower().replace("_", " ") for term in factor_terms)
+                is_factor(str(getattr(attribute, "name", "")))
                 for attribute in attributes
             ):
                 factor_annotated_count += 1
@@ -59,6 +62,11 @@ def build_metadata_completeness(metadata, experiment_at_glance=None, sample_desi
     total_samples = len(samples) or len(sample_rows)
     annotated_count = sum(bool(getattr(sample, "sample_attributes", [])) for sample in samples) if samples else sum(bool(row.get("reported_attributes")) for row in sample_rows)
     relationship_count = len(mapped)
+    supplementary = {value for obj in [metadata, *samples]
+                     for code, fields in getattr(obj, "source_records", {}).items()
+                     if code.startswith(("GSE", "GSM")) and isinstance(fields, dict)
+                     for field, values in fields.items() if "supplementary_file" in field.lower()
+                     for value in values if str(value).startswith(("ftp://", "https://", "http://"))}
     checks = [
         {
             "requirement": "Raw sequencing records",
@@ -92,8 +100,9 @@ def build_metadata_completeness(metadata, experiment_at_glance=None, sample_desi
         },
         {
             "requirement": "Processed data files",
-            "status": "Not assessed",
-            "evidence": "Processed-file links are not collected consistently by this metadata inspection; check the repository record directly.",
+            "status": "Review supplementary files" if supplementary else "Not assessed",
+            "evidence": (f"GEO lists {len(supplementary)} supplementary file(s). Check content, units and sample mapping."
+                         if supplementary else "No processed data were verified. Check the source repository."),
             "scope": "Study",
         },
         {

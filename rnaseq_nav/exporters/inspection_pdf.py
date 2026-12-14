@@ -242,6 +242,7 @@ class Report:
         self.heading("Experiment and data structure", fresh=True)
         self.paragraph("Conventional bulk RNA-seq compatible?  " + s["compatible"], 10, TEAL, True)
         self.row("Inspected at", d.get("inspected_at"))
+        self.row("Report format", d.get("report_schema"))
         self.fields(m, [("BioProject", "project.accession"), ("Study", "study.accession"),
                         ("Study title", "study.title"), ("Study description", "study.description"),
                         ("Experiment", "experiment.accession"), ("Experiment title", "experiment.title"),
@@ -256,6 +257,7 @@ class Report:
         self.fields(d.get("metadata_insight"), [("Study type", "study_type"), ("Biological system", "biological_system"),
                                               ("Experimental focus", "experimental_focus")])
         self.heading("Design and analysis plan")
+        self.row("Reported sample groups", read(d, "design_insight.reported_groups.counts"))
         self.fields(d.get("design_insight"), [
             ("Design", "design_description"), ("Confidence", "design_confidence"),
             ("Condition", "condition"), ("Control", "control"), ("Treatment", "treatment"),
@@ -374,7 +376,7 @@ class Report:
             self.paragraph("The labels below are sample-level observations and interpretations. Confirm groups and independent replicates against the source study.", color=MUTED)
             for row in d["sample_design_evidence"]:
                 self.row(row.get("sample_accession") or row.get("biosample_accession") or row.get("experiment_accession") or "Sample",
-                         {k: row.get(k) for k in ("condition", "reported_genotype", "treatment", "time_point",
+                         {k: row.get(k) for k in ("condition", "reported_genotype", "control", "treatment", "time_point",
                              "age", "replicate_status", "review_notes", "retrieval_status")})
         extra = [r for r in read(d, "linked_records.experiments", []) if r.get("experiment_accession") not in seen_rows]
         if extra:

@@ -108,6 +108,7 @@ class ExperimentalDesignInsight:
     sample_replicate_status: str = ""
     sample_age: str = ""
     sample_developmental_stage: str = ""
+    reported_groups: dict = field(default_factory=dict)
 
 
 # ==========================================================
@@ -1648,7 +1649,7 @@ def _add_study_biosample_patterns(insight, evidence):
             )
 
 
-def generate_design_insight(metadata, study_biosample_evidence=None):
+def generate_design_insight(metadata, study_biosample_evidence=None, *, reported_groups=None):
     """
     Generate an evidence-based experimental design interpretation.
 
@@ -1784,7 +1785,19 @@ def generate_design_insight(metadata, study_biosample_evidence=None):
         protocol,
     )
 
-    if condition:
+    control = _detect_control(title, protocol)
+    treatment = _detect_treatment(title, protocol)
+    if reported_groups and not _has_complex_design(metadata):
+        # Keep independently inferred design cues if they disagree. A label
+        # map by itself cannot establish the statistical design.
+        if not (control or treatment or condition):
+            insight.reported_groups = reported_groups
+            condition = reported_groups["factor"]
+            insight.condition = condition
+            labels = ", ".join(f"{name} ({count})" for name, count in reported_groups["counts"].items())
+            insight.observed_features.append(f"Sample {condition} labels by distinct identifier: {labels}.")
+
+    if condition and not insight.reported_groups:
 
         insight.condition = condition
 
@@ -1840,12 +1853,13 @@ def generate_design_insight(metadata, study_biosample_evidence=None):
     # Control
     # ------------------------------------------------------
 
-    control = _detect_control(title, protocol)
     if not control and observed.get("library_strategy") == "CHIP_SEQ":
         if re.search(r"(?:^|[ _,;:(-])input(?=$|[ _,;:)-])", title or "", re.I):
             control = "input control"
 
-    if control:
+    if insight.reported_groups:
+        control = insight.control = insight.reported_groups["control"]
+    elif control:
 
         insight.control = control
 
@@ -1889,12 +1903,9 @@ def generate_design_insight(metadata, study_biosample_evidence=None):
     # Treatment
     # ------------------------------------------------------
 
-    treatment = _detect_treatment(
-        title,
-        protocol,
-    )
-
-    if treatment:
+    if insight.reported_groups:
+        treatment = insight.treatment = insight.reported_groups["treatment"]
+    elif treatment:
 
         insight.treatment = treatment
 
@@ -2189,6 +2200,12 @@ def generate_design_insight(metadata, study_biosample_evidence=None):
         time_point,
         insight.replicate_information,
     )
+    if insight.reported_groups:
+        insight.design_confidence = "Partially characterized"
+        insight.design_description = (
+            f"The deposited {condition} field identifies {labels}. Counts refer to distinct sample IDs. "
+            "Confirm independent biological units, pooling and any pairing before comparing groups."
+        )
 
     # Explain the confidence decision without promoting sample-level
     # annotations into study-level assignments.
