@@ -1,0 +1,15 @@
+{
+  "counts": {
+    "packages": 71499,
+    "ineligible_ids_or_taxon": 3353,
+    "original_protocol_exclusion": 8271,
+    "prior_project_or_study": 18610,
+    "other_prior_overlap": 1798,
+    "outside_rna_frame": 688,
+    "duplicate_across_candidates": 104,
+    "distinct_candidates": 9927,
+    "selected": 9823
+  },
+  "selection": "v1, one experiment per project by identifier hash",
+  "sha256": "15a3dea5d7cd916f1978be0ef56dd3ea91c0dca0044821d0a2462f456846fe9a"
+}

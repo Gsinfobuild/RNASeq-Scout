@@ -1,0 +1,17 @@
+{
+  "n": 853,
+  "verified_samples": 849,
+  "sra": {
+    "ok": 853
+  },
+  "linked": {
+    "ok": 853
+  },
+  "hashes": {
+    "scores.tsv": "77e6e68d0198afce2b75cdf1a7f26ac8571a47cc2d4f10712f829f1e9db175bf",
+    "lock.json": "1b60df155af34b1fd67156d41e791d617600adcfcbdd8ba60795e613a2173a28",
+    "predictions.tsv": "42c9cb52bd4a939a68451091cfc3b5c12f063918cd1bd4754bcb14769a7be07c"
+  },
+  "confirmed_series": 849,
+  "label_change": 62
+}

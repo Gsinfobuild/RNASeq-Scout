@@ -29,6 +29,7 @@ Version: 1.1
 """
 
 from rnaseq_nav.intelligence.modality_intelligence import CELL_RESOLVED_MODALITIES
+from rnaseq_nav.intelligence.library_evidence import verified_samples
 from dataclasses import dataclass, field
 import re
 from typing import List
@@ -486,10 +487,10 @@ _COUNT_WORDS = {
 }
 _COUNT = r"(?:[1-9]\d*|" + "|".join(_COUNT_WORDS) + r")"
 _BIOLOGICAL_UNITS = r"(?:independent\s+)?biological\s+(?:replicates|samples)"
-_GROUP = r"(?:experimental\s+|treatment\s+)?(?:groups?|conditions?|time\s*points?|genotypes?|treatments?|doses?)"
+_GROUP = r"(?:experimental\s+|treatment\s+)?(?:groups?|conditions?|time[ -]*points?|genotypes?|treatments?|doses?)"
 _QUALIFIED_REPLICATION = (
     r"\b(?:if|at most|up to|fewer than|only one|planned|pooled into|"
-    r"technical replicates only|single biological replicate)\b"
+    r"technical replicates only|single biological replicate|not|never|without|no|would|will|could|proposed|expected|targeted|intended|pooled together|combined into)\b"
 )
 
 
@@ -498,10 +499,22 @@ def _replication_is_documented(sentence):
     if re.search(_QUALIFIED_REPLICATION, sentence, re.I):
         return False
     replicate = rf"\b(?:n\s*=\s*)?(?P<count>{_COUNT})(?:\s*[-–]\s*{_COUNT})?\s+{_BIOLOGICAL_UNITS}\b"
-    group_scope = rf"\b(?:per|(?:for|in|from|of)\s+each)\s+{_GROUP}\b"
+    group_scope = rf"\b(?:per|(?:for|in|from|of)\s+(?:each|every))\s+{_GROUP}\b"
     reported = list(re.finditer(replicate, sentence, re.I))
+    # A single stated unit in another arm precludes a per-group call.
+    if re.search(r"\b(?:one|1)\s+(?:independent\s+)?biological\s+(?:replicate|sample)\b", sentence, re.I):
+        return False
     if any(_count(item["count"]) < 2 for item in reported):
         return False
+    # Group-first constructions must place the count in the same clause.
+    for match in reported:
+        prefix = sentence[:match.start()]
+        if re.search(
+            rf"\b(?:each|every)\s+(?:of\s+(?:the\s+)?{_COUNT}\s+)?{_GROUP}"
+            r"(?:\s+(?:included|contained|had|comprised|with|consisted of)|\s*[:,])\s*$",
+            prefix, re.I,
+        ):
+            return True
     if reported and re.search(group_scope, sentence, re.I):
         return True
     if reported and re.search(r"\breplicates\s+each\b", sentence, re.I) and re.search(rf"\b{_GROUP}\b", sentence, re.I):
@@ -548,28 +561,38 @@ def _count(token):
 
 
 def _documented_design(metadata, design):
-    """Use explicit design evidence scoped to the indexed bulk experiment."""
+    """Return the source of group-level evidence for this experiment, if present."""
     if design is None:
-        return False
+        return ""
     experiment = _get_experiment(metadata)
     protocol = _clean(getattr(experiment, "construction_protocol", ""))
+    methods = _clean(getattr(experiment, "package_methods", ""))
     title = _clean(getattr(experiment, "title", ""))
-    evidence = [(protocol, False)]
-    for context in getattr(metadata, "assay_context_evidence", []) or []:
-        if isinstance(context, dict) and context.get("relationship_verified"):
-            evidence.append((_clean(context.get("sample_protocol")), False))
-            evidence.append((_clean(context.get("series_description")), True))
+    # The discovery client sets package_methods only after matching the
+    # requested experiment. A general study abstract has no such guarantee.
+    package = (getattr(metadata, "source_records", None) or {}).get("SRA_package")
+    if package and package.get("accession") != getattr(experiment, "accession", ""):
+        methods = ""
+    evidence = [(protocol, "library protocol", False)]
+    if methods and methods != protocol:
+        evidence.append((methods, "indexed SRA experiment methods", True))
+    for context in verified_samples(metadata):
+        evidence.append((_clean(context.get("sample_protocol")), "linked GEO sample protocol", False))
+        evidence.append((_clean(context.get("series_description")), "linked GEO series design", True))
 
+    conflict = r"\b(?:technical replicates only|single biological replicate|no biological replicates?|(?:one|1) biological replicate per)\b"
+    if any(re.search(conflict, text, re.I) for text in (protocol, methods)):
+        return ""
     explicit_bulk = re.search(r"\bbulk[- ]*RNA[- ]*seq\b", title, re.I)
-    for text, series_scope in evidence:
-        if not text or re.search(r"\b(?:technical replicates only|single biological replicate)\b", text, re.I):
+    for text, origin, require_single_assay in evidence:
+        if not text or re.search(conflict, text, re.I):
             continue
-        multi_assay = re.search(r"\b(?:single[- ]cell|single[- ]nucleus|ATAC[- ]seq|ChIP[- ]seq|Ribo[- ]seq|MeRIP[- ]seq)\b", text, re.I)
-        if multi_assay and (series_scope or not explicit_bulk):
+        multi_assay = re.search(r"\b(?:single[- ]cell|single[- ]nucleus|scRNA[- ]seq|snRNA[- ]seq|ATAC[- ]seq|ChIP[- ]seq|Ribo[- ]seq|MeRIP[- ]seq)\b", text, re.I)
+        if multi_assay and (require_single_assay or not explicit_bulk):
             continue
         if any(_replication_is_documented(line) for line in re.split(r"(?<=[.!?])\s+|\n", text)):
-            return True
-    return False
+            return origin
+    return ""
 
 
 def generate_suitability_insight(
@@ -1073,7 +1096,9 @@ def generate_suitability_insight(
     # ======================================================
 
     design_supported = _documented_design(metadata, design_insight)
-    if not design_supported:
+    if design_supported:
+        insight.observed_evidence.append(f"Biological replication by group documented in {design_supported}.")
+    else:
         insight.missing_information.append("Independent biological replication by group")
 
     run = _get_run(metadata)
@@ -1095,7 +1120,7 @@ def generate_suitability_insight(
 
         insight.rationale = (
             "The deposited metadata identify a linked sequencing run, organism, and layout. "
-            "The indexed protocol or verified study design documents biological replication by group. "
+            "The indexed methods or verified study design document biological replication by group. "
             "Confirm sample assignments and inspect read quality before statistical testing."
         )
 

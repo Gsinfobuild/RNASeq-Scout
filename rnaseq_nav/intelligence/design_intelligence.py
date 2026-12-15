@@ -967,6 +967,49 @@ def _sample_attribute_values(metadata, keys):
     return values
 
 
+def _design_sample(metadata):
+    """Read one verified GSM's explicit labels if BioSample attributes are absent.
+
+    Never mix two attribute sets or write GEO values back to the SRA record.
+    """
+    from copy import copy
+    from rnaseq_nav.intelligence.library_evidence import verified_samples
+    from rnaseq_nav.models import SampleAttribute
+
+    sample = getattr(metadata, "sample", None)
+    if sample is None or getattr(sample, "attributes", None):
+        return metadata, ""
+    allowed = {getattr(getattr(metadata, k, None), "accession", "") for k in ("experiment", "run")}
+    links = {item.get("sample_accession") for item in verified_samples(metadata)
+             if item.get("linked_sra_accession") and item["linked_sra_accession"] in allowed}
+    if len(links) != 1:
+        return metadata, ""
+    gsm, = links
+    if not re.fullmatch(r"GSM\d+", str(gsm)):
+        return metadata, ""
+    raw = (getattr(metadata, "source_records", None) or {}).get(gsm, {})
+    if not isinstance(raw, dict) or raw.get("Sample_geo_accession") != [gsm]:
+        return metadata, ""
+    relations = " ".join(raw.get("Sample_relation", []))
+    if not any(key and re.search(rf"\b{re.escape(key)}\b", relations) for key in allowed):
+        return metadata, ""
+    biosample = getattr(sample, "biosample", "")
+    linked = set(re.findall(r"\bSAM[NED][A-Z]*\d+\b", relations))
+    if biosample and linked and linked != {biosample}:
+        return metadata, ""
+    values = []
+    for line in raw.get("Sample_characteristics_ch1", []):
+        key, sep, value = line.partition(":")
+        if sep and key.strip() and value.strip():
+            values.append(SampleAttribute(name=key.strip(), value=value.strip()))
+    if not values:
+        return metadata, ""
+    context = copy(metadata)
+    context.sample = copy(sample)
+    context.sample.attributes = values
+    return context, gsm
+
+
 def _sample_design_labels(metadata):
     """Recover accession-scoped labels; keep study-wide assignments separate."""
     condition = ""
@@ -1658,6 +1701,12 @@ def generate_design_insight(metadata, study_biosample_evidence=None, *, reported
     """
 
     insight = ExperimentalDesignInsight()
+    original_metadata = metadata
+    metadata, linked_gsm = _design_sample(metadata)
+    if linked_gsm:
+        insight.observed_features.append(
+            f"BioSample attributes unavailable. Sample labels use characteristics from verified GEO sample {linked_gsm}."
+        )
 
     (
         insight.sample_treatment,
@@ -1691,6 +1740,7 @@ def generate_design_insight(metadata, study_biosample_evidence=None, *, reported
     if len(stages) == 1:
         insight.sample_developmental_stage = stages[0]
 
+    metadata = original_metadata
     _add_study_biosample_patterns(
         insight,
         study_biosample_evidence,

@@ -1,0 +1,18 @@
+{
+  "n": 9823,
+  "cohort": "additional",
+  "screening": {
+    "incompatible": 1811,
+    "unresolved": 6427,
+    "compatible": 1585
+  },
+  "status": "provisional, independent review pending",
+  "source_sha256": "15a3dea5d7cd916f1978be0ef56dd3ea91c0dca0044821d0a2462f456846fe9a",
+  "rule_sha256": "7a5a5c9aa7c8c5e6fdd4b97ab13c7842c37c8019e8c74b7563362a434b8d29a3",
+  "original_rules_sha256": "155fede144e00cdb7ac0c4eaffbed9e9f72b462d642f7863398cfb5bc5adb222",
+  "files": {
+    "reference.tsv": "93f84a4474083e2d7b20ccec4aef1c2c5301bba0503d31fa08e16decc66f3b26",
+    "inputs.jsonl.gz": "2d5f779e35fa1b01a979d5e08677c97a8b2d7057480ab5dfb328e768593fa423",
+    "review/cases.tsv": "fb04804d97ef1850796496c0fe84a252c21e185411e265bee06306d0d0e2eaf7"
+  }
+}
