@@ -111,6 +111,10 @@ Additional direct SRA extraction checks matched 164/164 conditions, 94/101 contr
 * Wilson intervals quantify binomial variation for each displayed proportion. Exact two-sided paired McNemar results in the tables are descriptive, with no multiplicity adjustment. Neither calculation addresses selection or systematic labeling error. Field agreement ignores case and repeated whitespace. Missing predictions do not receive credit.
 * The first replay used `3220ad1`. Both versions use identical frozen primary references. [Previous scores](before/scores.tsv), [revised scores](current/scores.tsv), [confusion counts](current/confusion.tsv), [masked scores](current/masked/scores.tsv) and [linked follow-up](current/linked_bulk/scores.tsv) are separate. Historical 7/9, 94/100 and 500-project panels keep their original definitions. The 49-case audit remains preliminary.
 
+## Download the benchmark results
+
+The [case-level results archive](benchmark-results.zip) contains the frozen provisional references, before-and-after predictions, project comparisons, aggregate tables and test results. Check the [SHA-256 digest](SHA256SUMS.txt) after downloading. The archive exposes the labels and predictions. Keep it separate from blinded reviewer materials.
+
 ## Reproduction and review
 
 Use Linux or WSL, a clean checkout of this version and a configured Scout Python environment. The recorded run used CPython 3.14.7. Extract the separate reproduction bundle so that `frozen/archive` and `frozen/additional` are adjacent. From the repository root, choose a new destination.
