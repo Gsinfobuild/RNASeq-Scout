@@ -1,0 +1,6 @@
+case	cohort	accession	bioproject	identity_discrepancy
+54c507782dc38e42	additional	SRX373086	PRJNA226102	biosample: package='SAMN02390696', summary='Ovarian_Transcript'
+768a28c6d6ea2c27	additional	SRX364011	PRJNA214458	biosample: package='SAMN02303596', summary='Alu_edit_brain'
+8e231127a4b180ff	additional	SRX1123312	PRJNA290554	bioproject: package='PRJNA290554', summary=''
+b5b82bc80ea317a8	additional	SRX386679	PRJNA230549	bioproject: package='PRJNA230549', summary=''
+c56c70b49e5143f9	additional	SRX353113	PRJNA219492	biosample: package='SAMN02358662', summary='cirrhotic liver'

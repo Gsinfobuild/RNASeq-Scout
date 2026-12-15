@@ -1,0 +1,15 @@
+{
+  "n": 4402,
+  "verified_samples": 4402,
+  "sra": {
+    "ok": 4402
+  },
+  "linked": {
+    "ok": 4402
+  },
+  "hashes": {
+    "scores.tsv": "af7f505002664b8ef4ae660165ac3075f4d1d68557cd1e183267c685412aa188",
+    "lock.json": "301e9ffc09bc1785f6017177022e2a3e4877ef7d9ac4414788248d3617d270a6",
+    "predictions.tsv": "91d269b1621a86e81a5b7ba1ca888f1c16e2d29ff651760f966351409b29e4ef"
+  }
+}

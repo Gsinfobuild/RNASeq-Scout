@@ -1,0 +1,18 @@
+{
+  "n": 6050,
+  "cohort": "archive",
+  "screening": {
+    "incompatible": 815,
+    "unresolved": 1953,
+    "compatible": 3282
+  },
+  "status": "provisional, independent review pending",
+  "source_sha256": "eb2e86c83f7bb3561f28462b4dfd38052cac2d0e1ee99da5734fe776ed0e6897",
+  "rule_sha256": "7a5a5c9aa7c8c5e6fdd4b97ab13c7842c37c8019e8c74b7563362a434b8d29a3",
+  "original_rules_sha256": "155fede144e00cdb7ac0c4eaffbed9e9f72b462d642f7863398cfb5bc5adb222",
+  "files": {
+    "reference.tsv": "ff332dabf3e281783175bc917ad4a799fe8522a12993d647ef6fdf0bf19f5e63",
+    "inputs.jsonl.gz": "1b72d854c9534ef211b701090e241bf546555e5dc53fa3d7c565a565f87cada4",
+    "review/cases.tsv": "e0d4c00d668547b7e1d3a4615b987b6c499f952c2982b31a309fd31a3e3c7460"
+  }
+}

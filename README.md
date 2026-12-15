@@ -22,6 +22,10 @@ The project is intended for researchers who want to assess a public sequencing d
 RNASeq Scout does not replace domain expertise or downstream RNA-seq analysis pipelines. Its purpose is to provide an evidence-based starting point for understanding a dataset.
 
 
+## Benchmark results
+
+The [expanded benchmark](benchmark/expanded_evaluation/README.md) separates 9,823 additional projects from the 6,050-project development archive. Scout agreed with 3,254/3,396 assessable new compatibility labels, versus 2,783/3,396 for a three-field rule. For the separate suitability question, Scout identified 11/25 SRA-only positive cases. These are provisional metadata comparisons. Independent human review is pending.
+
 ## Architecture
 
 RNASeq Scout follows a layered inspection pipeline:

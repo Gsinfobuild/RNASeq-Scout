@@ -1,0 +1,157 @@
+cohort	endpoint	subset	method	n	match	percent	low95	high95	abstain_or_blank	failed	comparator	comparator_match	wins	losses	delta_pp	paired_p
+additional	compatibility	all	sra	3396	3254	95.82	95.09	96.44	31	0	structured	2783	471	0	13.87	3.2802e-142
+additional	compatibility	compatible	sra	1585	1567	98.86	98.21	99.28	1	0	structured	1547	20	0	1.26	1.9073e-06
+additional	compatibility	incompatible	sra	1811	1687	93.15	91.9	94.23	30	0	structured	1236	451	0	24.9	3.4396e-136
+additional	compatibility	family:bulk	sra	1585	1567	98.86	98.21	99.28	1	0	structured	1547	20	0	1.26	1.9073e-06
+additional	compatibility	family:long_read	sra	8	7	87.5	52.91	97.76	0	0	structured	1	6	0	75.0	0.03125
+additional	compatibility	family:ribosome	sra	217	188	86.64	81.47	90.53	13	0	structured	24	164	0	75.58	8.5528e-50
+additional	compatibility	family:rna_ip	sra	488	461	94.47	92.07	96.17	4	0	structured	432	29	0	5.94	3.7253e-09
+additional	compatibility	family:single_cell	sra	297	276	92.93	89.43	95.33	5	0	structured	120	156	0	52.53	2.1895e-47
+additional	compatibility	family:single_nucleus	sra	59	59	100.0	93.89	100	0	0	structured	58	1	0	1.69	1.0
+additional	compatibility	family:small_rna	sra	677	640	94.53	92.56	96.01	8	0	structured	552	88	0	13.0	6.4623e-27
+additional	compatibility	family:targeted	sra	65	56	86.15	75.73	92.54	0	0	structured	49	7	0	10.77	0.015625
+additional	compatibility	evidence:indexed methods	sra	2065	1932	93.56	92.42	94.54	31	0	structured	1677	255	0	12.35	3.4545e-77
+additional	compatibility	evidence:indexed title	sra	1331	1322	99.32	98.72	99.64	0	0	structured	1106	216	0	16.23	1.8991e-65
+additional	compatibility	broad_structured_RNA	sra	1965	1851	94.2	93.08	95.15	15	0	structured	1547	304	0	15.47	6.1364e-92
+additional	broad_modality	all	sra	3396	3248	95.64	94.9	96.28	31	0	structured	2777	472	1	13.87	3.8871e-140
+additional	broad_modality	compatible	sra	1585	1567	98.86	98.21	99.28	1	0	structured	1547	20	0	1.26	1.9073e-06
+additional	broad_modality	incompatible	sra	1811	1681	92.82	91.54	93.92	30	0	structured	1230	452	1	24.9	3.9039e-134
+additional	broad_modality	family:bulk	sra	1585	1567	98.86	98.21	99.28	1	0	structured	1547	20	0	1.26	1.9073e-06
+additional	broad_modality	family:long_read	sra	8	7	87.5	52.91	97.76	0	0	structured	1	6	0	75.0	0.03125
+additional	broad_modality	family:ribosome	sra	217	187	86.18	80.95	90.14	13	0	structured	22	165	0	76.04	4.2764e-50
+additional	broad_modality	family:rna_ip	sra	488	460	94.26	91.83	96.0	4	0	structured	431	29	0	5.94	3.7253e-09
+additional	broad_modality	family:single_cell	sra	297	276	92.93	89.43	95.33	5	0	structured	120	156	0	52.53	2.1895e-47
+additional	broad_modality	family:single_nucleus	sra	59	58	98.31	91.0	99.7	0	0	structured	58	1	1	0.0	1.0
+additional	broad_modality	family:small_rna	sra	677	639	94.39	92.39	95.88	8	0	structured	551	88	0	13.0	6.4623e-27
+additional	broad_modality	family:targeted	sra	65	54	83.08	72.18	90.28	0	0	structured	47	7	0	10.77	0.015625
+additional	broad_modality	evidence:indexed methods	sra	2065	1927	93.32	92.16	94.32	31	0	structured	1672	255	0	12.35	3.4545e-77
+additional	broad_modality	evidence:indexed title	sra	1331	1321	99.25	98.62	99.59	0	0	structured	1105	217	1	16.23	1.0398e-63
+additional	broad_modality	broad_structured_RNA	sra	1965	1851	94.2	93.08	95.15	15	0	structured	1547	304	0	15.47	6.1364e-92
+additional	suitability	all	sra	1585	1544	97.41	96.51	98.09	1	0	always_potentially_suitable	1559	2	17	-0.95	0.00072861
+additional	suitability	suitable	sra	25	1	4.0	0.71	19.54	0	0	always_potentially_suitable	0	1	0	4.0	1.0
+additional	suitability	potentially_suitable	sra	1559	1542	98.91	98.26	99.32	1	0	always_potentially_suitable	1559	0	17	-1.09	1.5259e-05
+additional	suitability	insufficient_information	sra	1	1	100.0	20.65	100.0	0	0	always_potentially_suitable	0	1	0	100.0	1.0
+additional	suitable_precision	predicted_suitable_within_ref_bulk	sra	1	1	100.0	20.65	100.0	0	0						
+archive	compatibility	all	sra	4097	3961	96.68	96.09	97.19	34	0	structured	3564	402	5	9.69	5.563e-112
+archive	compatibility	compatible	sra	3282	3279	99.91	99.73	99.97	1	0	structured	3282	0	3	-0.09	0.25
+archive	compatibility	incompatible	sra	815	682	83.68	80.99	86.06	33	0	structured	282	402	2	49.08	3.9603e-117
+archive	compatibility	family:bulk	sra	3282	3279	99.91	99.73	99.97	1	0	structured	3282	0	3	-0.09	0.25
+archive	compatibility	family:long_read	sra	78	76	97.44	91.12	99.29	0	0	structured	4	72	0	92.31	4.2352e-22
+archive	compatibility	family:ribosome	sra	135	96	71.11	62.97	78.09	14	0	structured	8	88	0	65.19	6.4623e-27
+archive	compatibility	family:rna_ip	sra	151	108	71.52	63.86	78.12	6	0	structured	74	35	1	22.52	1.0768e-09
+archive	compatibility	family:single_cell	sra	80	68	85.0	75.59	91.21	3	0	structured	6	62	0	77.5	4.3368e-19
+archive	compatibility	family:single_nucleus	sra	99	93	93.94	87.4	97.19	5	0	structured	51	43	1	42.42	5.1159e-12
+archive	compatibility	family:small_rna	sra	135	112	82.96	75.73	88.37	5	0	structured	73	39	0	28.89	3.638e-12
+archive	compatibility	family:targeted	sra	137	129	94.16	88.9	97.01	0	0	structured	66	63	0	45.99	2.1684e-19
+archive	compatibility	evidence:indexed methods	sra	3323	3198	96.24	95.54	96.83	28	0	structured	3016	185	3	5.48	5.6464e-51
+archive	compatibility	evidence:indexed title	sra	774	763	98.58	97.47	99.2	6	0	structured	548	217	2	27.78	5.7189e-62
+archive	compatibility	broad_structured_RNA	sra	3737	3604	96.44	95.8	96.99	31	0	structured	3284	323	3	8.56	8.4484e-92
+archive	broad_modality	all	sra	4097	3942	96.22	95.59	96.76	34	0	structured	3545	402	5	9.69	5.563e-112
+archive	broad_modality	compatible	sra	3282	3279	99.91	99.73	99.97	1	0	structured	3282	0	3	-0.09	0.25
+archive	broad_modality	incompatible	sra	815	663	81.35	78.53	83.87	33	0	structured	263	402	2	49.08	3.9603e-117
+archive	broad_modality	family:bulk	sra	3282	3279	99.91	99.73	99.97	1	0	structured	3282	0	3	-0.09	0.25
+archive	broad_modality	family:long_read	sra	78	75	96.15	89.29	98.68	0	0	structured	1	74	0	94.87	1.0588e-22
+archive	broad_modality	family:ribosome	sra	135	94	69.63	61.42	76.75	14	0	structured	6	88	0	65.19	6.4623e-27
+archive	broad_modality	family:rna_ip	sra	151	108	71.52	63.86	78.12	6	0	structured	74	35	1	22.52	1.0768e-09
+archive	broad_modality	family:single_cell	sra	80	68	85.0	75.59	91.21	3	0	structured	6	62	0	77.5	4.3368e-19
+archive	broad_modality	family:single_nucleus	sra	99	92	92.93	86.12	96.53	5	0	structured	50	43	1	42.42	5.1159e-12
+archive	broad_modality	family:small_rna	sra	135	111	82.22	74.91	87.75	5	0	structured	73	38	0	28.15	7.276e-12
+archive	broad_modality	family:targeted	sra	137	115	83.94	76.88	89.15	0	0	structured	53	62	0	45.26	4.3368e-19
+archive	broad_modality	evidence:indexed methods	sra	3323	3196	96.18	95.47	96.78	28	0	structured	3015	184	3	5.45	1.1114e-50
+archive	broad_modality	evidence:indexed title	sra	774	746	96.38	94.82	97.49	6	0	structured	530	218	2	27.91	2.8856e-62
+archive	broad_modality	broad_structured_RNA	sra	3737	3603	96.41	95.77	96.96	31	0	structured	3283	323	3	8.56	8.4484e-92
+archive	suitability	all	sra	3282	2979	90.77	89.73	91.71	1	0	always_potentially_suitable	2956	26	3	0.7	1.5236e-05
+archive	suitability	suitable	sra	326	26	7.98	5.5	11.43	0	0	always_potentially_suitable	0	26	0	7.98	2.9802e-08
+archive	suitability	potentially_suitable	sra	2956	2953	99.9	99.7	99.97	1	0	always_potentially_suitable	2956	0	3	-0.1	0.25
+archive	suitability	insufficient_information	sra	0	0				0	0	always_potentially_suitable					
+archive	suitable_precision	predicted_suitable_within_ref_bulk	sra	26	26	100.0	87.13	100	0	0						
+archive	compatibility	all	linked	4097	3964	96.75	96.17	97.25	29	0	structured	3564	405	5	9.76	7.2145e-113
+archive	compatibility	compatible	linked	3282	3279	99.91	99.73	99.97	1	0	structured	3282	0	3	-0.09	0.25
+archive	compatibility	incompatible	linked	815	685	84.05	81.38	86.4	28	0	structured	282	405	2	49.45	5.024e-118
+archive	compatibility	family:bulk	linked	3282	3279	99.91	99.73	99.97	1	0	structured	3282	0	3	-0.09	0.25
+archive	compatibility	family:long_read	linked	78	76	97.44	91.12	99.29	0	0	structured	4	72	0	92.31	4.2352e-22
+archive	compatibility	family:ribosome	linked	135	98	72.59	64.52	79.41	11	0	structured	8	90	0	66.67	1.6156e-27
+archive	compatibility	family:rna_ip	linked	151	108	71.52	63.86	78.12	6	0	structured	74	35	1	22.52	1.0768e-09
+archive	compatibility	family:single_cell	linked	80	69	86.25	77.03	92.15	3	0	structured	6	63	0	78.75	2.1684e-19
+archive	compatibility	family:single_nucleus	linked	99	94	94.95	88.72	97.82	3	0	structured	51	44	1	43.43	2.6148e-12
+archive	compatibility	family:small_rna	linked	135	111	82.22	74.91	87.75	5	0	structured	73	38	0	28.15	7.276e-12
+archive	compatibility	family:targeted	linked	137	129	94.16	88.9	97.01	0	0	structured	66	63	0	45.99	2.1684e-19
+archive	compatibility	evidence:indexed methods	linked	3323	3200	96.3	95.6	96.89	23	0	structured	3016	187	3	5.54	1.4571e-51
+archive	compatibility	evidence:indexed title	linked	774	764	98.71	97.64	99.3	6	0	structured	548	218	2	27.91	2.8856e-62
+archive	compatibility	broad_structured_RNA	linked	3737	3606	96.49	95.86	97.04	27	0	structured	3284	325	3	8.62	2.1512e-92
+archive	broad_modality	all	linked	4097	3945	96.29	95.67	96.83	29	0	structured	3545	405	5	9.76	7.2145e-113
+archive	broad_modality	compatible	linked	3282	3279	99.91	99.73	99.97	1	0	structured	3282	0	3	-0.09	0.25
+archive	broad_modality	incompatible	linked	815	666	81.72	78.92	84.22	28	0	structured	263	405	2	49.45	5.024e-118
+archive	broad_modality	family:bulk	linked	3282	3279	99.91	99.73	99.97	1	0	structured	3282	0	3	-0.09	0.25
+archive	broad_modality	family:long_read	linked	78	75	96.15	89.29	98.68	0	0	structured	1	74	0	94.87	1.0588e-22
+archive	broad_modality	family:ribosome	linked	135	96	71.11	62.97	78.09	11	0	structured	6	90	0	66.67	1.6156e-27
+archive	broad_modality	family:rna_ip	linked	151	108	71.52	63.86	78.12	6	0	structured	74	35	1	22.52	1.0768e-09
+archive	broad_modality	family:single_cell	linked	80	69	86.25	77.03	92.15	3	0	structured	6	63	0	78.75	2.1684e-19
+archive	broad_modality	family:single_nucleus	linked	99	93	93.94	87.4	97.19	3	0	structured	50	44	1	43.43	2.6148e-12
+archive	broad_modality	family:small_rna	linked	135	110	81.48	74.09	87.13	5	0	structured	73	37	0	27.41	1.4552e-11
+archive	broad_modality	family:targeted	linked	137	115	83.94	76.88	89.15	0	0	structured	53	62	0	45.26	4.3368e-19
+archive	broad_modality	evidence:indexed methods	linked	3323	3198	96.24	95.54	96.83	23	0	structured	3015	186	3	5.51	2.8685e-51
+archive	broad_modality	evidence:indexed title	linked	774	747	96.51	94.97	97.59	6	0	structured	530	219	2	28.04	1.4559e-62
+archive	broad_modality	broad_structured_RNA	linked	3737	3605	96.47	95.83	97.01	27	0	structured	3283	325	3	8.62	2.1512e-92
+archive	suitability	all	linked	3282	3090	94.15	93.29	94.9	1	0	always_potentially_suitable	2956	142	8	4.08	7.8e-33
+archive	suitability	suitable	linked	326	142	43.56	38.28	48.98	0	0	always_potentially_suitable	0	142	0	43.56	3.5873e-43
+archive	suitability	potentially_suitable	linked	2956	2948	99.73	99.47	99.86	1	0	always_potentially_suitable	2956	0	8	-0.27	0.0078125
+archive	suitability	insufficient_information	linked	0	0				0	0	always_potentially_suitable					
+archive	suitable_precision	predicted_suitable_within_ref_bulk	linked	147	142	96.6	92.29	98.54	0	0						
+archive	context_effect	all	linked	3282	3090	94.15	93.29	94.9	1	0	sra	2979	116	5	3.38	1.5617e-28
+archive	context_effect	suitable	linked	326	142	43.56	38.28	48.98	0	0	sra	26	116	0	35.58	2.4074e-35
+archive	context_effect	potentially_suitable	linked	2956	2948	99.73	99.47	99.86	1	0	sra	2953	0	5	-0.17	0.0625
+archive	design_against_geo	condition	sra	132	131	99.24	95.83	99.87	1	0						
+archive	design_against_geo_same_explicit_label	condition	sra	131	131	100.0	97.15	100	0	0						
+archive	design_against_geo_different_explicit_label	condition	sra	0	0				0	0						
+archive	design_against_geo_no_explicit_label	condition	sra	1	0	0.0	0	79.35	1	0						
+archive	design_against_geo	control	sra	99	95	95.96	90.07	98.42	4	0						
+archive	design_against_geo_same_explicit_label	control	sra	98	95	96.94	91.38	98.95	3	0						
+archive	design_against_geo_different_explicit_label	control	sra	0	0				0	0						
+archive	design_against_geo_no_explicit_label	control	sra	1	0	0.0	0	79.35	1	0						
+archive	design_against_geo	treatment	sra	1401	1340	95.65	94.45	96.6	61	0						
+archive	design_against_geo_same_explicit_label	treatment	sra	1394	1340	96.13	94.98	97.02	54	0						
+archive	design_against_geo_different_explicit_label	treatment	sra	0	0				0	0						
+archive	design_against_geo_no_explicit_label	treatment	sra	7	0	0.0	0	35.43	7	0						
+archive	design_against_geo	time_point	sra	316	316	100.0	98.8	100	0	0						
+archive	design_against_geo_same_explicit_label	time_point	sra	316	316	100.0	98.8	100	0	0						
+archive	design_against_geo_different_explicit_label	time_point	sra	0	0				0	0						
+archive	design_against_geo_no_explicit_label	time_point	sra	0	0				0	0						
+archive	design_against_geo	replicate_status	sra	95	95	100.0	96.11	100.0	0	0						
+archive	design_against_geo_same_explicit_label	replicate_status	sra	95	95	100.0	96.11	100.0	0	0						
+archive	design_against_geo_different_explicit_label	replicate_status	sra	0	0				0	0						
+archive	design_against_geo_no_explicit_label	replicate_status	sra	0	0				0	0						
+archive	design_against_geo	all_available_on_project	sra	1802	1736	96.34	95.37	97.11	0	0						
+archive	design_against_geo	at_least_two_fields	sra	228	220	96.49	93.23	98.21	0	0						
+archive	design_against_sra	condition	gsm	131	131	100.0	97.15	100	0	0						
+archive	design_against_sra_same_explicit_label	condition	gsm	131	131	100.0	97.15	100	0	0						
+archive	design_against_sra_different_explicit_label	condition	gsm	0	0				0	0						
+archive	design_against_sra_no_explicit_label	condition	gsm	0	0				0	0						
+archive	design_against_sra	control	gsm	98	95	96.94	91.38	98.95	3	0						
+archive	design_against_sra_same_explicit_label	control	gsm	98	95	96.94	91.38	98.95	3	0						
+archive	design_against_sra_different_explicit_label	control	gsm	0	0				0	0						
+archive	design_against_sra_no_explicit_label	control	gsm	0	0				0	0						
+archive	design_against_sra	treatment	gsm	1395	1340	96.06	94.9	96.96	55	0						
+archive	design_against_sra_same_explicit_label	treatment	gsm	1394	1340	96.13	94.98	97.02	54	0						
+archive	design_against_sra_different_explicit_label	treatment	gsm	0	0				0	0						
+archive	design_against_sra_no_explicit_label	treatment	gsm	1	0	0.0	0	79.35	1	0						
+archive	design_against_sra	time_point	gsm	316	316	100.0	98.8	100	0	0						
+archive	design_against_sra_same_explicit_label	time_point	gsm	316	316	100.0	98.8	100	0	0						
+archive	design_against_sra_different_explicit_label	time_point	gsm	0	0				0	0						
+archive	design_against_sra_no_explicit_label	time_point	gsm	0	0				0	0						
+archive	design_against_sra	replicate_status	gsm	95	95	100.0	96.11	100.0	0	0						
+archive	design_against_sra_same_explicit_label	replicate_status	gsm	95	95	100.0	96.11	100.0	0	0						
+archive	design_against_sra_different_explicit_label	replicate_status	gsm	0	0				0	0						
+archive	design_against_sra_no_explicit_label	replicate_status	gsm	0	0				0	0						
+archive	design_against_sra	all_available_on_project	gsm	1794	1736	96.77	95.84	97.49	0	0						
+archive	design_against_sra	at_least_two_fields	gsm	228	220	96.49	93.23	98.21	0	0						
+archive	direct_attribute_recovery	condition	sra	140	140	100.0	97.33	100	0	0						
+archive	direct_attribute_recovery	control	sra	114	109	95.61	90.14	98.11	5	0						
+archive	direct_attribute_recovery	treatment	sra	1708	1644	96.25	95.24	97.05	64	0						
+archive	direct_attribute_recovery	time_point	sra	334	334	100.0	98.86	100	0	0						
+archive	direct_attribute_recovery	replicate_status	sra	227	227	100.0	98.34	100	0	0						
+additional	direct_attribute_recovery	condition	sra	164	164	100.0	97.71	100	0	0						
+additional	direct_attribute_recovery	control	sra	101	94	93.07	86.38	96.6	7	0						
+additional	direct_attribute_recovery	treatment	sra	2132	2041	95.73	94.79	96.51	91	0						
+additional	direct_attribute_recovery	time_point	sra	350	349	99.71	98.4	99.95	1	0						
+additional	direct_attribute_recovery	replicate_status	sra	418	418	100.0	99.09	100	0	0						

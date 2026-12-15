@@ -2,6 +2,21 @@
 
 Scores are shown as matches over the scored denominator, except where the table calls them completion, coverage or output counts. The panels use different references and overlap in some places. The 6,050-project replay includes the original 1,210 projects. Independent human adjudication remains pending.
 
+## Project-disjoint expansion and evidence recovery
+
+The [expanded evaluation](expanded_evaluation/README.md) screens 15,873 BioProjects across two cohorts. This includes the historical 6,050, of which 4,097 had provisional compatibility labels. The other 9,823 projects were selected without classifier predictions. Five had conflicting or missing IDs and 6,422 more lacked a clear label. All scores below use provisional references.
+
+| Question | Scout | Comparator |
+| --- | ---: | ---: |
+| Compatibility across assessable additional projects | 3,254/3,396 | 2,783/3,396 structured |
+| Incompatible near neighbors among additional projects | 1,687/1,811 | 1,236/1,811 structured |
+| Additional provisional bulk controls | 1,567/1,585 | 1,547/1,585 structured |
+| Positive suitability recall on new SRA-only data | 11/25 | 1/25 before fix |
+| Positive suitability recall on archive with GEO available | 160/326 | 142/326 before fix |
+| All available design labels after masking BioSample attributes in the archive | 1,736/1,794 with GEO | 69/1,794 without GEO |
+
+The compatibility classifier remained unchanged. Suitability and recovery are development comparisons. The archive, paired subsets and historical panels overlap. Do not sum their denominators.
+
 ## Expanded near-neighbor development benchmark
 
 The [500-project comparison](near_neighbor_500/README.md) preserves the 112 assessable cases below and adds 388 projects from the archived collection. The revised Scout agreed with 453/500 (90.6%) provisional bulk-compatibility labels, compared with 369/500 for Scout at `858bc05` and 205/500 for the structured-field rule. The revised tool matched 444/491 incompatible labels and 9/9 compatible labels. All three methods matched 100/100 separate bulk controls.

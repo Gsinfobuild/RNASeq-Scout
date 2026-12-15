@@ -1,0 +1,109 @@
+{
+  "cohorts": {
+    "additional": {
+      "projects": 9823,
+      "identity_verified": 9818,
+      "quarantined": 5,
+      "compatibility": {
+        "unresolved": 6422,
+        "compatible": 1585,
+        "incompatible": 1811
+      },
+      "suitability": {
+        "potentially_suitable": 1559,
+        "suitable": 25,
+        "insufficient_information": 1
+      },
+      "sra_status": {
+        "ok": 9818
+      },
+      "geo_pairs": 0,
+      "family": {
+        "unresolved": 6422,
+        "bulk": 1585,
+        "small_rna": 677,
+        "ribosome": 217,
+        "rna_ip": 488,
+        "single_nucleus": 59,
+        "single_cell": 297,
+        "targeted": 65,
+        "long_read": 8
+      },
+      "unresolved_reasons": {
+        "insufficient accession evidence": 5093,
+        "study context ambiguous": 489,
+        "alternative workflow": 478,
+        "mixed or comparator": 332,
+        "potential shared protocol": 18,
+        "possible negation": 12
+      }
+    },
+    "archive": {
+      "projects": 6050,
+      "identity_verified": 6050,
+      "quarantined": 0,
+      "compatibility": {
+        "compatible": 3282,
+        "incompatible": 815,
+        "unresolved": 1953
+      },
+      "suitability": {
+        "potentially_suitable": 2956,
+        "suitable": 326
+      },
+      "sra_status": {
+        "ok": 6050
+      },
+      "geo_pairs": 4402,
+      "family": {
+        "bulk": 3282,
+        "targeted": 137,
+        "unresolved": 1953,
+        "ribosome": 135,
+        "single_nucleus": 99,
+        "single_cell": 80,
+        "small_rna": 135,
+        "long_read": 78,
+        "rna_ip": 151
+      },
+      "unresolved_reasons": {
+        "insufficient accession evidence": 1505,
+        "alternative workflow": 230,
+        "study context ambiguous": 94,
+        "mixed or comparator": 105,
+        "potential shared protocol": 19
+      },
+      "gsm_status": {
+        "ok": 4402,
+        "unavailable": 1648
+      },
+      "linked_status": {
+        "ok": 6050
+      },
+      "paired_sra_field_counts": {
+        "0": 2608,
+        "1": 1566,
+        "2": 216,
+        "3": 11,
+        "4": 1
+      },
+      "paired_geo_field_counts": {
+        "0": 2600,
+        "1": 1574,
+        "2": 216,
+        "3": 11,
+        "4": 1
+      }
+    }
+  },
+  "independent_human_review": "pending",
+  "distinct_projects": 15873,
+  "scout_sha256": "6082f2f87dc3e0569e9e3b82418551a6b9031d89f1215765c239e80ec08ff1e4",
+  "score_code": "0065ad3e888ad81dbaf3b02883f6ad6a79e4f0c67cde648cd924ffcd0ee3e3f0",
+  "tables": {
+    "comparison.tsv": "bf8ee8e3393ab10092a41cf9f1aca43eb09835431e5e659b273976d231fabdc7",
+    "scores.tsv": "7c112e0b0346f884e935616c9e6a0b931927fd6c8a96bb11345abb7b70bb1f40",
+    "confusion.tsv": "2972f0bbcf4ae81fcc5115011dfae84acb536a56393c5f7279f67bc860d58e8b",
+    "identity_audit.tsv": "e4a9e108a103221e24ea3dbda4554dfdf20658f778608ebf7d57421fc0d45fc9"
+  }
+}

@@ -1,0 +1,8 @@
+cohort	endpoint	subset	method	n	match	percent	low95	high95	abstain_or_blank	failed	comparator	comparator_match	wins	losses	delta_pp	paired_p
+archive	masked_design	condition	linked	131	131	100.0	97.15	100	0	0	sra	0	131	0	100.0	7.3468e-40
+archive	masked_design	control	linked	98	95	96.94	91.38	98.95	3	0	sra	40	55	0	56.12	5.5511e-17
+archive	masked_design	treatment	linked	1395	1340	96.06	94.9	96.96	55	0	sra	0	1340	0	96.06	<1e-300
+archive	masked_design	time_point	linked	316	316	100.0	98.8	100	0	0	sra	58	258	0	81.65	4.3181e-78
+archive	masked_design	replicate_status	linked	95	95	100.0	96.11	100.0	0	0	sra	40	55	0	57.89	5.5511e-17
+archive	masked_design	all_available_on_project	linked	1794	1736	96.77	95.84	97.49	50	0	sra	69	1667	0	92.92	<1e-300
+archive	masked_design	at_least_two_fields	linked	228	220	96.49	93.23	98.21	0	0	sra	3	217	0	95.18	9.4956e-66

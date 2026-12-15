@@ -1,0 +1,10 @@
+{
+  "n": 9823,
+  "freeze_sha256": "363aa7e5646e6a3b65e3eb6d8815799a77bd88526560e33a47a8a609f97a20cb",
+  "package_sha256": "7f17a67ff3593a0b0a634358c2b85c6550b9418731b567eec07102326a0a1e98",
+  "driver_sha256": "acedcfee9f43485ca1a888e3c2f8f4f841eaf3fc8f65114f17bd70c0ffed7758",
+  "summary_sha256": "726c04b9ad1524dfcdbe75cd351fb22d11a0e775d04d4cc1cd720ec6685ca9d3",
+  "geo_sha256": null,
+  "predictions_sha256": "dd1a2d9068f282b81bee82249a2b4a7e7e13d63d8e035a739a17836c1c010dad",
+  "errors": 0
+}
