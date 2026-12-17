@@ -487,7 +487,12 @@ _COUNT_WORDS = {
 }
 _COUNT = r"(?:[1-9]\d*|" + "|".join(_COUNT_WORDS) + r")"
 _BIOLOGICAL_UNITS = r"(?:independent\s+)?biological\s+(?:replicates|samples)"
-_GROUP = r"(?:experimental\s+|treatment\s+)?(?:groups?|conditions?|time[ -]*points?|genotypes?|treatments?|doses?)"
+_GROUP = (
+    r"(?:experimental\s+|treatment\s+|different\s+|type\s+of\s+)?"
+    r"(?:groups?|conditions?|time[ -]*points?|mutant[- ]?time[ -]*points?|"
+    r"genotypes?|treatments?|doses?|cell\s+types?|strains?|sex(?:es)?|tissues?|"
+    r"(?:[\w/ -]{1,40}\s+)?combinations?)"
+)
 _QUALIFIED_REPLICATION = (
     r"\b(?:if|at most|up to|fewer than|only one|planned|pooled into|"
     r"technical replicates only|single biological replicate|not|never|without|no|would|will|could|proposed|expected|targeted|intended|pooled together|combined into)\b"
@@ -499,7 +504,10 @@ def _replication_is_documented(sentence):
     if re.search(_QUALIFIED_REPLICATION, sentence, re.I):
         return False
     replicate = rf"\b(?:n\s*=\s*)?(?P<count>{_COUNT})(?:\s*[-–]\s*{_COUNT})?\s+{_BIOLOGICAL_UNITS}\b"
-    group_scope = rf"\b(?:per|(?:for|in|from|of)\s+(?:each|every))\s+{_GROUP}\b"
+    group_scope = (
+        rf"\b(?:per|(?:(?:for|in|from|of)\s+)?(?:each|every)(?:\s+of\s+(?:the\s+)?{_COUNT})?|"
+        rf"of\s+{_COUNT}(?:\s+different)?)\s+{_GROUP}\b"
+    )
     reported = list(re.finditer(replicate, sentence, re.I))
     # A single stated unit in another arm precludes a per-group call.
     if re.search(r"\b(?:one|1)\s+(?:independent\s+)?biological\s+(?:replicate|sample)\b", sentence, re.I):
