@@ -40,13 +40,13 @@ class Resolution:
 # "TCR expression" and "rRNA depletion" are intentionally insufficient.
 _SIGNATURES = {
     NUCLEUS: r"sn[- ]?RNA[- ]?seq\w*|single[- ]nucle(?:us|i)[- ](?:RNA[- ]?seq\w*|transcriptom\w*|capture|librar(?:y|ies)|were isolated[^.;]{0,95}(?:ICELL8|Chromium|10x))",
-    CELL: r"sc[- ]?RNA[- ]?seq\w*|single[- ]cell[- ](?:RNA[- ]?seq\w*|transcriptom\w*|gene expression|RNA (?:was processed|librar(?:y|ies)))|Microwell[- ]?seq|CITE[- ]?seq",
-    RIBO: r"ribo[- ]?seq\w*|ribosom(?:e|al)[- ](?:profiling|(?:protected[- ])?(?:RNA[- ])?footprint\w*|protected[- ](?:mRNA|(?:RNA[- ])?fragments?))",
-    SMALL: r"(?:small[- ]?RNA|sRNA|miRNA|microRNA|piRNA|siRNA)[- ]?(?:seq(?:uencing)?|(?:sample )?(?:librar(?:y|ies)|prep(?:aration)? kit)|profiling)",
-    IP: r"(?:[a-z]{0,6}CLIP|(?:Me|Ch)?RIP|m6A)[- ]?seq(?:uencing)?|RNA immunoprecipitation sequencing|(?:iCLIP|eCLIP|PAR[- ]CLIP|HITS[- ]CLIP)",
-    TARGET: r"TempO[- ]?Seq|(?:Ion )?AmpliSeq(?:[™®]|\(TM\))? (?:for Illumina[®™]? )?(?:Transcriptome|RNA)|cDNA (?:is|was) amplified using (?:the )?Ion AmpliSeq|targeted (?:RNA|transcriptome)[- ](?:seq\w*|panel|capture|profiling)|NanoString nCounter",
-    REPERTOIRE: r"(?:TCR|BCR)[- ]?seq\w*|V\s*\(?D\)?\s*J[- ](?:enrichment|sequencing|reagent|library)|immune repertoire sequencing",
-    LONG: r"Iso[- ]?Seq|direct RNA seq\w*|long[- ]read (?:RNA|cDNA)(?: seq\w*)?|SMRTbell",
+    CELL: r"sc[- ]?RNA[- ]?seq\w*|single[- ]cell[- ](?:RNA[- ]?seq\w*|transcriptom\w*|gene expression|barcoding and sequencing|RNA (?:was processed|librar(?:y|ies)|counting))|Microwell[- ]?seq|CITE[- ]?seq|Patch[- ]?seq|SCRB[- ]?Seq|10[xX]\s+3['’]\s+single[- ]cell",
+    RIBO: r"ribo[- ]?seq\w*|ribosom(?:e|al)[- ](?:profill?ing|(?:protected[- ])?(?:RNA[- ])?footprint\w*|protected[- ](?:mRNA|(?:RNA[- ])?fragments?))|ARTseq(?:[™®]|\(TM\))?\s+Ribosome Profiling Kit",
+    SMALL: r"(?:small[- ]?RNA|sRNA|miRNA|microRNA|piRNA|siRNA)[- ]?(?:seq(?:uencing)?|(?:sample )?(?:librar(?:y|ies)|prep(?:aration)?(?:\s+(?:kit|set))?)|profil(?:ing|e)|protocol|(?:PCR\s+)?primers)",
+    IP: r"(?:[a-z]{0,6}CLIP|(?:Me|Ch|ds)?RIP|m6A)[- ]?seq(?:uencing)?|RNA immunoprecipitation sequencing|(?:iCLIP|eCLIP|PAR[- ]CLIP|HITS[- ]CLIP)|immunoprecipitation of (?:biotinylated )?RNAs?|immunoprecipitated RNA",
+    TARGET: r"TempO[- ]?Seq|(?:Ion )?AmpliSeq(?:[™®]|\(TM\))? (?:for Illumina[®™]? )?(?:Transcriptome|RNA)|cDNA (?:is|was) amplified using (?:the )?Ion AmpliSeq|targeted (?:RNA|transcriptome)[- ](?:seq\w*|panel|capture|profiling)|NanoString\s+(?:nCounter|GeoMx)|GeoMx(?:[®™])?[- ](?:DSP|seq\s+code)",
+    REPERTOIRE: r"(?:TCR|BCR)[- ]?seq\w*|V\s*\(?D\)?\s*J[- ](?:enrichment|sequencing|reagent|library|kit)|GEX\s*\+\s*VDJ|immune repertoire sequencing",
+    LONG: r"Iso[- ]?Seq|direct RNA seq\w*|long[- ]read (?:RNA|cDNA)(?: seq\w*)?|SMRTbell|Oxford Nanopore(?:\s+Technologies)?(?:\s*\(ONT\))?\s+full[- ]length\s+cDNA\s+sequencing",
 }
 _PATTERNS = {label: re.compile(r"\b(?:" + pattern + r")\b", re.I) for label, pattern in _SIGNATURES.items()}
 _SKIP = re.compile(
