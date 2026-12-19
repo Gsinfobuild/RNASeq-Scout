@@ -78,14 +78,18 @@ def introduction(st):
         '<div class="sc-brand">RNASeq Scout</div>'
         '<span class="sc-ver">v1.3</span>'
         '</div>'
-        '<div class="sc-sub">Can I use this SRA or GEO dataset for bulk RNA-seq?</div>'
+        '<div class="sc-sub">Evidence-Aware Pre-Analysis Screening of Public SRA and GEO Datasets</div>'
         '<p class="sc-lead">'
-        'Before downloading reads, check what was sequenced, which samples belong together '
-        'and whether the study supports your comparison. '
-        '<strong>Inspect</strong> one accession, <strong>Compare</strong> up to 50 candidates '
-        'or <strong>Discover</strong> public SRA experiments—then export a PDF, JSON, or draft sample sheet.'
+        'Evaluate sequencing modality, experimental design, and biological replication '
+        '<strong>before downloading raw reads</strong>. RNASeq Scout integrates SRA, BioSample, '
+        'and GEO metadata into a single auditable report—separating conventional bulk RNA-seq '
+        'from specialized assays and flagging missing or conflicting records.'
         '</p>'
-        '<div class="sc-note">Scout screens repository metadata. Read quality and biological replication still need your review.</div>',
+        '<p class="sc-lead">'
+        '<strong>Inspect</strong> a single accession, <strong>Compare</strong> up to 50 candidates, '
+        'or <strong>Discover</strong> public SRA experiments—with exportable PDF, JSON, and draft sample sheets.'
+        '</p>'
+        '<div class="sc-note">Metadata-only screening; read quality and biological replication require verification prior to downstream analysis.</div>',
         unsafe_allow_html=True,
     )
 
