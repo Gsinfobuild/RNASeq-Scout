@@ -787,6 +787,7 @@ def _detect_time_point(title, protocol=""):
         if match:
             return match.group(1)
 
+    for _, text in texts:
         if re.search(
             r"\btime\s+point\b",
             text,
@@ -1337,12 +1338,21 @@ def _assess_replicates(metadata):
             return "One pooled biological replicate per sample"
 
         patterns = [
-            r"\b(\d+)\s+biological\s+replicates?\b",
-            r"\bthree\s+biological\s+replicates?\b",
-            r"\btwo\s+biological\s+replicates?\b",
-            r"\bfour\s+biological\s+replicates?\b",
-            r"\bfive\s+biological\s+replicates?\b",
+            r"\b(\d+)\s+(?:independent\s+|separate\s+)?biological\s+replicates?\b",
+            r"\b(?:two|three|four|five|six|seven|eight|nine|ten)\s+(?:independent\s+|separate\s+)?biological\s+replicates?\b",
         ]
+
+        number_map = {
+            "two": "2",
+            "three": "3",
+            "four": "4",
+            "five": "5",
+            "six": "6",
+            "seven": "7",
+            "eight": "8",
+            "nine": "9",
+            "ten": "10",
+        }
 
         for pattern in patterns:
 
@@ -1355,13 +1365,6 @@ def _assess_replicates(metadata):
             if match:
 
                 phrase = match.group(0).strip()
-
-                number_map = {
-                    "two": "2",
-                    "three": "3",
-                    "four": "4",
-                    "five": "5",
-                }
 
                 for word, number in number_map.items():
 
@@ -1523,6 +1526,18 @@ def _has_complex_design(metadata):
     return False
 
 
+def _is_replicate_unresolved(replicate_information):
+    """Return True when replicate_information does not establish biological replication."""
+    text = (replicate_information or "").lower()
+    return (
+        not text
+        or "could not be established" in text
+        or "not established" in text
+        or "type unspecified" in text
+        or "one pooled biological replicate" in text
+    )
+
+
 # ==========================================================
 # Design description
 # ==========================================================
@@ -1552,29 +1567,12 @@ def _build_design_description(
     if time_point:
         established.append("time-point information")
 
-    if (
-        replicate_information
-        and "could not be established"
-        not in replicate_information.lower()
-        and "not established"
-        not in replicate_information.lower()
-        and "type unspecified" not in replicate_information.lower()
-        and "one pooled biological replicate" not in replicate_information.lower()
-    ):
+    replicate_established = not _is_replicate_unresolved(replicate_information)
+
+    if replicate_established:
         established.append("replicate information")
 
-    if (
-        condition
-        and control
-        and treatment
-        and replicate_information
-        and "could not be established"
-        not in replicate_information.lower()
-        and "not established"
-        not in replicate_information.lower()
-        and "type unspecified" not in replicate_information.lower()
-        and "one pooled biological replicate" not in replicate_information.lower()
-    ):
+    if condition and control and treatment and replicate_established:
         return (
             "The available metadata explicitly document key elements "
             "of the experimental design, including experimental "
@@ -2042,10 +2040,8 @@ def generate_design_insight(metadata, study_biosample_evidence=None, *, reported
         "partial replicate evidence" in replicate_text
     )
 
-    replicate_structure_unresolved = (
-        "could not be established" in replicate_text
-        or "type unspecified" in replicate_text
-        or "not established" in replicate_text
+    replicate_structure_unresolved = _is_replicate_unresolved(
+        insight.replicate_information
     )
 
     if has_partial_replicate_evidence:
@@ -2129,115 +2125,46 @@ def generate_design_insight(metadata, study_biosample_evidence=None, *, reported
     if time_point:
         established_count += 1
 
-    if (
-        insight.replicate_information
-        and "could not be established"
-        not in insight.replicate_information.lower()
-        and "not established"
-        not in insight.replicate_information.lower()
-        and "type unspecified" not in insight.replicate_information.lower()
-        and "one pooled biological replicate" not in insight.replicate_information.lower()
-    ):
+    replicate_established = not replicate_structure_unresolved
+    if replicate_established:
         established_count += 1
 
-    if protocol:
+    # Rich protocol evidence is not equivalent to a completely
+    # resolved sample-level experimental design. In particular,
+    # unresolved treatment/control relationships should prevent
+    # the strongest confidence label.
+    complete_group_structure = (
+        bool(treatment)
+        and bool(control)
+        and replicate_established
+    )
+    complex_design = _has_complex_design(metadata)
 
-        # Rich protocol evidence is not equivalent to a completely
-        # resolved sample-level experimental design. In particular,
-        # unresolved treatment/control relationships should prevent
-        # the strongest confidence label.
-
-        complete_group_structure = (
-            bool(treatment)
-            and bool(control)
-            and (
-                insight.replicate_information
-                and "could not be established"
-                not in insight.replicate_information.lower()
-                and "not established"
-                not in insight.replicate_information.lower()
-                and "type unspecified" not in insight.replicate_information.lower()
-                and "one pooled biological replicate" not in insight.replicate_information.lower()
-            )
-        )
-
-        complex_design = _has_complex_design(metadata)
-
-        # A multifactorial/sequential protocol can contain strong
-        # evidence while still lacking sample-level group mapping.
-        # Do not call such a design "Well characterized" merely
-        # because several metadata fields were detected.
-        if (
-            established_count >= 4
-            and complete_group_structure
-            and not complex_design
-        ):
-
-            insight.design_confidence = (
-                "Well characterized"
-            )
-
-        elif established_count >= 3:
-
-            insight.design_confidence = (
-                "Substantially characterized"
-            )
-
-        elif established_count >= 2:
-
-            insight.design_confidence = (
-                "Partially characterized"
-            )
-
-        elif (
-            insight.sample_treatment
-            and insight.sample_time_point
-            and "unconfirmed" not in insight.sample_time_context.lower()
-        ):
-
-            # Sample-level annotations support partial evidence only.
-            # They do not establish study-level group assignments.
-            insight.design_confidence = (
-                "Partially characterized"
-            )
-
-        else:
-
-            insight.design_confidence = (
-                "Insufficient information"
-            )
-
+    # A multifactorial/sequential protocol can contain strong
+    # evidence while still lacking sample-level group mapping.
+    # Do not call such a design "Well characterized" merely
+    # because several metadata fields were detected.
+    if (
+        protocol
+        and established_count >= 4
+        and complete_group_structure
+        and not complex_design
+    ):
+        insight.design_confidence = "Well characterized"
+    elif established_count >= 3:
+        insight.design_confidence = "Substantially characterized"
+    elif established_count >= 2:
+        insight.design_confidence = "Partially characterized"
+    elif (
+        insight.sample_treatment
+        and insight.sample_time_point
+        and "unconfirmed" not in insight.sample_time_context.lower()
+    ):
+        # Sample-level annotations support partial evidence only.
+        # They do not establish study-level group assignments.
+        insight.design_confidence = "Partially characterized"
     else:
-
-        if established_count >= 3:
-
-            insight.design_confidence = (
-                "Substantially characterized"
-            )
-
-        elif established_count >= 2:
-
-            insight.design_confidence = (
-                "Partially characterized"
-            )
-
-        elif (
-            insight.sample_treatment
-            and insight.sample_time_point
-            and "unconfirmed" not in insight.sample_time_context.lower()
-        ):
-
-            # Explicit sample-level annotations support partial
-            # evidence, but do not establish study-level assignments.
-            insight.design_confidence = (
-                "Partially characterized"
-            )
-
-        else:
-
-            insight.design_confidence = (
-                "Insufficient information"
-            )
+        insight.design_confidence = "Insufficient information"
 
     # ------------------------------------------------------
     # Description
@@ -2310,14 +2237,7 @@ def generate_design_insight(metadata, study_biosample_evidence=None, *, reported
         unresolved.append("study-level treatment assignment")
     if not time_point:
         unresolved.append("study-level time-point structure")
-    if (
-        not insight.replicate_information
-        or "could not be established"
-        in insight.replicate_information.lower()
-        or "type unspecified" in insight.replicate_information.lower()
-        or "not established"
-        in insight.replicate_information.lower()
-    ):
+    if replicate_structure_unresolved:
         unresolved.append("complete replicate structure")
 
     if unresolved:
