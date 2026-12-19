@@ -25,7 +25,7 @@ It distinguishes:
     Workflow compatibility
     Overall suitability
 
-Version: 1.2
+Version: 1.3
 """
 
 from rnaseq_nav.intelligence.modality_intelligence import CELL_RESOLVED_MODALITIES
@@ -546,21 +546,26 @@ def _replication_is_documented(sentence):
         if roles == {"control", "treatment"}:
             return True
 
-    # High-signal explicit biological replication phrasing without requiring group-scope echo.
-    if re.search(
-        r"\b(?:[2-9]|two|three|four|five|six)\s+(?:independent\s+|separate\s+)?biological\s+replicates?\b",
-        sentence, re.I,
-    ):
-        return True
-    if re.search(r"\bin\s+(?:triplicate|duplicate)\b", sentence, re.I):
-        return True
-    if re.search(
-        r"\btriplicate\s+(?:cultures?|samples?|libraries?|experiments?|batches?)\b",
-        sentence, re.I,
-    ):
-        return True
-
+    # If the sentence states a sample total, let the factorial math check below decide.
     total = re.search(r"(?:\btotal(?:ing|ling)?\s+(?:of\s+)?|=\s*)([1-9]\d*)\s+samples?\b", sentence, re.I)
+
+    # High-signal explicit biological replication phrasing without requiring group-scope echo.
+    # Skip when a total sample count is stated (verified below) or when replication is only
+    # stated vaguely "across groups".
+    if not total and not re.search(r"\bacross\s+(?:the\s+)?groups?\b", sentence, re.I):
+        if re.search(
+            r"\b(?:[2-9]|two|three|four|five|six)\s+(?:independent\s+|separate\s+)?biological\s+replicates?\b",
+            sentence, re.I,
+        ):
+            return True
+        if re.search(r"\bin\s+(?:triplicate|duplicate)\b", sentence, re.I):
+            return True
+        if re.search(
+            r"\btriplicate\s+(?:cultures?|samples?|libraries?|experiments?|batches?)\b",
+            sentence, re.I,
+        ):
+            return True
+
     if not total:
         return False
     factors = [_count(group[1]) for group in re.finditer(
