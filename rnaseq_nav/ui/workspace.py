@@ -76,7 +76,7 @@ def introduction(st):
     st.markdown(
         '<div class="sc-brand-row">'
         '<div class="sc-brand">RNASeq Scout</div>'
-        '<span class="sc-ver">v1.3</span>'
+        '<span class="sc-ver">v1.0</span>'
         '</div>'
         '<div class="sc-sub">Evidence-Aware Pre-Analysis Screening of Public SRA and GEO Datasets</div>'
         '<p class="sc-lead">'
