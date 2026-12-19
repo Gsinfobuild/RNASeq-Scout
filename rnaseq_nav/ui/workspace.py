@@ -41,9 +41,13 @@ STYLE = """
 <style>
 section[data-testid="stSidebar"] {display:block!important;background:#f2f7f8!important}
 section[data-testid="stSidebar"] > div {background:transparent!important}
-.stMain .block-container {max-width:1180px!important;padding-top:4rem!important}
-.sc-brand {font-size:1.85rem;font-weight:750;letter-spacing:-.04em;color:#123150}
-.sc-note {color:#486174;margin:.15rem 0 1rem;line-height:1.55}
+.stMain .block-container {max-width:1180px!important;padding-top:1.75rem!important;padding-bottom:2rem!important}
+.sc-brand-row {display:flex;align-items:center;gap:.6rem;margin-bottom:.15rem}
+.sc-brand {font-size:1.85rem;font-weight:750;letter-spacing:-.04em;color:#123150;line-height:1.15}
+.sc-ver {font-size:.75rem;font-weight:600;color:#08695f;background:#eaf7f3;border:1px solid #b8ded4;border-radius:999px;padding:.1rem .55rem;letter-spacing:.02em}
+.sc-sub {font-size:1.12rem;font-weight:650;color:#1b3a54;margin:.1rem 0 .4rem}
+.sc-lead {color:#2a465c;margin:0 0 .35rem;line-height:1.5;font-size:.96rem}
+.sc-note {color:#5b7487;margin:.2rem 0 .65rem;line-height:1.4;font-size:.82rem}
 .sc-call {border-left:5px solid var(--ink);padding:1.25rem;background:var(--wash);border-radius:6px;margin:.5rem 0 1rem}
 .sc-call b {display:block;font-size:1.45rem;line-height:1.3;color:var(--ink);margin:.25rem 0}
 .sc-call small {letter-spacing:.09em;font-weight:700;color:var(--ink)}
@@ -61,32 +65,33 @@ button[role="tab"] {height:auto;min-height:44px;white-space:nowrap}
 button[role="tab"][aria-selected="true"] {border-bottom:3px solid #00786c!important}
 @media(max-width:700px){.stMain .block-container{width:100%!important;padding-inline:1rem!important}
 div[data-baseweb="tab-list"]{flex-wrap:wrap;height:auto;gap:.25rem .8rem}}
-.sc-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:.4rem 0}
-.sc-stats div {padding:.65rem 1rem;background:#f3f8fa;border:1px solid #c9dce2;border-radius:9px;color:#24435a;font-size:.91rem}
-.sc-stats b {display:block;color:#075e59;font-size:1.6rem;line-height:1.3;font-variant-numeric:tabular-nums}
-@media(max-width:680px){.sc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sc-stats {display:flex;flex-wrap:wrap;gap:.5rem;margin:.35rem 0 .2rem}
+.sc-stats div {display:flex;align-items:baseline;gap:.45rem;padding:.35rem .75rem;background:#f3f8fa;border:1px solid #c9dce2;border-radius:999px;color:#3b586e;font-size:.82rem}
+.sc-stats b {color:#075e59;font-size:.98rem;font-variant-numeric:tabular-nums}
 </style>
 """
 
 
 def introduction(st):
-    st.markdown('<div class="sc-brand">RNASeq Scout</div>', unsafe_allow_html=True)
-    st.subheader("Can I use this SRA or GEO dataset for bulk RNA-seq?")
-    st.write(
-        "Before downloading reads, check what was sequenced, which samples belong together "
-        "and whether the study supports your comparison. RNASeq Scout brings library details, "
-        "sample annotations and linked study records into one report. It explains the evidence "
-        "behind its assessment and flags missing or conflicting information."
-    )
     st.markdown(
-        "**Inspect** one accession, **Compare** up to 50 candidates or **Discover** public SRA experiments. "
-        "You can check available FASTQ listings, review a draft sample sheet and save a PDF or JSON report."
+        '<div class="sc-brand-row">'
+        '<div class="sc-brand">RNASeq Scout</div>'
+        '<span class="sc-ver">v1.3</span>'
+        '</div>'
+        '<div class="sc-sub">Can I use this SRA or GEO dataset for bulk RNA-seq?</div>'
+        '<p class="sc-lead">'
+        'Before downloading reads, check what was sequenced, which samples belong together '
+        'and whether the study supports your comparison. '
+        '<strong>Inspect</strong> one accession, <strong>Compare</strong> up to 50 candidates '
+        'or <strong>Discover</strong> public SRA experiments—then export a PDF, JSON, or draft sample sheet.'
+        '</p>'
+        '<div class="sc-note">Scout screens repository metadata. Read quality and biological replication still need your review.</div>',
+        unsafe_allow_html=True,
     )
-    st.caption("Scout screens repository metadata. Read quality and biological replication still need your review.")
 
 
 def usage_display(slot, tracker):
-    fields = [("total_inspections", "Total inspections"),
+    fields = [("total_inspections", "Inspections"),
               ("successful_inspections", "Successful"),
               ("failed_inspections", "Failed"),
               ("unique_accessions", "Unique accessions")]
@@ -94,14 +99,14 @@ def usage_display(slot, tracker):
         counts = tracker.detailed_summary()
         values = [f"{int(counts[key]):,}" for key, _ in fields]
         scope = "Shared tracker" if tracker.using_turso else "Local tracker"
-        note = scope + " · Repeat inspections count toward the total. Each accession counts once in the unique count, including failed attempts."
+        note = scope + " · Repeat inspections count toward the total; unique counts include failed attempts."
     except Exception:
         values = ["—"] * len(fields)
         note = "Usage counts are temporarily unavailable. You can still inspect datasets."
-    cards = "".join(f"<div>{label}<b>{value}</b></div>"
+    pills = "".join(f"<div><span>{label}</span><b>{value}</b></div>"
                     for (_, label), value in zip(fields, values))
     slot.markdown('<div class="sc-stats" role="group" aria-label="Inspection statistics">'
-                  + cards + '</div><div class="sc-note">' + note + '</div>', unsafe_allow_html=True)
+                  + pills + '</div><div class="sc-note">' + note + '</div>', unsafe_allow_html=True)
 
 
 def overview(st, result, summary=None):
@@ -156,7 +161,6 @@ def overview(st, result, summary=None):
     st.dataframe(checks(result), hide_index=True, width="stretch")
     st.caption("An unresolved field may be documented elsewhere. Check sample-level labels under Experimental design. Only some comparisons require a control or sampling time.")
     return file_slot
-
 
 
 def guidance(st, result):
