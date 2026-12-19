@@ -25,7 +25,7 @@ It distinguishes:
     Workflow compatibility
     Overall suitability
 
-Version: 1.1
+Version: 1.2
 """
 
 from rnaseq_nav.intelligence.modality_intelligence import CELL_RESOLVED_MODALITIES
@@ -500,7 +500,7 @@ _QUALIFIED_REPLICATION = (
 
 
 def _replication_is_documented(sentence):
-    """Recognize per-group, explicitly enumerated and cross-checked factorial designs."""
+    """Recognize per-group, explicitly enumerated, high-signal, and cross-checked factorial designs."""
     if re.search(_QUALIFIED_REPLICATION, sentence, re.I):
         return False
     replicate = rf"\b(?:n\s*=\s*)?(?P<count>{_COUNT})(?:\s*[-–]\s*{_COUNT})?\s+{_BIOLOGICAL_UNITS}\b"
@@ -514,6 +514,12 @@ def _replication_is_documented(sentence):
         return False
     if any(_count(item["count"]) < 2 for item in reported):
         return False
+    # Guard against technical replicates and ChIP/RIP input+IP pairs.
+    if re.search(r"\btechnical\s+replicates?\b", sentence, re.I):
+        return False
+    if re.search(r"\b(?:input\s+and\s+ip|ip\s+and\s+input)\b", sentence, re.I):
+        return False
+
     # Group-first constructions must place the count in the same clause.
     for match in reported:
         prefix = sentence[:match.start()]
@@ -539,6 +545,20 @@ def _replication_is_documented(sentence):
                 roles.add("treatment")
         if roles == {"control", "treatment"}:
             return True
+
+    # High-signal explicit biological replication phrasing without requiring group-scope echo.
+    if re.search(
+        r"\b(?:[2-9]|two|three|four|five|six)\s+(?:independent\s+|separate\s+)?biological\s+replicates?\b",
+        sentence, re.I,
+    ):
+        return True
+    if re.search(r"\bin\s+(?:triplicate|duplicate)\b", sentence, re.I):
+        return True
+    if re.search(
+        r"\btriplicate\s+(?:cultures?|samples?|libraries?|experiments?|batches?)\b",
+        sentence, re.I,
+    ):
+        return True
 
     total = re.search(r"(?:\btotal(?:ing|ling)?\s+(?:of\s+)?|=\s*)([1-9]\d*)\s+samples?\b", sentence, re.I)
     if not total:
